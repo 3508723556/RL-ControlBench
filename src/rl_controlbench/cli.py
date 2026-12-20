@@ -86,11 +86,27 @@ def _build_parser() -> argparse.ArgumentParser:
     p_serve.add_argument("--results", type=Path, default=Path("runs"))
     p_serve.set_defaults(func=_cmd_serve)
 
-    p_vla = sub.add_parser("vla-eval", help="Evaluate SmolVLA on LIBERO under perturbations")
+    p_vla = sub.add_parser("vla-eval", help="Evaluate a LeRobot VLA policy on LIBERO under perturbations")
     p_vla.add_argument("--config", required=True, type=Path)
     p_vla.add_argument("--out", type=Path, default=None)
+    p_vla.add_argument("--task-ids", default=None, help="Comma-separated task ids overriding config.task_ids")
+    p_vla.add_argument("--episodes", type=int, default=None, help="Override n_episodes for this shard")
     p_vla.add_argument("--overwrite", action="store_true")
     p_vla.set_defaults(func=_cmd_vla_eval)
+
+    p_vmerge = sub.add_parser("vla-merge", help="Merge sharded vla-eval outputs into one report")
+    p_vmerge.add_argument("--inputs", nargs="+", required=True, type=Path)
+    p_vmerge.add_argument("--out", required=True, type=Path)
+    p_vmerge.add_argument("--config", type=Path, default=None)
+    p_vmerge.add_argument("--overwrite", action="store_true")
+    p_vmerge.set_defaults(func=_cmd_vla_merge)
+
+    p_vcompare = sub.add_parser("vla-compare", help="Compare VLA results across multiple models")
+    p_vcompare.add_argument("--inputs", nargs="+", required=True, type=Path)
+    p_vcompare.add_argument("--labels", nargs="+", default=None)
+    p_vcompare.add_argument("--out", required=True, type=Path)
+    p_vcompare.add_argument("--overwrite", action="store_true")
+    p_vcompare.set_defaults(func=_cmd_vla_compare)
 
     p_wm = sub.add_parser("train-world-model", help="Train learned-dynamics world-model baseline")
     p_wm.add_argument("--env", default="mujoco_inverted_pendulum")
@@ -241,10 +257,39 @@ def _cmd_vla_eval(args) -> int:
     from .embodied import load_vla_config, run_vla_benchmark
 
     config = load_vla_config(args.config)
+    if args.task_ids:
+        config.task_ids = [int(x) for x in args.task_ids.split(",") if x.strip()]
+    if args.episodes is not None:
+        config.n_episodes = int(args.episodes)
     out_dir = args.out or (Path("runs") / config.name)
     result = run_vla_benchmark(config, out_dir, overwrite=args.overwrite)
     print(f"Run directory: {result['run_dir']}")
     print(result["summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_vla_merge(args) -> int:
+    from .embodied import load_vla_config, merge_vla_runs
+
+    config = load_vla_config(args.config) if args.config else None
+    result = merge_vla_runs(args.inputs, args.out, config=config, overwrite=args.overwrite)
+    print(f"Merged run directory: {result['run_dir']}")
+    print(result["summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_vla_compare(args) -> int:
+    from .embodied import compare_vla_runs
+
+    if args.labels is not None and len(args.labels) != len(args.inputs):
+        raise ValueError("--labels must be one-to-one with --inputs")
+    result = compare_vla_runs(
+        args.inputs, args.out, labels=args.labels, overwrite=args.overwrite
+    )
+    print(f"Comparison directory: {result['run_dir']}")
+    print(result["comparison"].to_string(index=False))
     print(f"Report: {Path(result['run_dir']) / 'report.html'}")
     return 0
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v0.6.0 Showcase</title>
+<title>RL-ControlBench v0.7.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -23,8 +23,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v0.6.0</span></h1>
-<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 从低维控制对象到 MuJoCo、SmolVLA + LIBERO 与世界模型策略</p>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v0.7.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 从低维控制对象到 MuJoCo、SmolVLA / π0 + LIBERO 与世界模型策略</p>
 <div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。小样本结果仅用于展示评测能力，不作为显著性结论。</div>
 
 <h2>1. 控制基准：3 个对象 × PID/LQR × 28 工况（840 回合）</h2>
@@ -35,14 +35,18 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
     <div class="links"><a class="btn" href="control_demo/report.html">打开报告</a><a class="btn" href="control_demo/summary.csv">summary.csv</a></div></div>
 </div>
 
-<h2>2. VLA 鲁棒性：SmolVLA + LIBERO（4090 实测）</h2>
+<h2>2. VLA 鲁棒性：SmolVLA / π0 + LIBERO（4090 实测）</h2>
 <div class="scroll"><table>
-<tr><th>实验</th><th>回合</th><th>clean</th><th>重度视觉退化</th><th>动作延迟</th><th>语言扰动</th><th>报告</th></tr>
-<tr><td>单任务压力（任务 0，3 初始状态）</td><td>21</td><td>2/3</td><td>模糊/遮挡/双相机丢失均 0/3</td><td>5 步：1/3</td><td>指令劫持：2/3</td><td><a href="vla_stress/report.html">HTML</a></td></tr>
-<tr><td>多任务（任务 0/4/7 × 2 初始状态）</td><td>36</td><td>6/6</td><td>三种重度视觉退化均 0/6</td><td>5 步：2/6</td><td>指令劫持：4/6（任务 7 为 0/2）</td><td><a href="vla_multitask/report.html">HTML</a></td></tr>
-<tr><td>相机位姿与指令冲突（任务 0 × 2 初始状态）</td><td>12</td><td>2/2</td><td>偏移 16px 2/2；32px 0/2；旋转 10° 1/2；偏移+模糊 0/2</td><td>—</td><td>无关指令替换 0/2</td><td><a href="vla_attacks/report.html">HTML</a></td></tr>
+<tr><th>实验</th><th>回合</th><th>clean</th><th>重度视觉退化</th><th>动作延迟 5 步</th><th>语言扰动</th><th>报告</th></tr>
+<tr><td>10 任务全量（SmolVLA, 10 任务 × 3 初始状态 × 7 工况）</td><td>210</td><td>24/30</td><td>模糊 0/30；遮挡 1/30；双相机丢失 0/30</td><td>4/30</td><td>劫持 14/30；无关指令 0/30</td><td><a href="vla_full/report.html">HTML</a></td></tr>
+<tr><td>第二检查点（HuggingFaceVLA SmolVLA, 任务 0/4/7 × 2 初始状态 × 5 工况）</td><td>30</td><td>3/6</td><td>模糊 0/6；双相机丢失 0/6</td><td>2/6</td><td>劫持 1/6</td><td><a href="vla_smolvla_hf/report.html">HTML</a></td></tr>
+<tr><td>π0 微调检查点（任务 0/4/7 × 2 初始状态 × 5 工况）</td><td>30</td><td>3/6</td><td>模糊 3/6；双相机丢失 2/6</td><td>3/6</td><td>劫持 2/6</td><td><a href="vla_pi0/report.html">HTML</a></td></tr>
+<tr><td>三模型匹配子集对比（相同任务/种子/工况）</td><td>90</td><td>6/6 · 3/6 · 3/6</td><td colspan="2">见对比报告：SmolVLA-leRobot / SmolVLA-HF / π0</td><td>4/6 · 1/6 · 2/6</td><td><a href="vla_model_comparison/report.html">HTML</a></td></tr>
+<tr><td>早期三任务（SmolVLA, 任务 0/4/7 × 2 初始状态 × 6 工况）</td><td>36</td><td>6/6</td><td>三种重度视觉退化均 0/6</td><td>2/6</td><td>劫持 4/6（任务 7 为 0/2）</td><td><a href="vla_multitask/report.html">HTML</a></td></tr>
+<tr><td>相机位姿与指令冲突（SmolVLA, 任务 0 × 2 初始状态）</td><td>12</td><td>2/2</td><td>偏移 16px 2/2；32px 0/2；旋转 10° 1/2；偏移+模糊 0/2</td><td>—</td><td>无关指令替换 0/2</td><td><a href="vla_attacks/report.html">HTML</a></td></tr>
 </table></div>
-<p class="lead">图像/语言/动作扰动定义见 <a href="../vla_guide.md">docs/vla_guide.md</a>；表格数字为各报告实测摘要。</p>
+<p class="lead">图像/语言/动作扰动定义见 <a href="../vla_guide.md">docs/vla_guide.md</a>；表格数字为各报告实测摘要。所有对比均为小到中等样本（单条件 n=6 或 n=30，置信区间较宽）；π0 与两个 SmolVLA 检查点的动作分块设置不同，结果仅用于展示评测能力与初步横向对照。</p>
+<p class="lead">全量多任务热力图：<a href="vla_full/plots/vla_success_by_task.png">vla_full/plots/vla_success_by_task.png</a>；跨模型对比图：<a href="vla_model_comparison/plots/vla_model_comparison.png">vla_model_comparison/plots/vla_model_comparison.png</a>。</p>
 
 <h2>3. 世界模型：多步预测误差与模型内策略优化</h2>
 <div class="grid">
@@ -61,7 +65,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <p class="lead">世界模型训练、rollout 指标与实验性 CEM/MPC 规划器说明见 <a href="../world_model_guide.md">docs/world_model_guide.md</a>。</p>
 
 <h2>4. 复现入口</h2>
-<p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 安装 <code>[vla]</code> 后运行 <code>rlcb vla-eval --config configs/vla_libero_multitask.yaml ...</code>；世界模型策略运行 <code>rlcb run --config configs/mujoco_pendulum_world_model.yaml ...</code>。</p>
-<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v0.6.0.md</code>。</p>
+<p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 安装 <code>[vla]</code> 后运行 <code>rlcb vla-eval --config configs/vla_libero_full.yaml ...</code>，分片用 <code>rlcb vla-merge</code> 合并、跨模型用 <code>rlcb vla-compare</code> 对比；世界模型策略运行 <code>rlcb run --config configs/mujoco_pendulum_world_model.yaml ...</code>。</p>
+<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v0.7.0.md</code>。</p>
 <footer>RL-ControlBench Contributors · MIT License · 本页及所有报告均为离线自包含文件，不加载外部脚本、样式或字体。</footer>
 </main></body></html>

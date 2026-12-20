@@ -1,0 +1,18 @@
+name: vla-pi0-libero-smoke
+description: >-
+  Two-condition pi0 closed-loop smoke test on LIBERO Spatial task 0 (clean and
+  both-camera blackout). Used to verify offline loading and action execution.
+model_path: ~/vla_env/models/pi0_libero_finetuned
+task_suite: libero_spatial
+task_ids: [0]
+n_episodes: 1
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: both_cameras_blackout
+    image: {camera_dropout: [camera1, camera2]}

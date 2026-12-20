@@ -1,0 +1,27 @@
+{
+  "experiment": "vla-smolvla-libero-full",
+  "description": "Full LIBERO Spatial benchmark for SmolVLA (LIBERO fine-tune): all 10 tasks, 3 initial states per task, 7 conditions (clean, blur, occlusion, both-camera blackout, 5-step action delay, language override, irrelevant instruction).",
+  "rl_controlbench_version": "0.7.0",
+  "created_utc": "2026-12-20T03:33:33+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "model_load_s": 0.0,
+  "n_episodes": 210,
+  "merged_from": [
+    "~/vla_env/vla_runs/full_s0",
+    "~/vla_env/vla_runs/full_s1",
+    "~/vla_env/vla_runs/full_s2",
+    "~/vla_env/vla_runs/full_s3",
+    "~/vla_env/vla_runs/full_s4"
+  ],
+  "duplicates_removed": 0,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-20T15:25:39+00:00"
+}

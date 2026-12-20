@@ -12,10 +12,14 @@ from .perturbations import (
 from .vla_eval import (
     VLACondition,
     VLARunConfig,
+    compare_vla_runs,
     load_vla_config,
+    merge_vla_runs,
     regenerate_vla_outputs,
     run_vla_benchmark,
+    summarize_vla_by_task,
     summarize_vla_rows,
+    vla_config_from_dict,
 )
 
 __all__ = [
@@ -24,7 +28,9 @@ __all__ = [
     "ImagePerturbation",
     "VLACondition",
     "VLARunConfig",
+    "compare_vla_runs",
     "load_vla_config",
+    "merge_vla_runs",
     "parse_image_perturbation",
     "perturb_action_noise",
     "perturb_image",
@@ -32,5 +38,7 @@ __all__ = [
     "perturb_observation_images",
     "regenerate_vla_outputs",
     "run_vla_benchmark",
+    "summarize_vla_by_task",
     "summarize_vla_rows",
+    "vla_config_from_dict",
 ]

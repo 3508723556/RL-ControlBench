@@ -1,0 +1,21 @@
+{
+  "experiment": "vla-model-comparison",
+  "created_utc": "2026-12-20T15:25:40+00:00",
+  "rl_controlbench_version": "0.7.0",
+  "models": [
+    "SmolVLA (lerobot)",
+    "SmolVLA (HuggingFaceVLA)",
+    "pi0 (lerobot)"
+  ],
+  "inputs": [
+    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-smolvla-lerobot-subset",
+    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-smolvla-hf",
+    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-pi0"
+  ],
+  "n_summary_rows": 15,
+  "outputs": {
+    "comparison": "vla_comparison.csv",
+    "plot": "plots/vla_model_comparison.png",
+    "report": "report.html"
+  }
+}

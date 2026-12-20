@@ -1,7 +1,8 @@
-"""VLA closed-loop robustness evaluation for SmolVLA on LIBERO (optional [vla] extra)."""
+"""VLA closed-loop robustness evaluation for LeRobot policies on LIBERO (optional [vla] extra)."""
 from __future__ import annotations
 
 import base64
+import html as html_lib
 import json
 import os
 import time
@@ -189,13 +190,60 @@ def summarize_vla_rows(rows: list[dict[str, Any]]) -> pd.DataFrame:
     return pd.DataFrame(output)
 
 
+def summarize_vla_by_task(rows: list[dict[str, Any]] | pd.DataFrame) -> pd.DataFrame:
+    """Aggregate VLA episodes by (condition, task_id) for multi-task analysis."""
+    frame = rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(rows)
+    if frame.empty:
+        raise ValueError("no VLA evaluation rows to summarize")
+    if "task_id" not in frame.columns:
+        raise ValueError("episode table must contain task_id for per-task summary")
+    columns = [
+        "condition", "task_id", "task_name", "n", "n_success", "success_rate",
+        "success_ci95_low", "success_ci95_high", "mean_steps", "mean_wall_time_s",
+    ]
+    condition_order = list(dict.fromkeys(frame["condition"].astype(str).tolist()))
+    output: list[dict[str, Any]] = []
+    for condition in condition_order:
+        subset = frame[frame["condition"].astype(str) == condition]
+        for task_id in sorted(subset["task_id"].astype(int).unique().tolist()):
+            group = subset[subset["task_id"].astype(int) == task_id]
+            successes = _as_bool_series(group["success"])
+            n = int(len(group))
+            n_success = float(successes.sum())
+            rate, low, high = _wilson_interval(n_success, n)
+            task_name = str(group["task_name"].iloc[0]) if "task_name" in group.columns else f"task_{task_id}"
+            output.append(
+                {
+                    "condition": condition,
+                    "task_id": int(task_id),
+                    "task_name": task_name,
+                    "n": n,
+                    "n_success": int(n_success),
+                    "success_rate": rate,
+                    "success_ci95_low": low,
+                    "success_ci95_high": high,
+                    "mean_steps": float(group["steps"].mean()),
+                    "mean_wall_time_s": float(group["wall_time_s"].mean()),
+                }
+            )
+    return pd.DataFrame(output, columns=columns)
+
+
 def regenerate_vla_outputs(run_dir: str | Path, config: VLARunConfig) -> pd.DataFrame:
-    """Recompute summary, plot and HTML from ``vla_episodes.csv``."""
+    """Recompute summary, task breakdown, plots and HTML from ``vla_episodes.csv``."""
     run_path = Path(run_dir)
     episodes = pd.read_csv(run_path / "vla_episodes.csv")
+    if "task_id" in episodes.columns and not episodes.empty:
+        config.task_ids = sorted(int(t) for t in episodes["task_id"].unique())
+    if "episode" in episodes.columns and not episodes.empty:
+        config.n_episodes = int(episodes.groupby("task_id")["episode"].nunique().max())
     summary = summarize_vla_rows(episodes.to_dict("records"))
+    task_summary = summarize_vla_by_task(episodes)
+    (run_path / "config.resolved.json").write_text(dumps_json(config.to_dict()), encoding="utf-8")
     summary.to_csv(run_path / "vla_summary.csv", index=False, encoding="utf-8")
+    task_summary.to_csv(run_path / "vla_task_summary.csv", index=False, encoding="utf-8")
     plot_path = _write_vla_plot(summary, run_path)
+    task_plot_path = _write_vla_task_plot(task_summary, run_path)
     manifest_path = run_path / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     manifest.setdefault("experiment", config.name)
@@ -209,11 +257,13 @@ def regenerate_vla_outputs(run_dir: str | Path, config: VLARunConfig) -> pd.Data
     manifest["outputs"] = {
         "episodes": "vla_episodes.csv",
         "summary": "vla_summary.csv",
+        "task_summary": "vla_task_summary.csv",
         "plot": plot_path,
+        "task_plot": task_plot_path,
         "report": "report.html",
     }
     manifest_path.write_text(dumps_json(manifest), encoding="utf-8")
-    _write_vla_html(run_path, config, summary, manifest, plot_path)
+    _write_vla_html(run_path, config, summary, manifest, plot_path, task_summary, task_plot_path)
     return summary
 
 
@@ -224,7 +274,13 @@ def _to_policy_frame(canonical_obs: dict[str, np.ndarray], instruction: str, tor
         if key.startswith("observation.images."):
             if array.ndim != 3 or array.shape[-1] != 3:
                 raise ValueError(f"image {key!r} must be HWC RGB, got {array.shape}")
-            frame[key] = torch_module.from_numpy(np.ascontiguousarray(array)).permute(2, 0, 1)
+            # LeRobot policies expect float images in [0, 1]. SmolVLA rescales uint8
+            # internally, but pi0 does not, so normalizing here makes the input contract
+            # consistent across architectures.
+            frame[key] = (
+                torch_module.from_numpy(np.ascontiguousarray(array, dtype=np.float32)).permute(2, 0, 1)
+                / 255.0
+            )
         else:
             frame[key] = torch_module.from_numpy(np.asarray(array, dtype=np.float32))
     return frame
@@ -247,7 +303,7 @@ def _extract_action(action: Any, torch_module) -> np.ndarray:
 def run_vla_benchmark(
     config: VLARunConfig, out_dir: str | Path, *, overwrite: bool = False
 ) -> dict[str, Any]:
-    """Evaluate SmolVLA on LIBERO under configured conditions and write CSV/JSON/HTML."""
+    """Evaluate a LeRobot policy (SmolVLA/pi0/...) on LIBERO and write CSV/JSON/HTML."""
     run_dir = Path(out_dir)
     if run_dir.exists() and any(run_dir.iterdir()) and not overwrite:
         raise FileExistsError(f"Output directory {run_dir} is not empty; pass --overwrite")
@@ -257,8 +313,7 @@ def run_vla_benchmark(
     try:
         import torch
         from libero.libero import benchmark
-        from lerobot.policies.factory import make_pre_post_processors
-        from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+        from lerobot.policies.factory import get_policy_class, make_pre_post_processors
         from lerobot.sim.integrations.libero import LiberoEnv, canonical_observation
     except ImportError as exc:  # pragma: no cover - optional heavy stack
         raise ImportError(
@@ -277,10 +332,37 @@ def run_vla_benchmark(
             raise ValueError(f"task_id {task_id} out of range [0, {len(suite.tasks) - 1}]")
 
     model_path = Path(config.model_path).expanduser()
+    policy_type = "smolvla"
+    local_config = model_path / "config.json"
+    if local_config.exists():
+        try:
+            policy_type = str(json.loads(local_config.read_text(encoding="utf-8")).get("type", policy_type))
+        except (OSError, ValueError):
+            pass
     load_started = time.time()
-    policy = SmolVLAPolicy.from_pretrained(
-        str(model_path), local_files_only=model_path.exists()
-    ).to(device).eval()
+    policy_cls = get_policy_class(policy_type)
+    load_kwargs: dict[str, Any] = {"local_files_only": model_path.exists()}
+    weights_path = model_path / "model.safetensors"
+    if policy_type == "pi0" and weights_path.exists():
+        # Early lerobot/pi0 checkpoints stored legacy normalize_* buffers inside
+        # model.safetensors, while current LeRobot loads normalization from the
+        # pre/post-processor state files. Only relax strictness when those six
+        # buffers are actually present, so a genuinely incomplete checkpoint still
+        # fails loudly instead of silently running with uninitialized weights.
+        try:
+            from safetensors import safe_open
+
+            with safe_open(str(weights_path), framework="pt", device="cpu") as handle:
+                legacy_buffers = any(
+                    key.startswith(("normalize_inputs.buffer_", "normalize_targets.buffer_", "unnormalize_outputs.buffer_"))
+                    for key in handle.keys()
+                )
+            if legacy_buffers:
+                load_kwargs["strict"] = False
+        except Exception:
+            pass
+    print(f"Loading policy type={policy_type} from {model_path}", flush=True)
+    policy = policy_cls.from_pretrained(str(model_path), **load_kwargs).to(device).eval()
     preprocess, postprocess = make_pre_post_processors(
         policy.config, str(model_path),
         preprocessor_overrides={"device_processor": {"device": str(device)}},
@@ -329,9 +411,12 @@ def run_vla_benchmark(
                             action = policy.select_action(batch)
                         raw_action = _extract_action(postprocess(action), torch)
                         delayed = buffer.push(raw_action)
-                        applied = perturb_action_noise(
+                        with_noise = perturb_action_noise(
                             delayed, condition.action_noise_std, action_rng
-                        ).astype(np.float32)
+                        )
+                        low = env.action_space.low if hasattr(env, "action_space") else -1.0
+                        high = env.action_space.high if hasattr(env, "action_space") else 1.0
+                        applied = np.clip(with_noise, low, high).astype(np.float32)
                         raw_obs, reward, terminated, truncated, step_info = env.step(applied)
                         steps += 1
                         total_reward += float(reward)
@@ -369,10 +454,13 @@ def run_vla_benchmark(
 
     episodes = pd.DataFrame(rows)
     summary = summarize_vla_rows(rows)
+    task_summary = summarize_vla_by_task(episodes)
     episodes.to_csv(run_dir / "vla_episodes.csv", index=False, encoding="utf-8")
     summary.to_csv(run_dir / "vla_summary.csv", index=False, encoding="utf-8")
+    task_summary.to_csv(run_dir / "vla_task_summary.csv", index=False, encoding="utf-8")
     (run_dir / "config.resolved.json").write_text(dumps_json(config.to_dict()), encoding="utf-8")
     plot_path = _write_vla_plot(summary, run_dir)
+    task_plot_path = _write_vla_task_plot(task_summary, run_dir)
     manifest = {
         "experiment": config.name,
         "description": config.description,
@@ -383,11 +471,13 @@ def run_vla_benchmark(
         "model_load_s": round(model_load_s, 2),
         "n_episodes": int(len(rows)),
         "outputs": {"episodes": "vla_episodes.csv", "summary": "vla_summary.csv",
-                    "plot": plot_path, "report": "report.html"},
+                    "task_summary": "vla_task_summary.csv", "plot": plot_path,
+                    "task_plot": task_plot_path, "report": "report.html"},
     }
     (run_dir / "manifest.json").write_text(dumps_json(manifest), encoding="utf-8")
-    _write_vla_html(run_dir, config, summary, manifest, plot_path)
-    return {"run_dir": str(run_dir), "summary": summary, "episodes": episodes, "manifest": manifest}
+    _write_vla_html(run_dir, config, summary, manifest, plot_path, task_summary, task_plot_path)
+    return {"run_dir": str(run_dir), "summary": summary, "task_summary": task_summary,
+            "episodes": episodes, "manifest": manifest}
 
 
 def _write_vla_plot(summary: pd.DataFrame, run_dir: Path) -> str:
@@ -418,22 +508,319 @@ def _write_vla_plot(summary: pd.DataFrame, run_dir: Path) -> str:
     return "plots/vla_success_by_condition.png"
 
 
+def _write_vla_task_plot(task_summary: pd.DataFrame, run_dir: Path) -> str | None:
+    """Write a condition x task success-rate heatmap when multiple tasks are present."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    tasks = sorted(int(t) for t in task_summary["task_id"].unique())
+    if len(tasks) < 2:
+        return None
+    conditions = list(dict.fromkeys(task_summary["condition"].astype(str).tolist()))
+    matrix = np.full((len(conditions), len(tasks)), np.nan, dtype=float)
+    counts = np.zeros((len(conditions), len(tasks)), dtype=int)
+    successes = np.zeros((len(conditions), len(tasks)), dtype=int)
+    for row in task_summary.itertuples(index=False):
+        r = conditions.index(str(row.condition))
+        c = tasks.index(int(row.task_id))
+        matrix[r, c] = float(row.success_rate)
+        counts[r, c] = int(row.n)
+        successes[r, c] = int(row.n_success)
+    plot_dir = ensure_dir(run_dir / "plots")
+    fig, ax = plt.subplots(
+        figsize=(max(6.2, 0.62 * len(tasks) + 2.4), max(3.2, 0.46 * len(conditions) + 1.6)),
+        layout="constrained",
+    )
+    cmap = plt.get_cmap("YlGnBu").with_extremes(bad="#e5e7eb")
+    image = ax.imshow(np.ma.masked_invalid(matrix), vmin=0.0, vmax=1.0, cmap=cmap, aspect="auto")
+    ax.set_xticks(np.arange(len(tasks)))
+    ax.set_xticklabels([f"task {t}" for t in tasks])
+    ax.set_yticks(np.arange(len(conditions)))
+    ax.set_yticklabels(conditions)
+    ax.set_title("VLA success rate by task and condition")
+    for r in range(len(conditions)):
+        for c in range(len(tasks)):
+            value = matrix[r, c]
+            label = "n/a" if not np.isfinite(value) else f"{100 * value:.0f}%"
+            color = "white" if np.isfinite(value) and value >= 0.55 else "#1f2933"
+            ax.text(c, r, label, ha="center", va="center", fontsize=8, color=color)
+    colorbar = fig.colorbar(image, ax=ax)
+    colorbar.set_label("Success rate")
+    path = plot_dir / "vla_success_by_task.png"
+    fig.savefig(path, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+    return "plots/vla_success_by_task.png"
+
+
 def _write_vla_html(
-    run_dir: Path, config: VLARunConfig, summary: pd.DataFrame, manifest: dict, plot_path: str
+    run_dir: Path,
+    config: VLARunConfig,
+    summary: pd.DataFrame,
+    manifest: dict,
+    plot_path: str,
+    task_summary: pd.DataFrame | None = None,
+    task_plot_path: str | None = None,
 ) -> None:
-    image_b64 = base64.b64encode((run_dir / plot_path).read_bytes()).decode("ascii")
+    def _data_uri(relative: str | None) -> str:
+        if not relative:
+            return ""
+        return base64.b64encode((run_dir / relative).read_bytes()).decode("ascii")
+
+    image_b64 = _data_uri(plot_path)
+    task_image_b64 = _data_uri(task_plot_path)
     table = summary.to_html(index=False, border=0, float_format=lambda v: f"{v:.4g}")
+    task_section = ""
+    if task_summary is not None and not task_summary.empty:
+        task_table = task_summary.to_html(index=False, border=0, float_format=lambda v: f"{v:.4g}")
+        task_plot_html = (
+            f'<h2>Success rate by task</h2><img src="data:image/png;base64,{task_image_b64}" '
+            f'alt="VLA success by task">'
+            if task_plot_path else ""
+        )
+        task_section = (
+            f"<h2>Per-task breakdown</h2>{task_table}{task_plot_html}"
+            "<p>Per-task table: <code>vla_task_summary.csv</code>.</p>"
+        )
+    merged_note = ""
+    if manifest.get("merged_from"):
+        merged_note = (
+            f"<p>Merged from {len(manifest['merged_from'])} shard(s); "
+            f"{manifest.get('duplicates_removed', 0)} duplicate row(s) removed.</p>"
+        )
     html_text = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>{config.name} - VLA robustness report</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1f2933}}
-table{{border-collapse:collapse;width:100%;font-size:.9rem}}th,td{{border-bottom:1px solid #e4e7eb;padding:.4rem;text-align:center}}
+<title>{html_lib.escape(config.name)} - VLA robustness report</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:1080px;margin:2rem auto;padding:0 1rem;color:#1f2933}}
+table{{border-collapse:collapse;width:100%;font-size:.84rem}}th,td{{border-bottom:1px solid #e4e7eb;padding:.4rem;text-align:center}}
 th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 </style></head><body><h1>VLA Robustness Evaluation</h1>
-<p><strong>{config.name}</strong> · model <code>{config.model_path}</code> · device <code>{config.device}</code> ·
-{manifest['n_episodes']} episodes · model load {manifest['model_load_s']} s</p>
-<p>{config.description}</p>
-<table><tr><th>Task suite</th><td>{config.task_suite}</td><th>Task ids</th><td>{config.task_ids}</td></tr></table>
+<p><strong>{html_lib.escape(config.name)}</strong> · model <code>{html_lib.escape(config.model_path)}</code> ·
+device <code>{html_lib.escape(config.device)}</code> · {manifest['n_episodes']} episodes ·
+model load {manifest['model_load_s']} s</p>
+<p>{html_lib.escape(config.description)}</p>
+{merged_note}
+<table><tr><th>Task suite</th><td>{html_lib.escape(config.task_suite)}</td>
+<th>Task ids</th><td>{config.task_ids}</td><th>Episodes / task / condition</th><td>{config.n_episodes}</td></tr></table>
 <h2>Summary</h2>{table}<h2>Success rate</h2><img src="data:image/png;base64,{image_b64}" alt="VLA success">
+{task_section}
 <p>Per-episode data: <code>vla_episodes.csv</code>. Exact definitions of image/language/action perturbations are in <code>docs/vla_guide.md</code>.</p>
 </body></html>"""
     (run_dir / "report.html").write_text(html_text, encoding="utf-8")
+
+
+def vla_config_from_dict(data: dict[str, Any]) -> VLARunConfig:
+    conditions = [_condition_from_dict(dict(item)) for item in (data.get("conditions") or [])]
+    return VLARunConfig(
+        name=str(data.get("name", "vla")),
+        description=str(data.get("description") or ""),
+        model_path=str(data["model_path"]),
+        task_suite=str(data.get("task_suite", "libero_spatial")),
+        task_ids=[int(t) for t in data.get("task_ids", [0])],
+        n_episodes=int(data.get("n_episodes", 1)),
+        max_episode_steps=int(data.get("max_episode_steps", 280)),
+        observation_height=int(data.get("observation_height", 128)),
+        observation_width=int(data.get("observation_width", 128)),
+        seed=int(data.get("seed", 1000)),
+        device=str(data.get("device", "cuda")),
+        conditions=conditions,
+    )
+
+
+def merge_vla_runs(
+    run_dirs: list[str | Path],
+    out_dir: str | Path,
+    *,
+    config: VLARunConfig | None = None,
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    """Merge sharded VLA evaluation directories into one validated, deduplicated report."""
+    paths = [Path(item) for item in run_dirs]
+    if not paths:
+        raise ValueError("at least one input run directory is required")
+    for path in paths:
+        if not (path / "vla_episodes.csv").exists():
+            raise FileNotFoundError(f"missing vla_episodes.csv in {path}")
+    model_paths = set()
+    for path in paths:
+        resolved = path / "config.resolved.json"
+        if resolved.exists():
+            data = json.loads(resolved.read_text(encoding="utf-8"))
+            if data.get("model_path"):
+                model_paths.add(str(data["model_path"]))
+    if len(model_paths) > 1:
+        raise ValueError(
+            "merge_vla_runs expects shards from one model; use compare_vla_runs for different models"
+        )
+    if config is None:
+        config = vla_config_from_dict(
+            json.loads((paths[0] / "config.resolved.json").read_text(encoding="utf-8"))
+        )
+    out = Path(out_dir)
+    if out.exists() and any(out.iterdir()) and not overwrite:
+        raise FileExistsError(f"Output directory {out} is not empty; pass --overwrite")
+    out.mkdir(parents=True, exist_ok=True)
+    frames = [pd.read_csv(path / "vla_episodes.csv") for path in paths]
+    episodes = pd.concat(frames, ignore_index=True)
+    key_cols = ["condition", "task_suite", "task_id", "episode", "seed"]
+    missing = [c for c in key_cols if c not in episodes.columns]
+    if missing:
+        raise ValueError(f"episode tables missing columns: {missing}")
+    before = len(episodes)
+    episodes = episodes.drop_duplicates(subset=key_cols, keep="first")
+    episodes = episodes.sort_values(key_cols).reset_index(drop=True)
+    summary = summarize_vla_rows(episodes.to_dict("records"))
+    task_summary = summarize_vla_by_task(episodes)
+    config.task_ids = sorted(int(t) for t in episodes["task_id"].unique())
+    episodes.to_csv(out / "vla_episodes.csv", index=False, encoding="utf-8")
+    summary.to_csv(out / "vla_summary.csv", index=False, encoding="utf-8")
+    task_summary.to_csv(out / "vla_task_summary.csv", index=False, encoding="utf-8")
+    (out / "config.resolved.json").write_text(dumps_json(config.to_dict()), encoding="utf-8")
+    plot_path = _write_vla_plot(summary, out)
+    task_plot_path = _write_vla_task_plot(task_summary, out)
+    manifest = {
+        "experiment": config.name,
+        "description": config.description,
+        "rl_controlbench_version": __version__,
+        "created_utc": utc_now(),
+        "model_path": config.model_path,
+        "device": config.device,
+        "model_load_s": 0.0,
+        "n_episodes": int(len(episodes)),
+        "merged_from": [str(p) for p in paths],
+        "duplicates_removed": int(before - len(episodes)),
+        "outputs": {
+            "episodes": "vla_episodes.csv",
+            "summary": "vla_summary.csv",
+            "task_summary": "vla_task_summary.csv",
+            "plot": plot_path,
+            "task_plot": task_plot_path,
+            "report": "report.html",
+        },
+    }
+    (out / "manifest.json").write_text(dumps_json(manifest), encoding="utf-8")
+    _write_vla_html(out, config, summary, manifest, plot_path, task_summary, task_plot_path)
+    return {"run_dir": str(out), "summary": summary, "task_summary": task_summary,
+            "episodes": episodes, "manifest": manifest}
+
+
+def compare_vla_runs(
+    run_dirs: list[str | Path],
+    out_dir: str | Path,
+    *,
+    labels: list[str] | None = None,
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    """Compare ``vla_summary.csv`` from multiple models and write CSV/PNG/HTML."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    paths = [Path(item) for item in run_dirs]
+    if not paths:
+        raise ValueError("at least one input run directory is required")
+    if labels is not None and len(labels) != len(paths):
+        raise ValueError("labels length must match run_dirs length")
+    frames: list[pd.DataFrame] = []
+    resolved_labels: list[str] = []
+    for index, path in enumerate(paths):
+        summary_path = path / "vla_summary.csv"
+        if not summary_path.exists():
+            raise FileNotFoundError(f"missing vla_summary.csv in {path}")
+        if labels is not None:
+            label = str(labels[index])
+        else:
+            manifest_path = path / "manifest.json"
+            label = path.name
+            if manifest_path.exists():
+                label = str(json.loads(manifest_path.read_text(encoding="utf-8")).get("experiment") or label)
+        if label in resolved_labels:
+            raise ValueError(f"duplicate model label {label!r}; pass unique --labels")
+        resolved_labels.append(label)
+        frame = pd.read_csv(summary_path)
+        required = {"condition", "n", "n_success", "success_rate", "success_ci95_low", "success_ci95_high"}
+        missing = sorted(required - set(frame.columns))
+        if missing:
+            raise ValueError(f"summary table missing columns: {missing}")
+        frame.insert(0, "model", label)
+        frames.append(frame)
+    out = Path(out_dir)
+    if out.exists() and any(out.iterdir()) and not overwrite:
+        raise FileExistsError(f"Output directory {out} is not empty; pass --overwrite")
+    out.mkdir(parents=True, exist_ok=True)
+    combined = pd.concat(frames, ignore_index=True)
+    condition_order = list(dict.fromkeys(combined["condition"].astype(str).tolist()))
+    combined.to_csv(out / "vla_comparison.csv", index=False, encoding="utf-8")
+
+    plot_dir = ensure_dir(out / "plots")
+    fig, ax = plt.subplots(
+        figsize=(max(6.8, 1.25 * len(condition_order) + 2.0), 4.2), layout="constrained"
+    )
+    n_models = len(resolved_labels)
+    width = 0.8 / max(1, n_models)
+    x = np.arange(len(condition_order))
+    colors = plt.get_cmap("tab10").colors
+    for model_index, label in enumerate(resolved_labels):
+        subset = combined[combined["model"] == label].set_index("condition")
+        means = np.array(
+            [float(subset.loc[c, "success_rate"]) if c in subset.index else np.nan for c in condition_order]
+        )
+        lows = np.array(
+            [float(subset.loc[c, "success_ci95_low"]) if c in subset.index else np.nan for c in condition_order]
+        )
+        highs = np.array(
+            [float(subset.loc[c, "success_ci95_high"]) if c in subset.index else np.nan for c in condition_order]
+        )
+        offset = (model_index - (n_models - 1) / 2.0) * width
+        valid = np.isfinite(means)
+        means_plot = np.where(valid, means, 0.0)
+        lows_plot = np.where(valid, lows, 0.0)
+        highs_plot = np.where(valid, highs, 0.0)
+        errors = np.vstack([
+            np.clip(means_plot - lows_plot, 0, None),
+            np.clip(highs_plot - means_plot, 0, None),
+        ])
+        ax.bar(
+            x + offset, means_plot, width=width * 0.92,
+            yerr=errors, capsize=2, label=label, color=colors[model_index % len(colors)],
+        )
+    ax.set_xticks(x)
+    ax.set_xticklabels(condition_order, rotation=20 if len(condition_order) > 3 else 0, ha="right")
+    ax.set_ylabel("Task success rate")
+    ax.set_ylim(0.0, 1.15)
+    ax.set_title("Cross-model VLA robustness comparison")
+    ax.grid(axis="y", alpha=0.25)
+    ax.legend(fontsize=8)
+    plot_path = plot_dir / "vla_model_comparison.png"
+    fig.savefig(plot_path, dpi=220, bbox_inches="tight")
+    plt.close(fig)
+
+    table = combined.to_html(index=False, border=0, escape=True, float_format=lambda v: f"{v:.4g}")
+    image_b64 = base64.b64encode(plot_path.read_bytes()).decode("ascii")
+    html_text = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Cross-model VLA robustness comparison</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:1080px;margin:2rem auto;padding:0 1rem;color:#1f2933}}
+table{{border-collapse:collapse;width:100%;font-size:.84rem}}th,td{{border-bottom:1px solid #e4e7eb;padding:.4rem;text-align:center}}
+th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{background:#f7f9fb;padding:.1rem .3rem}}
+</style></head><body><h1>Cross-model VLA Robustness Comparison</h1>
+<p>Models: {", ".join(html_lib.escape(label) for label in resolved_labels)}</p>
+<p>Rates use Wilson 95% intervals from the per-model <code>vla_summary.csv</code> tables.</p>
+<h2>Comparison</h2><img src="data:image/png;base64,{image_b64}" alt="VLA model comparison">
+<h2>Detailed values</h2>{table}
+<p>Combined data: <code>vla_comparison.csv</code>.</p>
+</body></html>"""
+    (out / "report.html").write_text(html_text, encoding="utf-8")
+    manifest = {
+        "experiment": "vla-model-comparison",
+        "created_utc": utc_now(),
+        "rl_controlbench_version": __version__,
+        "models": resolved_labels,
+        "inputs": [str(p) for p in paths],
+        "n_summary_rows": int(len(combined)),
+        "outputs": {
+            "comparison": "vla_comparison.csv",
+            "plot": "plots/vla_model_comparison.png",
+            "report": "report.html",
+        },
+    }
+    (out / "manifest.json").write_text(dumps_json(manifest), encoding="utf-8")
+    return {"run_dir": str(out), "comparison": combined, "manifest": manifest}

@@ -2,7 +2,7 @@
 
 本项目面向 2026–2027 年度开源安全奖励计划「原创开源软件赛道·新开发开源项目」。官方通知给出的关键节点是：报名截止 2026-12-24 12:00；2027-03-15 前提交初始数据与项目地址链接且中途不得更换；计分统计周期至 2027-05-31。下列计划按这些节点倒排（具体评分细则以钉钉群资料为准）。
 
-## 当前状态（2026-12-20，v0.6.0）
+## 当前状态（2026-12-20，v0.7.0）
 
 已完成并验证：
 
@@ -11,11 +11,11 @@
 - 固定延迟、随机抖动延迟（`delay_jitter`）、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动
 - 多随机种子、公共随机数、OFAT/网格扫描、95% 置信区间
 - 论文图（PNG/PDF）、Plotly 交互页、PDF/Excel/LaTeX/HTML 报告
-- FastAPI 仪表盘与 JSON API、CLI、70 项 pytest 测试（含 SB3、MuJoCo、世界模型测试）
-- **具身/VLA 评测**：SmolVLA（LIBERO 微调权重）+ LIBERO Spatial 闭环评测；图像模糊/遮挡/相机丢失/平移/旋转、语言指令劫持/替换/截断、动作延迟/噪声扰动；4090 上完成 1 回合冒烟、单任务 3 初始状态压力测试、3 任务 × 2 初始状态多任务评测（36 回合）与相机位姿/指令冲突测试（12 回合）
+- FastAPI 仪表盘与 JSON API、CLI、73 项 pytest 测试（含 SB3、MuJoCo、世界模型、VLA 多任务/合并/跨模型测试）
+- **具身/VLA 评测（多模型/多任务/多回合）**：通用 LeRobot 策略加载（SmolVLA、pi0）、逐任务统计与热力图、`vla-merge` 分片合并、`vla-compare` 跨模型对比；4090 上完成 LIBERO Spatial 全 10 任务 × 3 初始状态 × 7 条件（210 回合，clean 24/30）、第二 SmolVLA 检查点（30 回合）、π0 微调检查点（30 回合）及三模型匹配子集对比；图像模糊/遮挡/相机丢失/平移/旋转、语言指令劫持/替换/截断、动作延迟/噪声扰动
 - **世界模型评测**：自包含动力学集成网络（7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测（观测噪声、动作噪声、动作延迟、质量摄动）；4090 上完成 2240 条 rollout 样本；**世界模型策略 `WorldModelPolicy`** 在动力学模型内用可微 rollout 训练后在真实 MuJoCo 倒立摆标称 5/5 成功、1 步延迟与 0.9–1.1 质量摄动下 100% 成功（195 回合对比，见 `docs/showcase/mujoco_world_model`）；实验性 CEM/MPC 规划器保留但尚未达到 LQR 级闭环表现
 - `pip install -e .` 可安装的包结构与复现 manifest
-- 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、世界模型与世界模型策略报告在 `docs/showcase/`（`vla_stress`、`vla_multitask`、`vla_attacks`、`world_model_eval`、`mujoco_world_model`）
+- 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、世界模型与世界模型策略报告在 `docs/showcase/`（`vla_stress`、`vla_multitask`、`vla_attacks`、`vla_full`、`vla_smolvla_hf`、`vla_pi0`、`vla_model_comparison`、`world_model_eval`、`mujoco_world_model`）
 
 ## 2026-12-24 前：报名与对外可见
 
@@ -27,7 +27,8 @@
 ## 2027-01-15 前：v0.3 方法学与可复现实验
 
 - [x] 增加 MuJoCo `InvertedPendulum-v5` 外部环境适配层（4 维观测、归一化力输入、跌倒记录、质量/阻尼/执行器摄动、解析线性化）。
-- [x] 接入 SmolVLA + LIBERO 闭环 VLA 评测（图像/语言/动作扰动，4090 实测）；后续扩展多模型、多任务与更多回合。
+- [x] 增加 SmolVLA + LIBERO 闭环 VLA 评测（图像/语言/动作扰动，4090 实测）。
+- [x] 扩展 VLA 多模型/多任务/多回合：通用 LeRobot 策略加载、逐任务统计与热力图、分片合并、跨模型对比；完成 10 任务 210 回合、第二个 SmolVLA 检查点与 π0 微调检查点对比。
 - [x] 自包含动力学集成世界模型训练与多步 rollout 鲁棒性评测（4090 实测，2240 条 rollout 样本）；规划器闭环效果仍待改进。
 - [ ] 增加足式/人形 MuJoCo 环境的 locomotion 指标族（速度跟踪、生存时间、跌倒率）与适配示例。
 - [ ] 增加基准回归：`configs/` 中提供可一键复现的延迟、噪声、摄动、扰动四组实验。

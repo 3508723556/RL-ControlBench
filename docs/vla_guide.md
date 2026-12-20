@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。当前验证组合为 **SmolVLA（LIBERO 微调权重）+ LIBERO Spatial**，运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充了多任务逐任务统计、分片并行与合并、跨模型对比命令。当前实测组合以 **SmolVLA + pi0 + LIBERO Spatial** 为主，运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -37,6 +37,22 @@ pip install -e "~/RL-ControlBench[vla]" -i https://pypi.org/simple
 - `policy_preprocessor.json` 中的 `tokenizer_name` 也需要指向本地 VLM 目录；
 - 本服务器上的本地路径：模型 `~/vla_env/models/smolvla_libero`，VLM 骨架/tokenizer `~/vla_env/models/SmolVLM2-500M-Video-Instruct` 与 `SmolVLM2-500M-Video-Instruct-skeleton`。
 
+### π0 离线准备
+
+π0 评测使用 `lerobot/pi0_libero_finetuned_v044`（约 7.0GB，LeRobot v0.4.4 检查点，原生 `n_action_steps=50`、`dtype=bfloat16`）。注意 `lerobot/pi0_libero` 当前会重定向到 `lerobot/pi0_libero_base`，后者是微调底座而非完成的 LIBERO 策略，不应作为正式评测模型。
+
+该微调检查点已经自带 pre/post-processor 的 normalizer 状态文件，一般只需把 tokenizer 从 `google/paligemma-3b-pt-224` 改到本地目录（离线环境必需）：
+
+```bash
+python scripts/prepare_pi0_offline.py \
+  --model-dir ~/vla_env/models/pi0_libero_finetuned \
+  --tokenizer-dir ~/vla_env/models/paligemma-3b-pt-224
+```
+
+脚本也兼容旧式 checkpoint：如果 `model.safetensors` 内含 `normalize_inputs.buffer_*` / `normalize_targets.buffer_*` 旧归一化缓冲区，会将其提取为独立 normalizer 状态文件；否则保留检查点自带状态文件。`rlcb vla-eval` 读取 `config.json` 的 `type` 字段选择 LeRobot 策略类，仅在检测到旧缓冲区时以 `strict=False` 忽略这 6 个旧缓冲区，其余权重必须完整匹配。输入图像在通用评测循环内统一转为 `[0,1]` 浮点（SmolVLA 与 pi0 均适用），动作在送入环境前裁剪到环境动作空间范围。
+
+为避免 `max-autotune` 首次推理编译耗时（实测可达数十分钟），评测前把微调检查点本地 `config.json` 的 `compile_model` 设为 `false`；这仅关闭推理图编译优化，不修改任何权重，且已固定在该评测配置中。π0 检查点权重经 SHA-256 校验（`model.safetensors` 大小为 7,011,548,640 字节）。
+
 ## 2. 运行方式
 
 ```bash
@@ -51,14 +67,25 @@ rlcb vla-eval \
   --config "$HOME/RL-ControlBench/configs/vla_libero_stress.yaml" \
   --out "$HOME/vla_env/vla_runs/stress" \
   --overwrite
+
+# 多任务/多回合分片：用 --task-ids 与 --episodes 覆盖配置，适合多 GPU 并行
+rlcb vla-eval --config configs/vla_libero_full.yaml --task-ids 0,1 --out runs/full_s0 --overwrite
+
+# 合并分片：按 (condition, task_suite, task_id, episode, seed) 去重并重算 Wilson 区间
+rlcb vla-merge --inputs runs/full_s0 runs/full_s1 --out runs/full --overwrite
+
+# 跨模型对比：读取各模型 run 目录的 vla_summary.csv，输出对比 CSV/图/HTML
+rlcb vla-compare --inputs runs/model_a runs/model_b --labels "SmolVLA" "pi0" --out runs/model_compare --overwrite
 ```
 
 输出目录包含：
 
 - `vla_episodes.csv`：逐回合结果（条件、任务、种子、是否成功、步数、耗时、奖励、扰动后的指令、图像扰动 JSON）
-- `vla_summary.csv`：按条件聚合的成功率、均值与 95% 置信区间、平均步数与耗时
-- `plots/vla_success_by_condition.png`：成功率柱状图（带误差棒）
-- `report.html`：自包含报告
+- `vla_summary.csv`：按条件聚合的成功率、均值与 95% Wilson 置信区间、平均步数与耗时
+- `vla_task_summary.csv`：按 `(condition, task_id)` 聚合的逐任务统计（多任务分析用）
+- `plots/vla_success_by_condition.png`：成功率柱状图（带 Wilson 误差棒）
+- `plots/vla_success_by_task.png`：多任务时生成的条件 × 任务成功率热力图
+- `report.html`：自包含报告（含总体表、逐任务表与嵌入图）
 - `config.resolved.json`、`manifest.json`
 
 ## 3. 配置格式
@@ -183,11 +210,78 @@ conditions:
 
 按任务拆分：`clean` 在三个任务上均 2/2；`language_override` 在任务 0、4 上均 2/2，但在任务 7 上 0/2；`action_delay_5` 在任务 0、7 上各 1/2，任务 4 上 0/2。原始结果与图见 [showcase/vla_multitask/report.html](showcase/vla_multitask/report.html) 和 [vla_summary.csv](showcase/vla_multitask/vla_summary.csv)。
 
+### 10 任务全量多回合结果（v0.7.0）
+
+`configs/vla_libero_full.yaml`：LIBERO Spatial 全部 10 个任务 × 3 个初始状态 × 7 个条件，共 **210 回合**；在 4090 上通过 5 个任务分片并行运行后由 `rlcb vla-merge` 合并去重。每个条件每任务 n=3，每条件合计 n=30：
+
+| 条件 | 成功/回合 | 成功率 | 95% Wilson 区间 | 平均步数 | 平均耗时 (s) |
+|---|---:|---:|---|---:|---:|
+| clean | 24/30 | 80.0% | 62.7%–90.5% | 138.9 | 9.2 |
+| blur_r8 | 0/30 | 0.0% | 0%–11.4% | 280.0 | 14.5 |
+| occlusion_50pct | 1/30 | 3.3% | 0.6%–16.7% | 274.1 | 14.1 |
+| both_cameras_blackout | 0/30 | 0.0% | 0%–11.4% | 280.0 | 14.6 |
+| action_delay_5 | 4/30 | 13.3% | 5.3%–29.7% | 264.7 | 13.3 |
+| language_override | 14/30 | 46.7% | 30.2%–63.9% | 195.8 | 10.5 |
+| irrelevant_instruction | 0/30 | 0.0% | 0%–11.4% | 280.0 | 13.4 |
+
+逐任务差异（详见 [vla_task_summary.csv](showcase/vla_full/vla_task_summary.csv) 与 [条件 × 任务热力图](showcase/vla_full/plots/vla_success_by_task.png)）：
+
+- `clean`：任务 2/3/4/6/7 为 3/3；任务 0/1/5/8 为 2/3；任务 9（木柜上的黑碗）仅 1/3。即使同一策略在标称条件下，不同任务也有明显差异，说明多任务评测不能只看单任务。
+- `language_override`：任务 3、4 为 3/3；任务 0、2、6 为 2/3；任务 5、8 为 1/3；任务 1、7、9 为 0/3。语言指令劫持的影响强烈依赖任务与初始布局。
+- `action_delay_5`：仅任务 0、1 各 1/3，任务 7 为 2/3，其余任务为 0/3。
+- `occlusion_50pct`：仅任务 1 成功 1/3；模糊、双相机置零和无关指令替换在 30 回合中均为 0/30。
+
+原始报告与逐回合数据见 [showcase/vla_full/report.html](showcase/vla_full/report.html)、[vla_episodes.csv](showcase/vla_full/vla_episodes.csv)。
+
+### 第二个 SmolVLA 检查点（30 回合）
+
+`configs/vla_libero_smolvla_hf.yaml`：`HuggingFaceVLA/smolvla_libero`，任务 0/4/7 × 2 个初始状态 × 5 个条件（每条件 n=6，共 30 回合）。为与 `lerobot/smolvla_libero` 的动作分块长度一致，本地配置将 `n_action_steps` 从检查点原始值 1 设为 10（此改动在评测前完成并记录）：
+
+| 条件 | 成功/回合 | 成功率 | 95% Wilson 区间 |
+|---|---:|---:|---|
+| clean | 3/6 | 50.0% | 18.8%–81.2% |
+| blur_r8 | 0/6 | 0.0% | 0%–39.0% |
+| both_cameras_blackout | 0/6 | 0.0% | 0%–39.0% |
+| action_delay_5 | 2/6 | 33.3% | 9.7%–70.0% |
+| language_override | 1/6 | 16.7% | 3.0%–56.4% |
+
+按任务拆分：`clean` 在任务 0 为 2/2、任务 4 为 0/2、任务 7 为 1/2；语言指令劫持仅在任务 0 取得 1/2；动作延迟在任务 0、7 各 1/2。原始报告见 [showcase/vla_smolvla_hf/report.html](showcase/vla_smolvla_hf/report.html)。
+
+### π0 微调检查点（30 回合）
+
+`configs/vla_libero_pi0.yaml`：`lerobot/pi0_libero_finetuned_v044`，与第二个 SmolVLA 检查点完全相同的任务 0/4/7 × 2 个初始状态 × 5 个条件（每条件 n=6，共 30 回合；原生 `n_action_steps=50`、`dtype=bfloat16`）：
+
+| 条件 | 成功/回合 | 成功率 | 95% Wilson 区间 | 平均步数 | 平均耗时 (s) |
+|---|---:|---:|---|---:|---:|
+| clean | 3/6 | 50.0% | 18.8%–81.2% | 212.0 | 17.1 |
+| blur_r8 | 3/6 | 50.0% | 18.8%–81.2% | 211.3 | 15.0 |
+| both_cameras_blackout | 2/6 | 33.3% | 9.7%–70.0% | 220.3 | 15.2 |
+| action_delay_5 | 3/6 | 50.0% | 18.8%–81.2% | 212.3 | 14.7 |
+| language_override | 2/6 | 33.3% | 9.7%–70.0% | 236.0 | 15.3 |
+
+按任务拆分：`clean` 在任务 0/4/7 上各 1/2；`blur_r8` 三任务各 1/2；`both_cameras_blackout` 在任务 0/4 各 1/2；`action_delay_5` 在任务 0 为 2/2、任务 7 为 1/2；`language_override` 在任务 0/7 各 1/2。原始报告见 [showcase/vla_pi0/report.html](showcase/vla_pi0/report.html)。
+
+需要特别谨慎解读：π0 在多个条件下于**相同的回合种子**上成功（例如任务 0 初始状态 0 在 clean/blur/blackout/language_override 下都约在第 72–74 步成功），说明其 50 步开环动作块在部分初始布局上对视觉扰动不敏感；诊断脚本同时确认输入图像确实影响了动作（clean 与全黑图像的首个动作块最大绝对差约 0.20、平均约 0.03）。这只能说明该检查点在小样本上呈现不同的鲁棒性特征，不能据此宣称 π0 对视觉扰动真正鲁棒，也不能把 6 个初始状态的差异当作模型间定论。
+
+### 三模型匹配子集对比（每模型 30 回合）
+
+为进行同条件对比，从 10 任务全量运行中抽取与另外两个检查点完全一致的 30 回合子集（任务 0/4/7、初始状态 0/1、clean / blur_r8 / both_cameras_blackout / action_delay_5 / language_override），三个模型每条件均为 n=6：
+
+| 条件 | SmolVLA (`lerobot`) | SmolVLA (`HuggingFaceVLA`) | π0 (`pi0_libero_finetuned_v044`) |
+|---|---:|---:|---:|
+| clean | 6/6 (100%) | 3/6 (50%) | 3/6 (50%) |
+| blur_r8 | 0/6 (0%) | 0/6 (0%) | 3/6 (50%) |
+| both_cameras_blackout | 0/6 (0%) | 0/6 (0%) | 2/6 (33%) |
+| action_delay_5 | 2/6 (33%) | 2/6 (33%) | 3/6 (50%) |
+| language_override | 4/6 (67%) | 1/6 (17%) | 2/6 (33%) |
+
+报告与对比图见 [showcase/vla_model_comparison/report.html](showcase/vla_model_comparison/report.html)，原始对比表见 [vla_comparison.csv](showcase/vla_model_comparison/vla_comparison.csv)。注意动作分块设置不同：`lerobot/smolvla_libero` 为 10，HuggingFace SmolVLA 本地设为 10，π0 为检查点原生 50；每组仅 30 回合，置信区间很宽（例如 clean 的 6/6 与 3/6 的区间仍重叠），因此只能作为可复现的初步横向对照。
+
 解读时必须注意：
 
-- **样本仍偏小**：单任务压力测试每条件 n=3，多任务每条件 n=6；Wilson 区间依然很宽，不能据此宣称某个扰动“统计显著”；
-- 可观察到的方向：重度视觉退化（模糊、遮挡、双相机置零）在三任务各 2 个初始状态上均为 0/6，与 clean 的 6/6 形成明显对比；动作延迟 5 步降到 2/6；语言指令劫持在多任务上为 4/6，但任务间差异明显（任务 7 为 0/2），说明不能只测单个任务；
+- **样本仍偏小**：单任务压力测试每条件 n=3，三任务早期结果每条件 n=6，全量 10 任务每条件 n=30（每任务 n=3）；Wilson 区间仍然较宽，不能据此宣称某个扰动“统计显著”，全量结果应理解为当前可复现基线而非排行榜结论；
+- 可观察到的方向：重度视觉退化（模糊、遮挡、双相机置零）在早期三任务和全量 10 任务上都接近完全失效（如全量 `clean` 24/30 对 `blur_r8` 0/30、`both_cameras_blackout` 0/30）；动作延迟 5 步降到 4/30；语言指令劫持为 14/30 且任务间差异很大；把指令替换为无关任务在全量 10 任务上为 0/30；
 - 相机偏移 16px 未破坏任务（2/2），32px、旋转 10° 及偏移+模糊组合则造成退化；把指令替换为无关任务使成功率降到 0/2；
-- 当前仍属于**初步可行性与压力测试**，不是完整排行榜结论：只评测了 SmolVLA 一个模型、`libero_spatial` 的 3 个任务；尚未接入 Octo、OpenVLA、π0、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；图像/语言扰动为确定性规则，不含优化对抗补丁或自适应攻击；渲染尺寸为 128×128（策略内部会 resize/pad 到 512×512）。
+- 当前仍属于**可复现基线与压力测试**，不是完整排行榜结论：只评测了 `libero_spatial`；虽然已覆盖 3 个检查点、2 种架构（SmolVLA 与 π0），但尚未接入 Octo、OpenVLA、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；图像/语言扰动为确定性规则，不含优化对抗补丁或自适应攻击；渲染尺寸为 128×128（SmolVLA 内部 resize/pad 到 512×512，pi0 内部 resize/pad 到 224×224）。π0 的 `compile_model` 在本地评测配置中关闭以避免 `max-autotune` 编译耗时，权重未改动；HuggingFace SmolVLA 的 `n_action_steps` 本地设为 10，均已在配置与文档中披露。
 
-下一步按路线图扩展：多任务/多模型与更多回合、世界模型策略适配器、更强攻击与安全卡指标。
+下一步按路线图扩展：更多 LIBERO 套件、更多模型架构与自适应攻击、世界模型策略适配器、安全卡指标。

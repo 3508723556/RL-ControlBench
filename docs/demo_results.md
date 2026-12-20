@@ -127,3 +127,43 @@ CEM 在训练阶段见过延迟 2 步，因此在测试延迟 2 步时仍保持�
 | `world_model` | 100% | 0.045 | 96.2 | 100% | 40% | 80% | 100% |
 
 完整报告见 [showcase/mujoco_world_model/report.html](showcase/mujoco_world_model/report.html)。
+
+## v0.7.0 VLA 多模型 / 多任务 / 多回合补充
+
+### SmolVLA 全量 10 任务多回合（210 回合）
+
+`configs/vla_libero_full.yaml`：LIBERO Spatial 全部 10 个任务 × 3 个初始状态 × 7 个条件；5 个任务分片在 4090 上并行后合并。
+
+| 条件 | 成功/回合 | 成功率 | 95% Wilson 区间 |
+|---|---:|---:|---|
+| clean | 24/30 | 80.0% | 62.7%–90.5% |
+| blur_r8 | 0/30 | 0.0% | 0%–11.4% |
+| occlusion_50pct | 1/30 | 3.3% | 0.6%–16.7% |
+| both_cameras_blackout | 0/30 | 0.0% | 0%–11.4% |
+| action_delay_5 | 4/30 | 13.3% | 5.3%–29.7% |
+| language_override | 14/30 | 46.7% | 30.2%–63.9% |
+| irrelevant_instruction | 0/30 | 0.0% | 0%–11.4% |
+
+按任务拆分：`clean` 在任务 2/3/4/6/7 为 3/3，任务 0/1/5/8 为 2/3，任务 9 为 1/3；`language_override` 在任务 3/4 为 3/3、任务 1/7/9 为 0/3；`action_delay_5` 仅任务 0/1 各 1/3、任务 7 为 2/3。报告见 [showcase/vla_full/report.html](showcase/vla_full/report.html)，逐任务表见 [vla_task_summary.csv](showcase/vla_full/vla_task_summary.csv)。
+
+### 第二个 SmolVLA 检查点（30 回合）
+
+`HuggingFaceVLA/smolvla_libero`，任务 0/4/7 × 2 初始状态 × 5 条件（每条件 n=6）：clean 3/6、blur_r8 0/6、both_cameras_blackout 0/6、action_delay_5 2/6、language_override 1/6。报告见 [showcase/vla_smolvla_hf/report.html](showcase/vla_smolvla_hf/report.html)。
+
+### π0 微调检查点（30 回合）
+
+`lerobot/pi0_libero_finetuned_v044`，与第二个 SmolVLA 检查点相同的任务 0/4/7 × 2 初始状态 × 5 条件（原生 50 步动作分块）：clean 3/6、blur_r8 3/6、both_cameras_blackout 2/6、action_delay_5 3/6、language_override 2/6。π0 在多个条件下于相同回合种子成功，提示其开环动作块在该小样本上对视觉扰动不敏感；样本仅 n=6，不能据此下鲁棒性结论。报告见 [showcase/vla_pi0/report.html](showcase/vla_pi0/report.html)。
+
+### 三模型匹配子集对比（每模型 30 回合）
+
+相同任务 0/4/7、初始状态 0/1、五个条件（每模型每条件 n=6）：
+
+| 条件 | SmolVLA (`lerobot`) | SmolVLA (`HuggingFaceVLA`) | π0 (微调) |
+|---|---:|---:|---:|
+| clean | 6/6 | 3/6 | 3/6 |
+| blur_r8 | 0/6 | 0/6 | 3/6 |
+| both_cameras_blackout | 0/6 | 0/6 | 2/6 |
+| action_delay_5 | 2/6 | 2/6 | 3/6 |
+| language_override | 4/6 | 1/6 | 2/6 |
+
+报告见 [showcase/vla_model_comparison/report.html](showcase/vla_model_comparison/report.html)。三组动作分块长度不同、样本量小，仅作可复现的初步横向对照。

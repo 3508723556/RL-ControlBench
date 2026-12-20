@@ -2,6 +2,18 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [0.7.0] - 2026-12-20
+
+### Added
+
+- Generic LeRobot policy loading in `vla_eval`: policy type is read from checkpoint `config.json` (`smolvla`, `pi0`, ...), replacing the SmolVLA-only loader.
+- Unified image input normalization to `[0,1]` float tensors and action clipping to the LIBERO action space; fixes pi0 receiving 0–255 pixels and adds a regression test.
+- Per-task VLA aggregation (`summarize_vla_by_task`), `vla_task_summary.csv`, and condition × task success heatmap `plots/vla_success_by_task.png` embedded in `report.html`.
+- `rlcb vla-eval --task-ids ... --episodes ...` shard overrides, `rlcb vla-merge` for deduplicated sharded runs, and `rlcb vla-compare` for cross-model comparison reports.
+- `scripts/prepare_pi0_offline.py` for local PaliGemma tokenizer paths and legacy pi0 normalization-buffer extraction; pi0 uses `strict=False` only when those legacy buffers are present.
+- Real 4090 results: 10-task LIBERO Spatial full benchmark (`vla_libero_full.yaml`, 210 episodes), second SmolVLA checkpoint (`vla_libero_smolvla_hf.yaml`, 30 episodes), pi0 fine-tuned checkpoint (`vla_libero_pi0.yaml`, 30 episodes), and a matched 3-model × 30-episode comparison.
+- Showcase reports under `docs/showcase/vla_full`, `vla_smolvla_hf`, `vla_smolvla_subset`, `vla_pi0`, and `vla_model_comparison`; 73 pytest tests.
+
 ## [0.6.0] - 2026-12-20
 
 ### Added

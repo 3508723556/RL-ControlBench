@@ -7,13 +7,18 @@ from rl_controlbench.embodied import (
     ActionDelayBuffer,
     ImagePerturbation,
     VLACondition,
+    VLARunConfig,
+    compare_vla_runs,
     load_vla_config,
+    merge_vla_runs,
     parse_image_perturbation,
     perturb_action_noise,
     perturb_image,
     perturb_instruction,
     perturb_observation_images,
+    summarize_vla_by_task,
     summarize_vla_rows,
+    vla_config_from_dict,
 )
 
 
@@ -160,3 +165,100 @@ def test_vla_config_and_summary(tmp_path):
         load_vla_config(path)
     with pytest.raises(ValueError):
         VLACondition(name="bad", language_mode="nope")
+
+
+def test_merge_vla_runs_deduplicates_and_reports(tmp_path):
+    config = VLARunConfig(
+        name="merge-test", model_path="dummy-model", task_suite="libero_spatial",
+        task_ids=[0, 1], n_episodes=1, device="cpu",
+        conditions=[VLACondition("clean"), VLACondition("blur", image=ImagePerturbation(blur_radius=2))],
+    )
+    shard_rows = {
+        "task0": [
+            {"condition": "clean", "task_suite": "libero_spatial", "task_id": 0, "episode": 0,
+             "seed": 1000, "success": True, "steps": 50, "wall_time_s": 3.0},
+            {"condition": "blur", "task_suite": "libero_spatial", "task_id": 0, "episode": 0,
+             "seed": 1000, "success": False, "steps": 280, "wall_time_s": 12.0},
+        ],
+        "task1": [
+            {"condition": "clean", "task_suite": "libero_spatial", "task_id": 1, "episode": 0,
+             "seed": 1000, "success": True, "steps": 60, "wall_time_s": 3.5},
+            {"condition": "clean", "task_suite": "libero_spatial", "task_id": 0, "episode": 0,
+             "seed": 1000, "success": True, "steps": 50, "wall_time_s": 3.0},
+            {"condition": "blur", "task_suite": "libero_spatial", "task_id": 1, "episode": 0,
+             "seed": 1000, "success": False, "steps": 280, "wall_time_s": 12.5},
+        ],
+    }
+    dirs = []
+    for name, rows in shard_rows.items():
+        d = tmp_path / name
+        d.mkdir()
+        pd.DataFrame(rows).to_csv(d / "vla_episodes.csv", index=False)
+        dirs.append(d)
+    roundtrip = vla_config_from_dict(config.to_dict())
+    assert roundtrip.conditions[1].image.blur_radius == 2
+    result = merge_vla_runs(dirs, tmp_path / "merged", config=config, overwrite=True)
+    assert len(result["episodes"]) == 4  # one duplicate clean row was removed
+    assert result["manifest"]["duplicates_removed"] == 1
+    assert result["manifest"]["n_episodes"] == 4
+    summary = result["summary"].set_index("condition")
+    assert summary.loc["clean", "n_success"] == 2
+    assert summary.loc["blur", "n_success"] == 0
+    assert (tmp_path / "merged" / "report.html").exists()
+    assert (tmp_path / "merged" / "vla_summary.csv").exists()
+    assert (tmp_path / "merged" / "vla_task_summary.csv").exists()
+    assert (tmp_path / "merged" / "plots" / "vla_success_by_condition.png").exists()
+    assert (tmp_path / "merged" / "plots" / "vla_success_by_task.png").exists()
+    task_summary = result["task_summary"].set_index(["condition", "task_id"])
+    assert task_summary.loc[("clean", 0), "n_success"] == 1
+    assert task_summary.loc[("blur", 1), "n"] == 1
+    direct = summarize_vla_by_task(result["episodes"])
+    assert len(direct) == 4
+    assert direct[direct["task_id"] == 1]["task_name"].nunique() <= 1
+    with pytest.raises(FileExistsError):
+        merge_vla_runs(dirs, tmp_path / "merged", config=config, overwrite=False)
+
+
+def test_compare_vla_runs_writes_comparison(tmp_path):
+    model_a = tmp_path / "model_a"
+    model_b = tmp_path / "model_b"
+    model_a.mkdir()
+    model_b.mkdir()
+    pd.DataFrame([
+        {"condition": "clean", "n": 4, "n_success": 4, "success_rate": 1.0,
+         "success_ci95_low": 0.51, "success_ci95_high": 1.0, "mean_steps": 80.0, "mean_wall_time_s": 8.0},
+        {"condition": "blur_r8", "n": 4, "n_success": 1, "success_rate": 0.25,
+         "success_ci95_low": 0.05, "success_ci95_high": 0.7, "mean_steps": 220.0, "mean_wall_time_s": 13.0},
+    ]).to_csv(model_a / "vla_summary.csv", index=False)
+    pd.DataFrame([
+        {"condition": "clean", "n": 4, "n_success": 3, "success_rate": 0.75,
+         "success_ci95_low": 0.3, "success_ci95_high": 0.95, "mean_steps": 95.0, "mean_wall_time_s": 9.0},
+        {"condition": "blur_r8", "n": 4, "n_success": 0, "success_rate": 0.0,
+         "success_ci95_low": 0.0, "success_ci95_high": 0.49, "mean_steps": 280.0, "mean_wall_time_s": 15.0},
+    ]).to_csv(model_b / "vla_summary.csv", index=False)
+    result = compare_vla_runs([model_a, model_b], tmp_path / "compare", labels=["A", "B"], overwrite=True)
+    assert result["comparison"]["model"].tolist().count("A") == 2
+    assert result["comparison"]["model"].tolist().count("B") == 2
+    assert (tmp_path / "compare" / "vla_comparison.csv").exists()
+    assert (tmp_path / "compare" / "plots" / "vla_model_comparison.png").exists()
+    assert (tmp_path / "compare" / "report.html").exists()
+    with pytest.raises(ValueError):
+        compare_vla_runs([model_a, model_b], tmp_path / "compare2", labels=["same", "same"])
+    with pytest.raises(FileExistsError):
+        compare_vla_runs([model_a, model_b], tmp_path / "compare", labels=["A", "B"], overwrite=False)
+
+
+def test_policy_frame_normalizes_uint8_images_to_unit_float():
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied.vla_eval import _to_policy_frame
+
+    image = np.full((4, 4, 3), 255, dtype=np.uint8)
+    state = np.arange(8, dtype=np.float32)
+    frame = _to_policy_frame(
+        {"observation.images.image": image, "observation.state": state}, "pick up", torch
+    )
+    assert frame["task"] == "pick up"
+    assert frame["observation.images.image"].shape == (3, 4, 4)
+    assert frame["observation.images.image"].dtype == torch.float32
+    assert float(frame["observation.images.image"].max()) == 1.0
+    assert float(frame["observation.images.image"].min()) == 1.0

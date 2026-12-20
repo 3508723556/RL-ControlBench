@@ -9,10 +9,10 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-0.6.0-blue)
+![Version](https://img.shields.io/badge/version-0.7.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-70%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-73%20passed-brightgreen)
 
 ## 可视化总览
 
@@ -23,8 +23,8 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
       <sub><b>控制基准</b>：PID/LQR 在延迟、噪声、摄动下的成功率与 RMSE 曲线（840 回合）</sub>
     </td>
     <td align="center" width="33%">
-      <a href="docs/showcase/vla_multitask/report.html"><img src="docs/showcase/vla_multitask/plots/vla_success_by_condition.png" alt="SmolVLA LIBERO multitask success rates" width="300"></a><br>
-      <sub><b>具身/VLA</b>：SmolVLA + LIBERO 多任务下的图像/语言/动作扰动成功率（4090 实测）</sub>
+      <a href="docs/showcase/vla_model_comparison/report.html"><img src="docs/showcase/vla_model_comparison/plots/vla_model_comparison.png" alt="Cross-model VLA robustness comparison" width="300"></a><br>
+      <sub><b>具身/VLA</b>：3 个检查点、2 种架构在 LIBERO 同条件 30 回合子集上的鲁棒性对比（4090 实测）</sub>
     </td>
     <td align="center" width="33%">
       <a href="docs/showcase/world_model_eval/report.html"><img src="docs/showcase/world_model_eval/plots/rollout_error_vs_horizon.png" alt="World model rollout error vs horizon" width="300"></a><br>
@@ -40,7 +40,7 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 | 模块 | 实现内容 |
 |---|---|
 | 被控对象 | 双积分器 `double_integrator`、质量-弹簧-阻尼 `spring_damper`、非线性倒立摆 `inverted_pendulum`、MuJoCo 倒立摆小车 `mujoco_inverted_pendulum`（可选依赖） |
-| 具身/VLA 评测 | `embodied` 模块：SmolVLA（LIBERO 微调权重）+ LIBERO 闭环评测，图像/语言/动作扰动与成功率报告（可选 `[vla]` 依赖） |
+| 具身/VLA 评测 | `embodied` 模块：通过 LeRobot 策略工厂接入 SmolVLA、pi0 等 VLA 检查点，在 LIBERO 上做多任务/多回合闭环评测，支持图像/语言/动作扰动、逐任务统计、分片合并与跨模型对比（可选 `[vla]` 依赖） |
 | 世界模型基线 | 动力学集成网络 + 可微 rollout 策略优化（`WorldModelPolicy`）+ 多步 rollout 误差评测（观测噪声、动作噪声、动作延迟、质量摄动）；`rlcb train-world-model` / `train-world-model-policy` / `eval-world-model` |
 | 控制器 | PID（带条件积分抗饱和）、LQR（SciPy CARE，支持任意状态维数）、CEM 训练的 tanh 小网络 `cem` |
 | 强化学习接入 | Stable-Baselines3 的 PPO、SAC、TD3、DDPG，统一经过 `Policy` 接口评测 |
@@ -68,13 +68,15 @@ flowchart LR
     G --> D["报告<br/>PDF · Excel · LaTeX · HTML"]
     V --> W["FastAPI 仪表盘 / CLI"]
     D --> W
-    X["VLA Config"] --> Y["SmolVLA + LIBERO<br/>图像 · 语言 · 动作扰动"]
-    Y --> Z["VLA Success Report"]
+    X["VLA Config"] --> Y["LeRobot VLA (SmolVLA / pi0)<br/>LIBERO 多任务 · 多回合 · 图像/语言/动作扰动"]
+    Y --> Z["逐条件 + 逐任务报告"]
+    Y --> Q["分片合并 / 跨模型对比"]
     M["Dynamics Ensemble<br/>世界模型"] --> N["多步 Rollout 误差评测"]
     M --> O["WorldModelPolicy<br/>可微模型内策略优化"]
     O --> P
     N --> G
     Z --> W
+    Q --> W
 ```
 
 ## 实测结果速览
@@ -82,12 +84,16 @@ flowchart LR
 | 方向 | 实验规模 | 核心结果 | 报告 |
 |---|---|---|---|
 | 控制基准 | 3 对象 × PID/LQR × 28 工况 × 5 种子（840 回合） | 标称全部 100%；50–100 ms 延迟即可使默认整定失效 | [control_demo](docs/showcase/control_demo/report.html) |
-| VLA 多任务 | SmolVLA + LIBERO Spatial 任务 0/4/7 × 2 初始状态 × 6 工况（36 回合） | clean 6/6；重度模糊/遮挡/双相机丢失均 0/6；5 步延迟 2/6；语言劫持 4/6 | [vla_multitask](docs/showcase/vla_multitask/report.html) |
+| VLA 全量多任务 | SmolVLA + LIBERO Spatial 全 10 任务 × 3 初始状态 × 7 工况（210 回合） | clean 24/30；模糊/双相机丢失/无关指令均 0/30；50% 遮挡 1/30；5 步延迟 4/30；语言劫持 14/30 | [vla_full](docs/showcase/vla_full/report.html) |
+| VLA 多检查点 | 第二个 SmolVLA 检查点 × 任务 0/4/7 × 2 初始状态 × 5 工况（30 回合） | clean 3/6；5 步延迟 2/6；语言劫持 1/6；模糊与双相机丢失均 0/6 | [vla_smolvla_hf](docs/showcase/vla_smolvla_hf/report.html) |
+| VLA π0 对比 | π0 微调检查点 × 同匹配子集（30 回合，原生 50 步动作块） | clean 3/6；blur 3/6；blackout 2/6；延迟 3/6；语言劫持 2/6 | [vla_pi0](docs/showcase/vla_pi0/report.html) |
+| VLA 跨模型对比 | 3 个检查点 × 相同任务 0/4/7 × 2 初始状态 × 5 工况（每模型 30 回合） | SmolVLA-leRobot clean 6/6、HF 版 3/6、π0 3/6；小样本仅作横向对照 | [vla_model_comparison](docs/showcase/vla_model_comparison/report.html) |
+| VLA 早期多任务 | SmolVLA + LIBERO Spatial 任务 0/4/7 × 2 初始状态 × 6 工况（36 回合） | clean 6/6；重度模糊/遮挡/双相机丢失均 0/6；5 步延迟 2/6；语言劫持 4/6 | [vla_multitask](docs/showcase/vla_multitask/report.html) |
 | VLA 相机与指令攻击 | 任务 0 × 2 初始状态（12 回合） | 偏移 16px 2/2、32px 0/2；旋转 10° 1/2；无关指令替换 0/2 | [vla_attacks](docs/showcase/vla_attacks/report.html) |
 | 世界模型预测 | 7 条件 × 8 回合 × 10 起点 × 4 步长（2240 条样本） | 标称 h=20 NMSE 0.30；观测噪声 0.05 为 4.10；2 步延迟为 6.66 | [world_model_eval](docs/showcase/world_model_eval/report.html) |
 | 世界模型策略 | 2 种 LQR + WorldModelPolicy × 13 工况 × 5 种子（195 回合） | WorldModelPolicy 标称 100%（RMSE 0.045、能耗 96.2）；1 步延迟 100%；质量 0.9–1.1 100% | [mujoco_world_model](docs/showcase/mujoco_world_model/report.html) |
 
-> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/showcase/index.html](docs/showcase/index.html)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v0.6.0.md](docs/release_notes_v0.6.0.md)。
+> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/showcase/index.html](docs/showcase/index.html)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v0.7.0.md](docs/release_notes_v0.7.0.md)。
 
 ## 快速开始
 
@@ -108,9 +114,14 @@ rlcb demo --out runs/demo --seeds 5
 # 可选：运行使用仓库自带 CEM 权重的延迟对比示例
 rlcb run --config configs/cem_delay_comparison.yaml --out runs/cem-delay
 
-# 可选：安装 [vla] 后，在 Linux GPU 机器上评测 SmolVLA + LIBERO 闭环鲁棒性
+# 可选：安装 [vla] 后，在 Linux GPU 机器上评测 VLA + LIBERO 闭环鲁棒性
 # pip install -e ".[vla]"
 rlcb vla-eval --config configs/vla_libero_stress.yaml --out runs/vla-stress --overwrite
+
+# 多任务/多回合分片、合并与跨模型对比（详见 docs/vla_guide.md）
+rlcb vla-eval --config configs/vla_libero_full.yaml --task-ids 0,1 --out runs/full_s0 --overwrite
+rlcb vla-merge --inputs runs/full_s0 runs/full_s1 --out runs/full --overwrite
+rlcb vla-compare --inputs runs/model_a runs/model_b --labels SmolVLA pi0 --out runs/model-compare --overwrite
 
 # 可选：训练并评测 MuJoCo 世界模型（动力学集成 + 多步 rollout 鲁棒性）
 rlcb train-world-model --out models/world_model_mujoco_pendulum.pt --device auto
@@ -191,11 +202,22 @@ rlcb report --run runs/demo
       <sub>WorldModelPolicy 与两种 LQR 整定在动作延迟下的鲁棒性对比</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/showcase/vla_full/report.html"><img src="docs/showcase/vla_full/plots/vla_success_by_task.png" alt="SmolVLA full LIBERO Spatial task heatmap" width="460"></a><br>
+      <sub>SmolVLA 在 LIBERO Spatial 全部 10 任务 × 7 工况上的逐任务成功率热力图（210 回合）</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/showcase/vla_full/report.html"><img src="docs/showcase/vla_full/plots/vla_success_by_condition.png" alt="SmolVLA full LIBERO Spatial condition success rates" width="460"></a><br>
+      <sub>全量 10 任务多回合评测：总体条件成功率与 Wilson 95% 置信区间</sub>
+    </td>
+  </tr>
 </table>
 
 ## 文档导航
 
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
+- [v0.7.0 Release Notes](docs/release_notes_v0.7.0.md)
 - [v0.6.0 Release Notes](docs/release_notes_v0.6.0.md)
 - [演示实验结果与解读](docs/demo_results.md)（含 VLA 压力测试与 MuJoCo 结果）
 - [指标的精确定义](docs/metrics.md)
@@ -221,7 +243,9 @@ rlcb report --run runs/demo
 | `rlcb train-world-model ...` | 采集 MuJoCo 数据并训练动力学集成世界模型 |
 | `rlcb train-world-model-policy ...` | 在世界模型内用可微 rollout 训练 `WorldModelPolicy` |
 | `rlcb eval-world-model ...` | 评测世界模型在噪声/延迟/质量摄动下的多步 rollout 误差 |
-| `rlcb vla-eval --config FILE` | 在 LIBERO 上闭环评测 SmolVLA 及图像/语言/动作扰动（需 `[vla]`） |
+| `rlcb vla-eval --config FILE` | 在 LIBERO 上闭环评测 LeRobot VLA 策略（SmolVLA / pi0 等）及图像/语言/动作扰动；`--task-ids`、`--episodes` 可做分片覆盖（需 `[vla]`） |
+| `rlcb vla-merge --inputs DIRS --out DIR` | 合并同一模型的分片结果，去重并重算 Wilson 区间、逐任务统计与报告 |
+| `rlcb vla-compare --inputs DIRS --out DIR` | 汇总多个模型/检查点的 `vla_summary.csv`，生成跨模型对比图与 HTML |
 | `rlcb serve --results DIR` | 启动 FastAPI 仪表盘与 JSON API |
 
 ## 一个 YAML 实验长什么样
@@ -276,6 +300,7 @@ RL-ControlBench/
 │   ├── web/                 # FastAPI + 自包含仪表盘
 │   ├── presets.py           # 内置演示配置
 │   └── cli.py               # rlcb 命令
+├── scripts/                 # Linux 环境初始化与 π0 离线检查点准备脚本
 ├── tests/                   # pytest 测试套件
 └── pyproject.toml
 ```
@@ -286,7 +311,7 @@ RL-ControlBench/
 pytest -q
 ```
 
-测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载，共 **70 项** pytest 测试。
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载，共 **73 项** pytest 测试。
 
 ## 许可证与引用
 

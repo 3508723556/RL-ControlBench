@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use RL-ControlBench in academic work, please cite it as below."
 title: "RL-ControlBench: Reproducible Robustness Evaluation for Control Policies"
 type: software
-version: "0.6.0"
-date-released: 2026-12-19
+version: "0.7.0"
+date-released: 2026-12-20
 license: MIT
 authors:
   - name: "RL-ControlBench Contributors"
