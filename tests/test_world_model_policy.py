@@ -2,6 +2,8 @@ import numpy as np
 import pytest
 import gymnasium as gym
 
+pytest.importorskip("torch")
+
 from rl_controlbench.controllers import make_policy
 from rl_controlbench.embodied.world_model import fit_dynamics_ensemble, save_world_model
 from rl_controlbench.embodied.world_model_policy import (

@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
 
+pytest.importorskip("torch")
+
 from rl_controlbench.embodied.world_model import fit_dynamics_ensemble, load_world_model, save_world_model
 from rl_controlbench.embodied.world_model_eval import (
     WorldModelCondition,

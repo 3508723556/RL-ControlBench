@@ -1,6 +1,8 @@
 import numpy as np
 import pytest
 
+pytest.importorskip("torch")
+
 from rl_controlbench.controllers import make_policy
 from rl_controlbench.embodied.world_model import (
     WorldModelMPCPolicy,
