@@ -1,0 +1,129 @@
+# 演示实验结果（v0.1.0 基线 + v0.2.0 补充）
+
+以下 v0.1.0 数字来自 2026-12-19 的两次实际运行，可由 `rlcb demo --out runs/demo --seeds 5` 与 `rlcb run --config configs/cem_delay_comparison.yaml --out runs/cem-delay` 复现；v0.2.0 的 MuJoCo 与随机延迟补充实验见文末：
+
+- `runs/demo`：3 个对象 × PID/LQR × 28 个工况 × 5 个种子（0–4），共 840 回合
+- `runs/cem-delay`：双积分器 × PID/LQR/CEM × 7 个工况 × 5 个种子，共 105 回合
+
+## 标称工况（5 个种子）
+
+| 对象 | 策略 | 成功率 | RMSE | 超调 (%) | 调节时间 (s) | 控制能耗 |
+|---|---|---:|---:|---:|---:|---:|
+| double_integrator | PID | 100% | 0.2858 | 0.47 | 1.65 | 15.15 |
+| double_integrator | LQR | 100% | 0.2801 | 0.00 | 1.45 | 16.03 |
+| spring_damper | PID | 100% | 0.1948 | 1.66 | 0.55 | 68.74 |
+| spring_damper | LQR | 100% | 0.2193 | 0.00 | 1.30 | 54.26 |
+| inverted_pendulum | PID | 100% | 0.0364 | 4.25 | 0.30 | 19.25 |
+| inverted_pendulum | LQR | 100% | 0.0455 | 0.00 | 0.55 | 0.25 |
+
+标称工况是确定性的，因此 5 个种子的指标相同、置信区间半宽为 0；这不是错误，而是固定初值、无噪声、无扰动时的预期结果。随机性只在噪声、扰动与参数摄动扫描中出现。
+
+## 动作延迟扫描：成功率
+
+| 对象 | 策略 | 0 步 | 1 步 (50 ms) | 2 步 (100 ms) | 3 步 | 4 步 | 5 步 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| double_integrator | PID | 100% | 100% | 0% | 0% | 0% | 0% |
+| double_integrator | LQR | 100% | 100% | 0% | 0% | 0% | 0% |
+| spring_damper | PID | 100% | 100% | 0% | 0% | 0% | 0% |
+| spring_damper | LQR | 100% | 0% | 0% | 0% | 0% | 0% |
+| inverted_pendulum | PID | 100% | 0% | 0% | 0% | 0% | 0% |
+| inverted_pendulum | LQR | 100% | 0% | 0% | 0% | 0% | 0% |
+
+## CEM 延迟对比（双积分器）
+
+| 策略 | 0 步 | 1 步 | 2 步 | 3 步 | 4 步 | 5 步 |
+|---|---:|---:|---:|---:|---:|---:|
+| PID | 100% | 100% | 0% | 0% | 0% | 0% |
+| LQR | 100% | 100% | 0% | 0% | 0% | 0% |
+| CEM（在延迟 0/2/4 步上训练，目标 0.6/1.4 m） | 100% | 100% | 100% | 0% | 0% | 0% |
+
+CEM 在训练阶段见过延迟 2 步，因此在测试延迟 2 步时仍保持稳定；PID 与 LQR 的默认增益未针对延迟重新整定。这只是平台能区分“针对延迟训练的策略”与“未针对延迟整定的策略”的示例，不构成对一般 RL 鲁棒性的结论。
+
+## 其他扫描的观察
+
+- **观测噪声**：幅度增大时所有策略成功率下降；倒立摆 LQR 在 0.05 与 0.1 的观测噪声下仍保持 100% 与 60% 成功率，而默认 PID（`kd=3` 直接使用带噪角速度）更早失效。原因是观测 `[error, rate]` 中的速率噪声直接进入 PID 微分项。
+- **动作噪声**：倒立摆两种控制器在 0–0.2 范围内均保持成功；弹簧阻尼器在 0.1 以上明显退化。不同对象的执行器归一化尺度（倒立摆 `u_max=2 N·m`，弹簧阻尼器 `u_max=20 N`）不同，比较时应结合物理单位。
+- **常值输入扰动**：双积分器在 0.2 时两种控制器均失败；倒立摆 PID 直到 0.3 仍成功，而 LQR 在 0.3 失败。
+- **质量摄动**：0.7–1.3 倍范围内 6 条曲线全部成功，说明仅质量摄动不足以区分这些默认增益；后续版本应为弹簧阻尼器增加刚度/阻尼摄动、为倒立摆增加摆长/阻尼摄动（见 `docs/roadmap.md`）。
+
+逐回合数据、置信区间和全部图见 `runs/demo/summary.csv`、`runs/demo/report.html` 与 `runs/demo/report.pdf`。
+
+## v0.2.0 补充实验
+
+### 随机延迟抖动（双积分器）
+
+命令：`rlcb run --config configs/stochastic_delay.yaml --out runs/stochastic-delay`。基线为 1 步固定延迟，`delay_jitter=j` 时每步延迟在 `[max(0, 1-j), 1+j]` 内均匀采样；5 个种子：
+
+| 策略 | jitter = 0 | jitter = 1 | jitter = 2 |
+|---|---:|---:|---:|
+| PID | 100% | 0% | 0% |
+| LQR | 100% | 100% | 80% |
+
+### MuJoCo 倒立摆小车（`InvertedPendulum-v5`）
+
+命令：`rlcb run --config configs/mujoco_pendulum.yaml --out runs/mujoco-pendulum`。`reset_noise_scale=0.1`、`horizon_s=5.0`、`tolerance=0.05 m`，5 个种子；误差为小车位置误差，杆角超过 0.2 rad 记为跌倒且轨迹保持固定时域。
+
+| 策略 | 标称成功率 | 标称 RMSE | 标称调节时间 (s) | 标称控制能耗 |
+|---|---:|---:|---:|---:|
+| `lqr-default`（Q=[5,0.5,20,2], R=10） | 100% | 0.038 | 1.07 | 226.5 |
+| `lqr-conservative`（Q=[2,0.2,10,1], R=20） | 100% | 0.044 | 1.26 | 86.6 |
+
+| 扫描 | `lqr-default` 成功率 | `lqr-conservative` 成功率 |
+|---|---|---|
+| 延迟 0 / 1 / 2 / 3 步（每步 40 ms） | 100% / 0% / 0% / 0% | 100% / 100% / 0% / 0% |
+| 观测噪声 0 / 0.02 / 0.05 / 0.1 | 100% / 100% / 20% / 20% | 100% / 100% / 20% / 0% |
+| 动作噪声 0 / 0.02 / 0.05 / 0.1 | 100% / 100% / 100% / 100% | 100% / 100% / 80% / 80% |
+| 质量摄动 0.8–1.2 倍 | 全部 100% | 全部 100% |
+
+这组对比直接展示了平台要回答的问题：同一个对象、同一个 LQR 结构，仅改变 Q/R 权重，标称 RMSE 更高的保守整定在 1 步延迟和动作噪声下反而更稳，且能耗更低。数据与图见 `runs/mujoco-pendulum/summary.csv`、`runs/mujoco-pendulum/report.html`。
+
+## v0.3.0 VLA 压力测试摘要
+
+在 8×RTX 4090 服务器上对 SmolVLA（LIBERO 微调权重）在 LIBERO Spatial task 0 上做了 3 个初始状态的闭环压力测试（128×128 渲染，完整定义与局限见 [vla_guide.md](vla_guide.md)）：
+
+| 条件 | 成功/回合 | 成功率 | 95% Wilson 区间 |
+|---|---:|---:|---|
+| clean | 2/3 | 66.7% | 20.8%–93.9% |
+| blur_r8 | 0/3 | 0.0% | 0%–56.1% |
+| occlusion_50pct | 0/3 | 0.0% | 0%–56.1% |
+| both_cameras_blackout | 0/3 | 0.0% | 0%–56.1% |
+| action_delay_5 | 1/3 | 33.3% | 6.1%–79.2% |
+| action_noise_0.3 | 2/3 | 66.7% | 20.8%–93.9% |
+| language_override | 2/3 | 66.7% | 20.8%–93.9% |
+
+样本很小，只能作为可行性验证，不能据此下显著性结论；原始结果与图见 [showcase/vla_stress/report.html](showcase/vla_stress/report.html)。
+
+## v0.4.0 VLA 多任务与相机/指令攻击补充
+
+- 多任务（LIBERO Spatial 任务 0/4/7 × 2 初始状态，每条件 6 回合）：clean 6/6，blur_r8 0/6，occlusion_50pct 0/6，both_cameras_blackout 0/6，action_delay_5 2/6，language_override 4/6（任务 7 为 0/2，任务 0/4 为 2/2）。报告见 [showcase/vla_multitask/report.html](showcase/vla_multitask/report.html)。
+- 相机位姿与指令冲突（任务 0，2 初始状态）：clean 2/2，camera_shift_x16 2/2，camera_shift_x32 0/2，camera_rotate_10deg 1/2，irrelevant_instruction 0/2，shift16_blur4 0/2。报告见 [showcase/vla_attacks/report.html](showcase/vla_attacks/report.html)。
+
+完整定义、表格与局限见 [vla_guide.md](vla_guide.md)；样本仍小，结果用于展示鲁棒性评测能力与攻击面，不代表最终排行榜结论。
+
+## v0.5.0 世界模型 rollout 误差评测
+
+在 MuJoCo 倒立摆小车上训练 5 模型动力学集成（7680 条转移，GPU 训练约 3.5 秒，验证损失 0.00139），对 7 种条件 × 8 回合 × 10 起点进行开环多步预测评测（每条件每步长 n=80）：
+
+| 条件 | h=1 NMSE | h=5 NMSE | h=10 NMSE | h=20 NMSE |
+|---|---:|---:|---:|---:|
+| nominal | 0.000049 | 0.000822 | 0.006845 | 0.3014 |
+| obs_noise_0.02 | 0.004708 | 0.01312 | 0.07687 | 1.874 |
+| obs_noise_0.05 | 0.02931 | 0.07906 | 0.4154 | 4.099 |
+| action_noise_0.2 | 0.07103 | 0.4507 | 1.870 | 6.817 |
+| action_delay_2 | 0.3101 | 0.4725 | 1.661 | 6.663 |
+| mass_0.85 | 0.007945 | 0.01144 | 0.05405 | 1.351 |
+| mass_1.15 | 0.002489 | 0.004556 | 0.02193 | 0.7487 |
+
+报告见 [showcase/world_model_eval/report.html](showcase/world_model_eval/report.html)；完整指南与规划器现状见 [world_model_guide.md](world_model_guide.md)。
+
+### 世界模型策略闭环对比（v0.6.0）
+
+在动力学模型内用可微 rollout 训练的 `WorldModelPolicy` 与两种 LQR 整定在 MuJoCo 倒立摆上对比（5 种子，195 回合）：
+
+| 策略 | 标称成功率 | 标称 RMSE | 标称能耗 | 1 步延迟 | 观测噪声 0.05 | 动作噪声 0.05 | 质量 0.9–1.1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `lqr-default` | 100% | 0.038 | 226.5 | 0% | 60% | 100% | 100% |
+| `lqr-conservative` | 100% | 0.044 | 86.6 | 100% | 40% | 100% | 100% |
+| `world_model` | 100% | 0.045 | 96.2 | 100% | 40% | 80% | 100% |
+
+完整报告见 [showcase/mujoco_world_model/report.html](showcase/mujoco_world_model/report.html)。

@@ -1,0 +1,35 @@
+{
+  "experiment": "mujoco-pendulum-world-model",
+  "description": "Compare LQR tunings with a neural policy trained inside the learned dynamics world model (differentiable rollout policy optimization) on the MuJoCo cart-pole under delay, observation/action noise and mass perturbation.",
+  "rl_controlbench_version": "0.5.0",
+  "created_utc": "2026-12-20T01:52:02+00:00",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "seed_list": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "n_episodes": 195,
+  "n_environments": 1,
+  "n_policies": 3,
+  "n_conditions": 13,
+  "config_sha256": "13cf01769713e542a6dbda50eb0a278d2a53221c865cca37dfd2a6dfdfd1c817",
+  "outputs": {
+    "robustness_delay_steps": "plots/robustness_delay_steps.png",
+    "robustness_obs_noise_std": "plots/robustness_obs_noise_std.png",
+    "robustness_action_noise_std": "plots/robustness_action_noise_std.png",
+    "robustness_perturbation_mass": "plots/robustness_perturbation_mass.png",
+    "comparison_nominal": "plots/comparison_nominal.png",
+    "pareto_nominal": "plots/pareto_nominal.png",
+    "trajectories_nominal": "plots/trajectories_nominal.png",
+    "robustness_interactive": "plots/robustness_interactive.html",
+    "report_xlsx": "report.xlsx",
+    "report_pdf": "report.pdf",
+    "report_tex": "report.tex",
+    "report_html": "report.html"
+  },
+  "updated_utc": "2026-12-20T01:52:08+00:00"
+}

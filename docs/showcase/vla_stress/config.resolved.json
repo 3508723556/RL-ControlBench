@@ -1,0 +1,125 @@
+{
+  "name": "vla-smolvla-libero-stress",
+  "description": "Stress-test SmolVLA (LIBERO fine-tune) on LIBERO Spatial task 0 under stronger visual, language and action perturbations. Run in the optional [vla] environment.",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "task_suite": "libero_spatial",
+  "task_ids": [
+    0
+  ],
+  "n_episodes": 3,
+  "max_episode_steps": 280,
+  "observation_height": 128,
+  "observation_width": 128,
+  "seed": 1000,
+  "device": "cuda",
+  "conditions": [
+    {
+      "name": "clean",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "blur_r8",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 8,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "occlusion_50pct",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.5,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "both_cameras_blackout",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": [
+          "camera1",
+          "camera2"
+        ]
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "action_delay_5",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 5,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "action_noise_0.3",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.3
+    },
+    {
+      "name": "language_override",
+      "language_mode": "instruction_override",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    }
+  ]
+}

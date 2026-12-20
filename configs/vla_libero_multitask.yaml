@@ -1,0 +1,27 @@
+name: vla-smolvla-libero-multitask
+description: >-
+  Multi-task SmolVLA (LIBERO fine-tune) robustness evaluation on three LIBERO
+  Spatial tasks (0: between plate and ramekin, 4: in top drawer, 7: on stove)
+  with two initial states per condition. Run in the optional [vla] environment.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_spatial
+task_ids: [0, 4, 7]
+n_episodes: 2
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r8
+    image: {blur_radius: 8}
+  - name: occlusion_50pct
+    image: {occlusion_fraction: 0.5}
+  - name: both_cameras_blackout
+    image: {camera_dropout: [camera1, camera2]}
+  - name: action_delay_5
+    action_delay_steps: 5
+  - name: language_override
+    language_mode: instruction_override

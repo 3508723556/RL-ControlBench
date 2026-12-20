@@ -1,0 +1,44 @@
+name: sb3-comparison
+description: >-
+  Compare PPO, SAC, TD3 and DDPG models with PID and LQR on the double integrator
+  across increasing action delay. Train the four SB3 models first; see docs/sb3_guide.md.
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: double_integrator
+
+policies:
+  - name: pid
+  - name: lqr
+  - name: ppo
+    model_path: models/ppo_double_integrator.zip
+    envs: [double_integrator]
+  - name: sac
+    model_path: models/sac_double_integrator.zip
+    envs: [double_integrator]
+  - name: td3
+    model_path: models/td3_double_integrator.zip
+    envs: [double_integrator]
+  - name: ddpg
+    model_path: models/ddpg_double_integrator.zip
+    envs: [double_integrator]
+
+conditions:
+  - name: nominal
+
+sweep:
+  mode: ofat
+  baseline:
+    disturbance:
+      kind: constant
+      amplitude: 0.0
+  factors:
+    delay_steps: [0, 1, 2, 3, 4, 5]
+    obs_noise_std: [0.0, 0.02, 0.05, 0.1]
+    action_noise_std: [0.0, 0.02, 0.05, 0.1]
+    perturbation.mass: [0.7, 0.85, 1.0, 1.15, 1.3]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

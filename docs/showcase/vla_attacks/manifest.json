@@ -1,0 +1,16 @@
+{
+  "experiment": "vla-smolvla-libero-attacks",
+  "description": "Camera-pose and instruction-sensitivity stress tests for SmolVLA on LIBERO Spatial task 0: horizontal camera shifts, in-plane rotation, irrelevant instruction replacement and a combined shift+blur condition.",
+  "rl_controlbench_version": "0.3.0",
+  "created_utc": "2026-12-19T16:26:01+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "model_load_s": 5.19,
+  "n_episodes": 12,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "report": "report.html"
+  }
+}

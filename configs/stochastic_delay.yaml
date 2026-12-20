@@ -1,0 +1,26 @@
+name: stochastic-delay-demo
+description: >-
+  Delay jitter demonstration on the double integrator. Each step samples an integer
+  delay uniformly from [delay_steps - delay_jitter, delay_steps + delay_jitter],
+  clipped at zero; the baseline has a one-step (50 ms) nominal delay.
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: double_integrator
+
+policies:
+  - name: pid
+  - name: lqr
+
+sweep:
+  mode: ofat
+  baseline:
+    delay_steps: 1
+    disturbance: {kind: constant, amplitude: 0.0}
+  factors:
+    delay_jitter: [0, 1, 2]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

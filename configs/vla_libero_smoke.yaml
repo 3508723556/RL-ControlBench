@@ -1,0 +1,27 @@
+name: vla-smolvla-libero-smoke
+description: >-
+  SmolVLA (LIBERO fine-tune) closed-loop robustness smoke test on LIBERO Spatial
+  task 0 with image, language and action perturbations. Run with the optional
+  [vla] environment (LeRobot + hf-libero) on a CUDA GPU.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_spatial
+task_ids: [0]
+n_episodes: 1
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r4
+    image: {blur_radius: 4}
+  - name: occlusion_25pct
+    image: {occlusion_fraction: 0.25}
+  - name: wrist_camera_dropout
+    image: {camera_dropout: [camera2]}
+  - name: language_override
+    language_mode: instruction_override
+  - name: action_delay_2
+    action_delay_steps: 2

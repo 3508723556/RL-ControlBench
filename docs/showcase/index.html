@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL-ControlBench v0.6.0 Showcase</title>
+<style>
+:root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:2rem 1rem 3rem}
+h1{font-size:2rem;margin:.2rem 0}h2{font-size:1.25rem;margin:2rem 0 .8rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+.lead{color:var(--muted);margin-top:.2rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.5rem}
+.card h3{font-size:1.05rem;margin:0}.card p{margin:.1rem 0;color:var(--muted)}.metric{font-size:1.5rem;font-weight:650;color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;background:var(--card)}
+th,td{border-bottom:1px solid var(--line);padding:.45rem .55rem;text-align:center}th{background:#eef3f8;font-weight:600}
+td:first-child,th:first-child{text-align:left}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}.links{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.3rem}
+.btn{display:inline-block;padding:.35rem .7rem;border:1px solid var(--line);border-radius:6px;background:#f8fafc;font-size:.86rem}
+.note{background:#fffbeb;border-left:4px solid var(--warn);padding:.7rem 1rem;border-radius:4px;color:#5c4813;margin:1rem 0}
+code{background:#eef2f6;padding:.08rem .3rem;border-radius:4px}
+footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid var(--line);padding-top:1rem}
+</style>
+</head>
+<body><main>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v0.6.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 从低维控制对象到 MuJoCo、SmolVLA + LIBERO 与世界模型策略</p>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。小样本结果仅用于展示评测能力，不作为显著性结论。</div>
+
+<h2>1. 控制基准：3 个对象 × PID/LQR × 28 工况（840 回合）</h2>
+<div class="grid">
+  <div class="card"><h3>标称工况</h3><div class="metric">100%</div><p>三种对象 PID/LQR 全部稳定；双积分器/弹簧阻尼器/倒立摆均通过容差驻留判据。</p></div>
+  <div class="card"><h3>延迟敏感性</h3><div class="metric">1–2 步</div><p>50–100 ms 动作延迟即足以让默认整定失效；不同对象与整定的延迟裕度不同。</p></div>
+  <div class="card"><h3>可复现产物</h3><p>PDF / Excel / LaTeX / HTML 报告、PNG/PDF 论文图、Plotly 交互页与轨迹档案。</p>
+    <div class="links"><a class="btn" href="control_demo/report.html">打开报告</a><a class="btn" href="control_demo/summary.csv">summary.csv</a></div></div>
+</div>
+
+<h2>2. VLA 鲁棒性：SmolVLA + LIBERO（4090 实测）</h2>
+<div class="scroll"><table>
+<tr><th>实验</th><th>回合</th><th>clean</th><th>重度视觉退化</th><th>动作延迟</th><th>语言扰动</th><th>报告</th></tr>
+<tr><td>单任务压力（任务 0，3 初始状态）</td><td>21</td><td>2/3</td><td>模糊/遮挡/双相机丢失均 0/3</td><td>5 步：1/3</td><td>指令劫持：2/3</td><td><a href="vla_stress/report.html">HTML</a></td></tr>
+<tr><td>多任务（任务 0/4/7 × 2 初始状态）</td><td>36</td><td>6/6</td><td>三种重度视觉退化均 0/6</td><td>5 步：2/6</td><td>指令劫持：4/6（任务 7 为 0/2）</td><td><a href="vla_multitask/report.html">HTML</a></td></tr>
+<tr><td>相机位姿与指令冲突（任务 0 × 2 初始状态）</td><td>12</td><td>2/2</td><td>偏移 16px 2/2；32px 0/2；旋转 10° 1/2；偏移+模糊 0/2</td><td>—</td><td>无关指令替换 0/2</td><td><a href="vla_attacks/report.html">HTML</a></td></tr>
+</table></div>
+<p class="lead">图像/语言/动作扰动定义见 <a href="../vla_guide.md">docs/vla_guide.md</a>；表格数字为各报告实测摘要。</p>
+
+<h2>3. 世界模型：多步预测误差与模型内策略优化</h2>
+<div class="grid">
+  <div class="card"><h3>动力学集成</h3><div class="metric">0.00139</div><p>7680 条转移，5 个 MLP 集成，4090 训练约 3.5 秒；标称 1 步 NMSE 4.9e-5。</p>
+    <div class="links"><a class="btn" href="world_model_eval/report.html">rollout 误差报告</a><a class="btn" href="world_model_eval/world_model_summary.csv">summary.csv</a></div></div>
+  <div class="card"><h3>偏移下误差增长</h3><div class="metric">×~13</div><p>h=20 时：标称 NMSE 0.30；观测噪声 0.05 为 4.10；2 步动作延迟为 6.66；质量 0.85 为 1.35。</p></div>
+  <div class="card"><h3>WorldModelPolicy 闭环</h3><div class="metric">100%</div><p>在学到的动力学模型内用 32 步可微 rollout 训练；标称 5/5 成功（RMSE 0.045、能耗 96.2），1 步延迟与质量 0.9–1.1 倍均 100%。</p>
+    <div class="links"><a class="btn" href="mujoco_world_model/report.html">对比报告</a><a class="btn" href="mujoco_world_model/summary.csv">summary.csv</a></div></div>
+</div>
+<div class="scroll" style="margin-top:1rem"><table>
+<tr><th>策略（MuJoCo 倒立摆，5 种子，195 回合）</th><th>标称成功率</th><th>标称 RMSE</th><th>标称能耗</th><th>1 步延迟</th><th>观测噪声 0.05</th><th>动作噪声 0.05</th><th>质量 0.9–1.1</th></tr>
+<tr><td><code>lqr-default</code></td><td>100%</td><td>0.038</td><td>226.5</td><td>0%</td><td>60%</td><td>100%</td><td>100%</td></tr>
+<tr><td><code>lqr-conservative</code></td><td>100%</td><td>0.044</td><td>86.6</td><td>100%</td><td>40%</td><td>100%</td><td>100%</td></tr>
+<tr><td><code>world_model</code></td><td>100%</td><td>0.045</td><td>96.2</td><td>100%</td><td>40%</td><td>80%</td><td>100%</td></tr>
+</table></div>
+<p class="lead">世界模型训练、rollout 指标与实验性 CEM/MPC 规划器说明见 <a href="../world_model_guide.md">docs/world_model_guide.md</a>。</p>
+
+<h2>4. 复现入口</h2>
+<p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 安装 <code>[vla]</code> 后运行 <code>rlcb vla-eval --config configs/vla_libero_multitask.yaml ...</code>；世界模型策略运行 <code>rlcb run --config configs/mujoco_pendulum_world_model.yaml ...</code>。</p>
+<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v0.6.0.md</code>。</p>
+<footer>RL-ControlBench Contributors · MIT License · 本页及所有报告均为离线自包含文件，不加载外部脚本、样式或字体。</footer>
+</main></body></html>

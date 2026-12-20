@@ -1,0 +1,29 @@
+name: spring-damper-parameter-sweep
+description: >-
+  Object-specific relative parameter sweeps for the mass-spring-damper plant:
+  stiffness, damping and mass perturbations around the nominal model.
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: spring_damper
+
+policies:
+  - name: pid
+  - name: lqr
+
+conditions:
+  - name: nominal
+
+sweep:
+  mode: ofat
+  baseline:
+    disturbance: {kind: constant, amplitude: 0.0}
+  factors:
+    perturbation.stiffness: [0.7, 0.85, 1.0, 1.15, 1.3]
+    perturbation.damping: [0.5, 0.75, 1.0, 1.25, 1.5]
+    perturbation.mass: [0.8, 0.9, 1.0, 1.1, 1.2]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

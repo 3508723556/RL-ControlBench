@@ -1,0 +1,27 @@
+name: vla-smolvla-libero-attacks
+description: >-
+  Camera-pose and instruction-sensitivity stress tests for SmolVLA on LIBERO
+  Spatial task 0: horizontal camera shifts, in-plane rotation, irrelevant
+  instruction replacement and a combined shift+blur condition.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_spatial
+task_ids: [0]
+n_episodes: 2
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: camera_shift_x16
+    image: {shift_x: 16}
+  - name: camera_shift_x32
+    image: {shift_x: 32}
+  - name: camera_rotate_10deg
+    image: {rotate_deg: 10.0}
+  - name: irrelevant_instruction
+    language_mode: irrelevant
+  - name: shift16_blur4
+    image: {shift_x: 16, blur_radius: 4}

@@ -1,0 +1,29 @@
+name: inverted-pendulum-parameter-sweep
+description: >-
+  Object-specific relative parameter sweeps for the nonlinear inverted pendulum:
+  link length, joint damping and gravity perturbations around the nominal model.
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: inverted_pendulum
+
+policies:
+  - name: pid
+  - name: lqr
+
+conditions:
+  - name: nominal
+
+sweep:
+  mode: ofat
+  baseline:
+    disturbance: {kind: constant, amplitude: 0.0}
+  factors:
+    perturbation.length: [0.8, 0.9, 1.0, 1.1, 1.2]
+    perturbation.damping: [0.5, 1.0, 2.0, 4.0, 8.0]
+    perturbation.gravity: [0.9, 0.95, 1.0, 1.05, 1.1]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

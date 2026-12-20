@@ -1,0 +1,16 @@
+{
+  "experiment": "world-model-rollout-eval",
+  "rl_controlbench_version": "0.4.0",
+  "created_utc": "2026-12-19T17:02:14+00:00",
+  "model_path": "models/world_model_mujoco_pendulum.pt",
+  "env_id": "mujoco_inverted_pendulum",
+  "device": "cuda:0",
+  "checkpoint_val_loss": 0.0013907664688304067,
+  "n_rollout_rows": 2240,
+  "outputs": {
+    "rollouts": "world_model_rollouts.csv",
+    "summary": "world_model_summary.csv",
+    "plot": "plots/rollout_error_vs_horizon.png",
+    "report": "report.html"
+  }
+}

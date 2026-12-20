@@ -1,0 +1,125 @@
+{
+  "name": "vla-smolvla-libero-attacks",
+  "description": "Camera-pose and instruction-sensitivity stress tests for SmolVLA on LIBERO Spatial task 0: horizontal camera shifts, in-plane rotation, irrelevant instruction replacement and a combined shift+blur condition.",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "task_suite": "libero_spatial",
+  "task_ids": [
+    0
+  ],
+  "n_episodes": 2,
+  "max_episode_steps": 280,
+  "observation_height": 128,
+  "observation_width": 128,
+  "seed": 1000,
+  "device": "cuda",
+  "conditions": [
+    {
+      "name": "clean",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "camera_shift_x16",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 16,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "camera_shift_x32",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 32,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "camera_rotate_10deg",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 10.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "irrelevant_instruction",
+      "language_mode": "irrelevant",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    },
+    {
+      "name": "shift16_blur4",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 4,
+        "shift_x": 16,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,graphicx,amsmath}
+\usepackage[hidelinks]{hyperref}
+\title{mujoco-pendulum-world-model\\ \large RL-ControlBench Evaluation Report}
+\author{RL-ControlBench v0.5.0}
+\date{2026-12-20T01:52:02+00:00}
+\begin{document}
+\maketitle
+\section{Overview}
+Compare LQR tunings with a neural policy trained inside the learned dynamics world model (differentiable rollout policy optimization) on the MuJoCo cart-pole under delay, observation/action noise and mass perturbation.
+\begin{itemize}
+\item Environments: 1
+\item Policies: 3
+\item Conditions: 13
+\item Seeds per condition: 5
+\item Episodes: 195
+\end{itemize}
+\section{Baseline comparison}
+\begin{table}[htbp]
+\centering
+\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrrrr}
+\toprule
+Environment & Policy & Condition & Success & RMSE & Settling (s) & Energy \\
+\midrule
+mujoco\_inverted\_pendulum & lqr-default & nominal & 100\% & 0.038 & 1.072 & 226 \\
+mujoco\_inverted\_pendulum & lqr-conservative & nominal & 100\% & 0.044 & 1.256 & 86.596 \\
+mujoco\_inverted\_pendulum & world\_model & nominal & 100\% & 0.045 & 1.344 & 96.160 \\
+\bottomrule
+\end{tabular}}
+\caption{Performance at the baseline condition.}
+\end{table}
+\section{Robustness figures}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/comparison_nominal.pdf}
+\caption{comparison\_nominal}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/pareto_nominal.pdf}
+\caption{pareto\_nominal}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/robustness_action_noise_std.pdf}
+\caption{robustness\_action\_noise\_std}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/robustness_delay_steps.pdf}
+\caption{robustness\_delay\_steps}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/robustness_obs_noise_std.pdf}
+\caption{robustness\_obs\_noise\_std}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/robustness_perturbation_mass.pdf}
+\caption{robustness\_perturbation\_mass}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{plots/trajectories_nominal.pdf}
+\caption{trajectories\_nominal}
+\end{figure}
+\end{document}

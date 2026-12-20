@@ -1,0 +1,200 @@
+# RL-ControlBench
+
+**强化学习控制策略鲁棒性评测与可视化平台**  
+*A reproducible robustness evaluation and visualization platform for reinforcement learning and classical control policies.*
+
+RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向的研究者，提供统一的被控对象、策略接口、扰动注入、指标计算、批量实验与论文级报告生成流程，用来回答一个具体问题：
+
+> 一个控制策略在标称条件下表现良好，并不代表它在延迟、噪声、参数摄动和外部扰动下仍然可靠。它到底在哪些条件下失效？
+
+## 核心特性
+
+| 模块 | 实现内容 |
+|---|---|
+| 被控对象 | 双积分器 `double_integrator`、质量-弹簧-阻尼 `spring_damper`、非线性倒立摆 `inverted_pendulum`、MuJoCo 倒立摆小车 `mujoco_inverted_pendulum`（可选依赖） |
+| 具身/VLA 评测 | `embodied` 模块：SmolVLA（LIBERO 微调权重）+ LIBERO 闭环评测，图像/语言/动作扰动与成功率报告（可选 `[vla]` 依赖） |
+| 世界模型基线 | 动力学集成网络 + 可微 rollout 策略优化（`WorldModelPolicy`）+ 多步 rollout 误差评测（观测噪声、动作噪声、动作延迟、质量摄动）；`rlcb train-world-model` / `train-world-model-policy` / `eval-world-model` |
+| 控制器 | PID（带条件积分抗饱和）、LQR（SciPy CARE，支持任意状态维数）、CEM 训练的 tanh 小网络 `cem` |
+| 强化学习接入 | Stable-Baselines3 的 PPO、SAC、TD3、DDPG，统一经过 `Policy` 接口评测 |
+| 鲁棒性工况 | 固定/随机抖动动作延迟、观测噪声、动作噪声、参数相对摄动、常值/正弦/脉冲输入扰动 |
+| 性能指标 | RMSE、IAE、超调量、调节时间、物理控制能耗、控制变化量、峰值控制、最终误差、成功率、跌倒率、发散率 |
+| 自动化实验 | 多随机种子、策略间公共随机数、OFAT 单因素扫描、全因子网格、可解析的 YAML 配置 |
+| 可视化 | Matplotlib 论文级 PNG/PDF 曲线（95% 置信区间）、标称对比柱状图、轨迹带、RMSE-能耗 Pareto 图、自包含 Plotly 交互页 |
+| 报告 | 多页 PDF、Excel 工作簿、LaTeX 源码、自包含 HTML 报告 |
+| 工程化 | `pyproject.toml`、`pip` 安装、`rlcb` 命令行、FastAPI 仪表盘、pytest 测试、CI 工作流、复现清单 `manifest.json` |
+
+> 说明：三个基础对象采用纯 NumPy 精确离散化/RK4 实现，零显卡、零 NPU、零渲染依赖即可复现实验；`mujoco_inverted_pendulum` 基于 Gymnasium MuJoCo `InvertedPendulum-v5`，需要可选依赖 `mujoco`，安装方式见下文。更复杂的足式/人形 MuJoCo 环境在路线图中继续扩展。
+
+## 快速开始
+
+要求 Python 3.10+。核心依赖：NumPy、SciPy、pandas、Matplotlib、PyYAML、Gymnasium、openpyxl。
+
+```bash
+# 在项目根目录安装（可编辑模式）
+pip install -e .
+# 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
+# pip install --no-build-isolation -e .
+
+# 查看环境、算法与指标
+rlcb list
+
+# 运行内置演示：3 个对象 × PID/LQR × 28 种工况 × 5 个种子
+rlcb demo --out runs/demo --seeds 5
+
+# 可选：运行使用仓库自带 CEM 权重的延迟对比示例
+rlcb run --config configs/cem_delay_comparison.yaml --out runs/cem-delay
+
+# 可选：安装 [vla] 后，在 Linux GPU 机器上评测 SmolVLA + LIBERO 闭环鲁棒性
+# pip install -e ".[vla]"
+rlcb vla-eval --config configs/vla_libero_stress.yaml --out runs/vla-stress --overwrite
+
+# 可选：训练并评测 MuJoCo 世界模型（动力学集成 + 多步 rollout 鲁棒性）
+rlcb train-world-model --out models/world_model_mujoco_pendulum.pt --device auto
+rlcb eval-world-model --model models/world_model_mujoco_pendulum.pt --out runs/world-model-eval --overwrite
+
+# 可选：在世界模型内训练策略，并与 LQR 做闭环鲁棒性对比
+rlcb train-world-model-policy --world-model models/world_model_mujoco_pendulum.pt --out models/world_model_policy_mujoco_pendulum.pt --device auto
+rlcb run --config configs/mujoco_pendulum_world_model.yaml --out runs/mujoco-world-model --overwrite
+
+# 安装 MuJoCo 可选扩展后，运行 MuJoCo 倒立摆小车鲁棒性实验
+# pip install -e ".[mujoco]"
+rlcb run --config configs/mujoco_pendulum.yaml --out runs/mujoco-pendulum
+
+# 启动本地仪表盘，浏览结果并一键运行小规模演示
+rlcb serve --results runs
+# 浏览器打开 http://127.0.0.1:8000
+```
+
+演示结束后，`runs/demo/` 中会生成：
+
+- `episodes.csv`：逐回合指标与工况元数据
+- `summary.csv`：按环境/策略/工况聚合的均值、标准差与 95% 置信区间
+- `trajectories.npz`：所有回合的时域轨迹
+- `plots/`：论文级图（PNG + PDF）与 `robustness_interactive.html`
+- `report.pdf`、`report.xlsx`、`report.tex`、`report.html`
+- `config.resolved.json`、`manifest.json`：可审计的配置与复现哈希
+
+## 安装可选扩展
+
+```bash
+# 强化学习训练（CPU 版 PyTorch 示例）
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e ".[rl,mujoco,web,dev]"
+
+# 仅安装核心 + 测试
+pip install -e ".[dev]"
+
+# 仅安装 MuJoCo 适配器
+pip install -e ".[mujoco]"
+
+# VLA/具身评测（LeRobot + hf-libero，建议在 Linux GPU 机器上单独虚拟环境安装）
+pip install -e ".[vla]"
+```
+
+## 时间受限的快速验证
+
+```bash
+# 只跑配置校验，不执行仿真
+rlcb validate --config configs/demo.yaml
+
+# 运行演示但不生成报告（只写出 CSV/NPZ/JSON）
+rlcb demo --out runs/demo-fast --seeds 2 --no-report
+
+# 为已有运行目录重新生成图与报告
+rlcb report --run runs/demo
+```
+
+更多内容：
+
+- [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
+- [v0.6.0 Release Notes](docs/release_notes_v0.6.0.md)
+- [演示实验结果与解读](docs/demo_results.md)（含 VLA 压力测试与 MuJoCo 结果）
+- [指标的精确定义](docs/metrics.md)
+- [实验配置参考](docs/config_reference.md)
+- [架构与扩展方式](docs/architecture.md)
+- [Stable-Baselines3 训练与接入](docs/sb3_guide.md)
+- [具身智能与 VLA 鲁棒性评测指南](docs/vla_guide.md)
+- [世界模型训练与多步预测鲁棒性评测](docs/world_model_guide.md)
+- [Linux GPU 环境与跨机器协作](docs/linux_gpu_setup.md)
+- [竞赛里程碑与用户计划](docs/roadmap.md)
+
+## 命令行一览
+
+| 命令 | 作用 |
+|---|---|
+| `rlcb list` | 列出内置环境、算法与指标 |
+| `rlcb validate --config FILE` | 校验 YAML 配置并统计计划回合数 |
+| `rlcb run --config FILE --out DIR` | 按配置运行完整实验，生成图与报告 |
+| `rlcb demo --out DIR --seeds N` | 运行内置演示配置 |
+| `rlcb report --run DIR` | 从已保存结果重新生成图与报告 |
+| `rlcb train-cem --out FILE` | 训练轻量 CEM 延迟鲁棒策略（双积分器） |
+| `rlcb train-sb3 --algo {ppo,sac,td3,ddpg} ...` | 使用 Stable-Baselines3 训练策略并保存 `.zip` |
+| `rlcb serve --results DIR` | 启动 FastAPI 仪表盘与 JSON API |
+
+## 一个 YAML 实验长什么样
+
+```yaml
+name: delay-robustness
+seeds: [0, 1, 2, 3, 4]
+environments:
+  - name: double_integrator
+policies:
+  - name: pid
+  - name: lqr
+conditions:
+  - name: nominal
+sweep:
+  mode: ofat
+  factors:
+    delay_steps: [0, 1, 2, 3, 4, 5]
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]
+```
+
+运行 `rlcb run --config your.yaml --out runs/your-run` 即可。字段细节见 [docs/config_reference.md](docs/config_reference.md)。
+
+## 方法学约定
+
+- **动作归一化**：所有对象的动作空间为 `[-1, 1]`，由 `u_max` 映射到物理输入（N 或 N·m）。控制能耗按物理输入 `u` 积分：`∫u²dt`。
+- **观测**：基础对象统一为 `[tracking_error, rate]`；`mujoco_inverted_pendulum` 为 `[cart_error, cart_velocity, pole_angle, pole_velocity]`，前两维仍遵循 `[error, rate]` 约定，杆倒角超过 0.2 rad 记为跌倒但轨迹仍保持固定时域，保证 RMSE 可比。
+- **延迟**：固定延迟 `delay_steps=d` 表示前 `d` 步输出为零、第 `d` 步输出第 0 步动作；设置 `delay_jitter=j` 时每步从 `[max(0, d-j), d+j]` 均匀采样实际延迟，随机流由回合种子确定性派生。
+- **公共随机数**：同一 `env/condition/seed` 下所有策略共享同一个回合种子，因此参数摄动、观测噪声与动作噪声序列一致，差异来自策略本身。
+- **95% 置信区间**：按种子使用 Student-t 区间；`n=1` 时半宽为 0。
+- **调节时间**：误差在容差带内连续保持指定 dwell 时长才判为稳定，否则记为空值并不计入条件均值；成功率单独报告。
+
+## 项目结构
+
+```text
+RL-ControlBench/
+├── configs/                 # 演示、延迟扫描与 SB3 对比配置
+├── docs/                    # 指标、配置、架构、SB3 与竞赛路线文档
+├── examples/                # Python API 与训练示例
+├── src/rl_controlbench/
+│   ├── envs/                # 三个基础对象 + MuJoCo 倒立摆小车适配器
+│   ├── embodied/            # VLA 图像/语言/动作扰动、SmolVLA+LIBERO 评测、世界模型
+│   ├── controllers/         # PID、LQR（任意维）、MLP/CEM、SB3 适配器
+│   ├── robustness/          # 条件配置与 RobustControlEnv 封装
+│   ├── evaluation/          # 指标、聚合、运行器、输出编排
+│   ├── plotting/            # 论文图、轨迹图、Plotly 交互图
+│   ├── reporting/           # PDF / Excel / LaTeX / HTML 报告
+│   ├── training/            # CEM 与 SB3 训练辅助
+│   ├── web/                 # FastAPI + 自包含仪表盘
+│   ├── presets.py           # 内置演示配置
+│   └── cli.py               # rlcb 命令
+├── tests/                   # pytest 测试套件
+└── pyproject.toml
+```
+
+## 测试与可复现性
+
+```bash
+pytest -q
+```
+
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API 与可选 Stable-Baselines3 回环。
+
+## 许可证与引用
+
+MIT License。若在论文或技术报告中使用，请引用 [CITATION.cff](CITATION.cff)。欢迎通过 [CONTRIBUTING.md](CONTRIBUTING.md) 了解贡献方式。

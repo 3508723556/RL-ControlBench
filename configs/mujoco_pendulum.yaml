@@ -1,0 +1,37 @@
+name: mujoco-pendulum-robustness
+description: >-
+  Robustness sweeps for the MuJoCo InvertedPendulum-v5 cart-pole adapter with two
+  LQR tunings. Observations are [cart_error, cart_velocity, pole_angle, pole_velocity].
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: mujoco_inverted_pendulum
+    reset_noise_scale: 0.1
+    horizon_s: 5.0
+    tolerance: 0.05
+
+policies:
+  - name: lqr
+    label: lqr-default
+    params: {q: [5.0, 0.5, 20.0, 2.0], r: 10.0}
+  - name: lqr
+    label: lqr-conservative
+    params: {q: [2.0, 0.2, 10.0, 1.0], r: 20.0}
+
+conditions:
+  - name: nominal
+
+sweep:
+  mode: ofat
+  baseline:
+    disturbance: {kind: constant, amplitude: 0.0}
+  factors:
+    delay_steps: [0, 1, 2, 3]
+    obs_noise_std: [0.0, 0.02, 0.05, 0.1]
+    action_noise_std: [0.0, 0.02, 0.05, 0.1]
+    perturbation.mass: [0.8, 0.9, 1.0, 1.1, 1.2]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

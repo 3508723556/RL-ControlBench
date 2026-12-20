@@ -1,0 +1,315 @@
+"""Command-line entry point for RL-ControlBench."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .controllers import ALL_ALGORITHMS
+from .envs import ENV_REGISTRY
+from .evaluation.config import load_config
+from .evaluation.outputs import regenerate_outputs
+from .evaluation.runner import run_experiment
+
+
+def _print_run_summary(result) -> None:
+    outputs = result.manifest.get("outputs") or {}
+    print(f"Run directory: {result.run_dir}")
+    print(f"Episodes: {len(result.episodes)} | Summary rows: {len(result.summary)}")
+    for name, rel in outputs.items():
+        print(f"  {name}: {rel}")
+    print("Top baseline rows:")
+    columns = ["env", "policy", "condition", "rmse_mean", "success_mean", "control_energy_mean"]
+    available = [c for c in columns if c in result.summary.columns]
+    print(result.summary[available].head(8).to_string(index=False))
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="rlcb",
+        description="RL-ControlBench: reproducible robustness evaluation for control policies.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser("list", help="List environments, algorithms and metrics")
+    p_list.set_defaults(func=_cmd_list)
+
+    p_validate = sub.add_parser("validate", help="Validate a YAML experiment configuration")
+    p_validate.add_argument("--config", required=True, type=Path)
+    p_validate.set_defaults(func=_cmd_validate)
+
+    p_run = sub.add_parser("run", help="Run an experiment from a YAML configuration")
+    p_run.add_argument("--config", required=True, type=Path)
+    p_run.add_argument("--out", type=Path, default=None)
+    p_run.add_argument("--overwrite", action="store_true")
+    p_run.add_argument("--no-report", action="store_true")
+    p_run.set_defaults(func=_cmd_run)
+
+    p_demo = sub.add_parser("demo", help="Run the built-in robustness demonstration")
+    p_demo.add_argument("--out", type=Path, default=Path("runs/demo"))
+    p_demo.add_argument("--seeds", type=int, default=5)
+    p_demo.add_argument("--overwrite", action="store_true")
+    p_demo.add_argument("--no-report", action="store_true")
+    p_demo.set_defaults(func=_cmd_demo)
+
+    p_report = sub.add_parser("report", help="Regenerate plots and reports from a saved run")
+    p_report.add_argument("--run", required=True, type=Path)
+    p_report.set_defaults(func=_cmd_report)
+
+    p_sb3 = sub.add_parser("train-sb3", help="Train PPO/SAC/TD3/DDPG with Stable-Baselines3")
+    p_sb3.add_argument("--algo", required=True, choices=["ppo", "sac", "td3", "ddpg"])
+    p_sb3.add_argument("--env", default="double_integrator", choices=sorted(ENV_REGISTRY))
+    p_sb3.add_argument("--timesteps", type=int, default=20000)
+    p_sb3.add_argument("--seed", type=int, default=0)
+    p_sb3.add_argument("--device", default="auto", help="PyTorch device: auto, cpu, cuda, cuda:0, ...")
+    p_sb3.add_argument("--out", type=Path, default=None)
+    p_sb3.add_argument("--env-kwargs", default="{}", help="JSON overrides for environment constructor")
+    p_sb3.add_argument("--algo-kwargs", default="{}", help="JSON overrides for SB3 algorithm kwargs")
+    p_sb3.set_defaults(func=_cmd_train_sb3)
+
+    p_cem = sub.add_parser("train-cem", help="Train the lightweight tanh policy with CEM")
+    p_cem.add_argument("--out", type=Path, default=Path("models/cem_double_integrator.npz"))
+    p_cem.add_argument("--seeds", default="0,1,2")
+    p_cem.add_argument("--generations", type=int, default=14)
+    p_cem.add_argument("--population", type=int, default=48)
+    p_cem.add_argument("--hidden", type=int, default=4)
+    p_cem.add_argument("--targets", default="0.6,1.4")
+    p_cem.add_argument("--delays", default="0,2,4")
+    p_cem.set_defaults(func=_cmd_train_cem)
+
+    p_serve = sub.add_parser("serve", help="Serve the FastAPI dashboard for saved runs")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--results", type=Path, default=Path("runs"))
+    p_serve.set_defaults(func=_cmd_serve)
+
+    p_vla = sub.add_parser("vla-eval", help="Evaluate SmolVLA on LIBERO under perturbations")
+    p_vla.add_argument("--config", required=True, type=Path)
+    p_vla.add_argument("--out", type=Path, default=None)
+    p_vla.add_argument("--overwrite", action="store_true")
+    p_vla.set_defaults(func=_cmd_vla_eval)
+
+    p_wm = sub.add_parser("train-world-model", help="Train learned-dynamics world-model baseline")
+    p_wm.add_argument("--env", default="mujoco_inverted_pendulum")
+    p_wm.add_argument("--episodes", type=int, default=80)
+    p_wm.add_argument("--episode-steps", type=int, default=96)
+    p_wm.add_argument("--epochs", type=int, default=30)
+    p_wm.add_argument("--hidden", type=int, default=256)
+    p_wm.add_argument("--ensemble-size", type=int, default=5)
+    p_wm.add_argument("--seed", type=int, default=0)
+    p_wm.add_argument("--device", default="auto")
+    p_wm.add_argument("--out", type=Path, default=Path("models/world_model_mujoco_pendulum.pt"))
+    p_wm.set_defaults(func=_cmd_train_world_model)
+
+    p_wme = sub.add_parser("eval-world-model", help="Evaluate world-model rollout error under shifts")
+    p_wme.add_argument("--model", type=Path, default=Path("models/world_model_mujoco_pendulum.pt"))
+    p_wme.add_argument("--env", default="mujoco_inverted_pendulum")
+    p_wme.add_argument("--out", type=Path, default=Path("runs/world-model-eval"))
+    p_wme.add_argument("--episodes", type=int, default=8)
+    p_wme.add_argument("--steps", type=int, default=80)
+    p_wme.add_argument("--starts", type=int, default=10)
+    p_wme.add_argument("--horizons", default="1,5,10,20")
+    p_wme.add_argument("--seed", type=int, default=0)
+    p_wme.add_argument("--device", default="auto")
+    p_wme.add_argument("--overwrite", action="store_true")
+    p_wme.set_defaults(func=_cmd_eval_world_model)
+
+    p_wmp = sub.add_parser("train-world-model-policy", help="Train a policy inside the learned world model")
+    p_wmp.add_argument("--world-model", type=Path, default=Path("models/world_model_mujoco_pendulum.pt"))
+    p_wmp.add_argument("--out", type=Path, default=Path("models/world_model_policy_mujoco_pendulum.pt"))
+    p_wmp.add_argument("--iterations", type=int, default=800)
+    p_wmp.add_argument("--batch-size", type=int, default=256)
+    p_wmp.add_argument("--horizon", type=int, default=32)
+    p_wmp.add_argument("--hidden", type=int, default=64)
+    p_wmp.add_argument("--lr", type=float, default=1e-3)
+    p_wmp.add_argument("--seed", type=int, default=0)
+    p_wmp.add_argument("--device", default="auto")
+    p_wmp.set_defaults(func=_cmd_train_world_model_policy)
+    return parser
+
+
+def _cmd_list(args) -> int:
+    from .evaluation.metrics import METRIC_SPECS
+
+    print("Environments:")
+    for env_id in sorted(ENV_REGISTRY):
+        print(f"  - {env_id}")
+    print("Algorithms: " + ", ".join(ALL_ALGORITHMS))
+    print("Metrics: " + ", ".join(spec.name for spec in METRIC_SPECS))
+    return 0
+
+
+def _cmd_validate(args) -> int:
+    config = load_config(args.config)
+    applicable = 0
+    for env in config.environments:
+        for policy in config.policies:
+            allowed = policy.get("envs")
+            if allowed is None or env.name in allowed:
+                applicable += 1
+    print(
+        f"Valid: {config.name} | {len(config.environments)} envs | "
+        f"{len(config.conditions)} conditions | {len(config.seeds)} seeds | "
+        f"{len(config.policies)} policies | planned episodes: "
+        f"{applicable * len(config.conditions) * len(config.seeds)}"
+    )
+    return 0
+
+
+def _cmd_run(args) -> int:
+    config = load_config(args.config)
+    out_dir = args.out or (Path("runs") / config.name)
+    result = run_experiment(
+        config, out_dir, make_artifacts=not args.no_report, overwrite=args.overwrite
+    )
+    _print_run_summary(result)
+    return 0
+
+
+def _cmd_demo(args) -> int:
+    from .presets import build_demo_config
+
+    config = build_demo_config(seeds=args.seeds)
+    result = run_experiment(
+        config, args.out, make_artifacts=not args.no_report, overwrite=args.overwrite
+    )
+    _print_run_summary(result)
+    return 0
+
+
+def _cmd_report(args) -> int:
+    manifest = regenerate_outputs(args.run)
+    print(f"Regenerated outputs in {args.run}")
+    for name, rel in (manifest.get("outputs") or {}).items():
+        print(f"  {name}: {rel}")
+    return 0
+
+
+def _cmd_train_sb3(args) -> int:
+    from .training import train_sb3
+
+    out = train_sb3(
+        args.algo,
+        env_id=args.env,
+        timesteps=args.timesteps,
+        seed=args.seed,
+        device=args.device,
+        out_path=args.out,
+        env_kwargs=json.loads(args.env_kwargs),
+        algo_kwargs=json.loads(args.algo_kwargs),
+    )
+    print(f"Saved SB3 model: {out}")
+    return 0
+
+
+def _cmd_train_cem(args) -> int:
+    from .training import save_cem_weights, train_cem_double_integrator
+
+    seeds = [int(s) for s in args.seeds.split(",") if s.strip()]
+    targets = tuple(float(v) for v in args.targets.split(",") if v.strip())
+    delays = tuple(int(v) for v in args.delays.split(",") if v.strip())
+    results = [
+        train_cem_double_integrator(
+            seed=seed, generations=args.generations, population=args.population,
+            hidden=args.hidden, targets=targets, delays=delays,
+        )
+        for seed in seeds
+    ]
+    best = min(results, key=lambda item: item["training_cost"])
+    out = save_cem_weights(best, args.out)
+    print(
+        f"Saved CEM weights: {out} | best seed {best['seed']} | "
+        f"training cost {best['training_cost']:.5f}"
+    )
+    return 0
+
+
+def _cmd_serve(args) -> int:
+    import uvicorn
+
+    from .web import create_app
+
+    app = create_app(args.results)
+    uvicorn.run(app, host=args.host, port=args.port)
+    return 0
+
+
+def _cmd_vla_eval(args) -> int:
+    from .embodied import load_vla_config, run_vla_benchmark
+
+    config = load_vla_config(args.config)
+    out_dir = args.out or (Path("runs") / config.name)
+    result = run_vla_benchmark(config, out_dir, overwrite=args.overwrite)
+    print(f"Run directory: {result['run_dir']}")
+    print(result["summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_train_world_model(args) -> int:
+    from .embodied.world_model import WorldModelTrainingConfig, train_world_model
+
+    config = WorldModelTrainingConfig(
+        env_id=args.env, episodes=args.episodes, episode_steps=args.episode_steps,
+        epochs=args.epochs, hidden=args.hidden, ensemble_size=args.ensemble_size,
+        seed=args.seed, device=args.device,
+    )
+    meta = train_world_model(config, out_path=args.out)
+    print(
+        f"Saved world model: {meta['out_path']} | transitions {meta['n_transitions']} | "
+        f"val_loss {meta['val_loss']:.6g} | collect {meta['collect_s']}s | total {meta['total_s']}s | "
+        f"device {meta['device']}"
+    )
+    return 0
+
+
+def _cmd_eval_world_model(args) -> int:
+    from .embodied.world_model_eval import (
+        WorldModelEvalConfig,
+        default_conditions,
+        run_world_model_evaluation,
+    )
+
+    horizons = tuple(int(x) for x in args.horizons.split(",") if x.strip())
+    config = WorldModelEvalConfig(
+        model_path=str(args.model), env_id=args.env, n_episodes=args.episodes,
+        episode_steps=args.steps, n_starts=args.starts, horizons=horizons,
+        seed=args.seed, device=args.device, conditions=default_conditions(),
+    )
+    result = run_world_model_evaluation(config, args.out, overwrite=args.overwrite)
+    print(f"Run directory: {result['run_dir']}")
+    print(result["summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_train_world_model_policy(args) -> int:
+    from .embodied.world_model_policy import (
+        WorldModelPolicyTrainingConfig,
+        train_world_model_policy,
+    )
+
+    config = WorldModelPolicyTrainingConfig(
+        world_model_path=str(args.world_model), iterations=args.iterations,
+        batch_size=args.batch_size, horizon=args.horizon, hidden=args.hidden,
+        learning_rate=args.lr, seed=args.seed, device=args.device,
+    )
+    meta = train_world_model_policy(config, out_path=args.out)
+    print(
+        f"Saved world-model policy: {meta['out_path']} | iterations {meta['iterations']} | "
+        f"final_loss {meta['final_loss']:.4g} | seconds {meta['seconds']} | device {meta['device']}"
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except Exception as exc:
+        print(f"rlcb: error: {exc}", file=sys.stderr)
+        return 1

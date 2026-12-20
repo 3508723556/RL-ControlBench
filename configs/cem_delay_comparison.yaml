@@ -1,0 +1,32 @@
+name: cem-delay-comparison
+description: >-
+  Compare classical PID/LQR controllers with the included CEM-trained tanh policy
+  on the double integrator across increasing action delay.
+seeds: [0, 1, 2, 3, 4]
+
+environments:
+  - name: double_integrator
+
+policies:
+  - name: pid
+  - name: lqr
+  - name: cem
+    weights_path: models/cem_double_integrator.npz
+    envs: [double_integrator]
+
+conditions:
+  - name: nominal
+
+sweep:
+  mode: ofat
+  baseline:
+    disturbance:
+      kind: constant
+      amplitude: 0.0
+  factors:
+    delay_steps: [0, 1, 2, 3, 4, 5]
+
+output:
+  save_trajectories: true
+  plots: true
+  formats: [pdf, xlsx, tex, html]

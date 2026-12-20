@@ -1,0 +1,79 @@
+# Changelog
+
+All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
+
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- `WorldModelPolicy` (`embodied/world_model_policy.py`): neural policy trained inside the learned dynamics model via differentiable rollouts (model-based policy optimization) and evaluated on the real MuJoCo cart-pole.
+- `rlcb train-world-model-policy` CLI; included checkpoint `models/world_model_policy_mujoco_pendulum.pt` (800 iterations, 38.7 s on RTX 4090, final loss 15.05).
+- `configs/mujoco_pendulum_world_model.yaml` comparing LQR default/conservative with the world-model policy under delay, observation/action noise and mass perturbation (195 episodes); 100% nominal success for world-model policy (RMSE 0.045, control energy 96.2), 100% success at 1-step delay and 0.9–1.1 mass scale.
+- Real comparison report under `docs/showcase/mujoco_world_model` and updated world-model guide.
+- World-model policy tests (70 total tests at this release).
+
+## [0.5.0] - 2026-12-20
+
+### Added
+
+- Self-contained world-model baseline for the MuJoCo cart-pole: 5-model MLP dynamics ensemble (`embodied/world_model.py`), data collection with LQR+exploration, training/saving/loading, and `WorldModelMPCPolicy` (experimental CEM/MPC planner).
+- World-model rollout robustness evaluation (`embodied/world_model_eval.py`) measuring normalized multi-step prediction MSE/RMSE under observation noise, action noise, action delay and mass shifts; `rlcb eval-world-model` CLI with CSV/HTML/PNG outputs.
+- `rlcb train-world-model` CLI and included checkpoint `models/world_model_mujoco_pendulum.pt` (val loss 0.00139, 7680 transitions, trained on RTX 4090).
+- Real evaluation report under `docs/showcase/world_model_eval` and guide `docs/world_model_guide.md`.
+- World-model training/evaluation tests (68 total tests at this release).
+
+## [0.4.0] - 2026-12-20
+
+### Added
+
+- Image perturbation fields `shift_x`, `shift_y` (camera calibration offset simulation) and `rotate_deg` (in-plane camera rotation) for VLA robustness testing.
+- Language mode `irrelevant` that replaces the task instruction with an unrelated instruction.
+- `configs/vla_libero_multitask.yaml`: three LIBERO Spatial tasks (0, 4, 7) × two initial states × six conditions (36 episodes) with real 4090 results and showcase report.
+- `configs/vla_libero_attacks.yaml`: camera shift/rotation, irrelevant instruction and combined shift+blur stress tests with real 4090 results and showcase report.
+- Showcase artifacts under `docs/showcase/vla_stress`, `docs/showcase/vla_multitask`, `docs/showcase/vla_attacks`.
+- Embodied perturbation tests for camera geometry and irrelevant instruction (62 total tests at this release).
+
+## [0.3.0] - 2026-12-19
+
+### Added
+
+- `embodied` module with deterministic perturbations for embodied/VLA policies:
+  - image: brightness, contrast, Gaussian noise, box blur, random black occlusion, camera blackout;
+  - language: paraphrase, typo, distractor suffix, instruction override, truncation;
+  - action: FIFO vector-action delay buffer and clipped Gaussian action noise.
+- `rlcb vla-eval` command and `run_vla_benchmark` harness for closed-loop SmolVLA evaluation on LIBERO (`libero_spatial`) with optional `[vla]` extra (`lerobot[smolvla,libero]`).
+- Optional per-episode torch seeding for deterministic flow-matching action sampling; outputs `vla_episodes.csv`, `vla_summary.csv`, `vla_success_by_condition.png` and a self-contained `report.html`.
+- Example configs `configs/vla_libero_smoke.yaml` and `configs/vla_libero_stress.yaml`; real RTX 4090 + LIBERO closed-loop verification.
+- Embodied perturbation/config tests (60 total tests at this release).
+
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- MuJoCo `InvertedPendulum-v5` cart-pole adapter (`mujoco_inverted_pendulum`) with four-channel observations `[cart_error, cart_velocity, pole_angle, pole_velocity]`, normalized force input, fixed-horizon fall recording, analytic linearization for LQR, and mass/damping/actuator-limit perturbation.
+- Optional `[mujoco]` extra and `configs/mujoco_pendulum.yaml` / `configs/mujoco_pendulum_rl.yaml` examples.
+- Stochastic action delay via `delay_jitter`: per-step integer delay sampled uniformly from `[delay_steps - delay_jitter, delay_steps + delay_jitter]`, clipped at zero, with deterministic per-episode stream and `delay_jitter` metadata in results.
+- `configs/stochastic_delay.yaml` example and MuJoCo/jitter tests.
+- Generalized LQR controller to arbitrary state dimension `n` (A is `n x n`, B is `n x 1`, q has length `n`).
+- SB3 training/loading now supports `device` selection (`auto` by default, or `cpu`/`cuda`/`cuda:N`); `[mujoco]` extra now includes `imageio` for Gymnasium MuJoCo imports.
+
+### Changed
+
+- The demo run, CLI, reports and docs now expose the MuJoCo adapter and stochastic delay; optional dependencies remain lazily imported.
+- Optional CI job now installs `[rl,web,mujoco,dev]` so MuJoCo integration is exercised in CI.
+
+## [0.1.0] - 2026-12-19
+
+### Added
+
+- Three Gymnasium-compatible plants: double integrator, mass-spring-damper, nonlinear inverted pendulum.
+- Classical controllers PID (anti-windup) and LQR (continuous CARE with equilibrium feedforward).
+- Lightweight CEM-trained tanh policy and adapters for Stable-Baselines3 PPO/SAC/TD3/DDPG.
+- Robustness wrapper supporting action delay, observation/action Gaussian noise, relative parameter perturbation, and constant/sine/impulse input disturbance.
+- Metrics: RMSE, IAE, overshoot, settling time, control energy, control variation, peak control, final error, success, settled, fell, diverged.
+- Deterministic multi-seed experiment runner with common random numbers and Student-t 95% confidence intervals.
+- OFAT and grid sweep expansion from YAML, resolved configuration, manifest with config SHA-256 and reproducible trajectory archive.
+- Publication-style Matplotlib figures (PNG + PDF), RMSE/control-energy Pareto plot, trajectory confidence bands, and self-contained Plotly interactive view.
+- Reports in PDF, Excel, LaTeX and self-contained HTML.
+- `rlcb` CLI, FastAPI dashboard/API, built-in demo preset, SB3 and CEM training helpers.
+- Test suite, documentation, examples, CI workflow and citation metadata.

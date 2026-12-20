@@ -1,0 +1,17 @@
+{
+  "experiment": "vla-smolvla-libero-stress",
+  "description": "Stress-test SmolVLA (LIBERO fine-tune) on LIBERO Spatial task 0 under stronger visual, language and action perturbations. Run in the optional [vla] environment.",
+  "created_utc": "2026-12-19T15:26:31+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "model_load_s": 4.88,
+  "n_episodes": 21,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "report": "report.html"
+  },
+  "rl_controlbench_version": "0.3.0",
+  "updated_utc": "2026-12-19T15:27:09+00:00"
+}
