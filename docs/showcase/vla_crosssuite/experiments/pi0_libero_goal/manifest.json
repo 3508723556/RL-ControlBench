@@ -1,0 +1,25 @@
+{
+  "experiment": "xs-pi0-libero_goal",
+  "description": "pi0 (lerobot/pi0_libero_finetuned_v044) evaluated on three LIBERO Spatial tasks with two initial states per task and five conditions, matching the HuggingFace SmolVLA comparison subset for cross-architecture evaluation.",
+  "rl_controlbench_version": "0.8.0",
+  "created_utc": "2026-12-20T16:32:52+00:00",
+  "model_path": "~/vla_env/models/pi0_libero_finetuned",
+  "device": "cuda",
+  "model_load_s": 0.0,
+  "n_episodes": 30,
+  "merged_from": [
+    "~/vla_env/vla_runs/pi0xs_libero_goal_s0",
+    "~/vla_env/vla_runs/pi0xs_libero_goal_s1",
+    "~/vla_env/vla_runs/pi0xs_libero_goal_s2"
+  ],
+  "duplicates_removed": 0,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-20T16:41:50+00:00"
+}

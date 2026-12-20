@@ -167,3 +167,41 @@ CEM 在训练阶段见过延迟 2 步，因此在测试延迟 2 步时仍保持�
 | language_override | 4/6 | 1/6 | 2/6 |
 
 报告见 [showcase/vla_model_comparison/report.html](showcase/vla_model_comparison/report.html)。三组动作分块长度不同、样本量小，仅作可复现的初步横向对照。
+
+## v0.8.0 跨 LIBERO 套件评测与鲁棒性评分卡
+
+协议：4 个套件（Spatial / Object / Goal / Long-10）× 任务 0/4/7 × 2 初始状态 × 5 条件 = 每模型每套件 30 回合（每条件 n=6）；模型为 SmolVLA base、SmolVLA-Plus、pi0 微调；最大步数 280/280/300/520。
+
+| 模型 | 套件 | clean | 平均扰动成功率 | 最差扰动条件 | 性能下降 | 保持率 |
+|---|---|---:|---:|---|---:|---:|
+| SmolVLA (lerobot) | Spatial | 100.0% | 25.0% | blur_r8 (0.0%) | 75.0 pts | 0.250 |
+| SmolVLA (lerobot) | Object | 100.0% | 8.3% | blur_r8 (0.0%) | 91.7 pts | 0.083 |
+| SmolVLA (lerobot) | Goal | 100.0% | 20.8% | blur_r8 (0.0%) | 79.2 pts | 0.208 |
+| SmolVLA (lerobot) | Long-10 | 66.7% | 4.2% | blur_r8 (0.0%) | 62.5 pts | 0.063 |
+| SmolVLA (Plus) | Spatial | 100.0% | 16.7% | blur_r8 (0.0%) | 83.3 pts | 0.167 |
+| SmolVLA (Plus) | Object | 66.7% | 12.5% | blur_r8 (0.0%) | 54.2 pts | 0.188 |
+| SmolVLA (Plus) | Goal | 100.0% | 45.8% | both_cameras_blackout (0.0%) | 54.2 pts | 0.458 |
+| SmolVLA (Plus) | Long-10 | 83.3% | 8.3% | blur_r8 (0.0%) | 75.0 pts | 0.100 |
+| pi0 (finetuned) | Spatial | 50.0% | 41.7% | both_cameras_blackout (33.3%) | 8.3 pts | 0.833 |
+| pi0 (finetuned) | Object | 66.7% | 70.8% | blur_r8 (50.0%) | -4.2 pts | 1.063 |
+| pi0 (finetuned) | Goal | 100.0% | 75.0% | both_cameras_blackout (50.0%) | 25.0 pts | 0.750 |
+| pi0 (finetuned) | Long-10 | 16.7% | 8.3% | action_delay_5 (0.0%) | 8.3 pts | 0.500 |
+
+逐条件成功/回合（每格 n=6）：
+
+| 模型 | 套件 | clean | blur_r8 | 双相机黑屏 | 5 步延迟 | 语言劫持 |
+|---|---|---:|---:|---:|---:|---:|
+| SmolVLA (lerobot) | Spatial | 6/6 | 0/6 | 0/6 | 2/6 | 4/6 |
+| SmolVLA (lerobot) | Object | 6/6 | 0/6 | 0/6 | 0/6 | 2/6 |
+| SmolVLA (lerobot) | Goal | 6/6 | 0/6 | 0/6 | 4/6 | 1/6 |
+| SmolVLA (lerobot) | Long-10 | 4/6 | 0/6 | 0/6 | 0/6 | 1/6 |
+| SmolVLA (Plus) | Spatial | 6/6 | 0/6 | 0/6 | 3/6 | 1/6 |
+| SmolVLA (Plus) | Object | 4/6 | 0/6 | 0/6 | 3/6 | 0/6 |
+| SmolVLA (Plus) | Goal | 6/6 | 5/6 | 0/6 | 6/6 | 0/6 |
+| SmolVLA (Plus) | Long-10 | 5/6 | 0/6 | 0/6 | 2/6 | 0/6 |
+| pi0 (finetuned) | Spatial | 3/6 | 3/6 | 2/6 | 3/6 | 2/6 |
+| pi0 (finetuned) | Object | 4/6 | 3/6 | 4/6 | 6/6 | 4/6 |
+| pi0 (finetuned) | Goal | 6/6 | 6/6 | 3/6 | 6/6 | 3/6 |
+| pi0 (finetuned) | Long-10 | 1/6 | 1/6 | 1/6 | 0/6 | 0/6 |
+
+评分卡定义与完整讨论见 [vla_guide.md](vla_guide.md) 第 7 节；报告见 [showcase/vla_crosssuite/scorecard/report.html](showcase/vla_crosssuite/scorecard/report.html)，逐套件对比见 [showcase/vla_crosssuite/comparisons/](showcase/vla_crosssuite/comparisons/)。每条件 n=6，结果仅作可复现基线，不构成显著性结论。

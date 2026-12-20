@@ -173,3 +173,8 @@ output:
 | `configs/vla_libero_stress.yaml` | SmolVLA + LIBERO 3 初始状态压力测试（模糊、遮挡、相机丢失、语言劫持、动作延迟/噪声） |
 | `configs/vla_libero_multitask.yaml` | SmolVLA + LIBERO 三任务（0/4/7）× 2 初始状态 × 6 工况多任务评测 |
 | `configs/vla_libero_attacks.yaml` | 相机平移/旋转、无关指令替换与组合攻击压力测试 |
+| `configs/vla_libero_full.yaml` | SmolVLA + LIBERO Spatial 全 10 任务 × 3 初始状态 × 7 工况（210 回合） |
+| `configs/vla_libero_smolvla_hf.yaml` | 第二 SmolVLA 检查点（HuggingFaceVLA）× 任务 0/4/7 × 2 初始状态 × 5 工况 |
+| `configs/vla_libero_pi0.yaml` | π0 微调检查点 × 任务 0/4/7 × 2 初始状态 × 5 工况（同配置可用 `--task-suite` 跨套件） |
+| `configs/vla_libero_plus.yaml` | SmolVLA-Plus（LIBERO-Plus 微调）× 任务 0/4/7 × 2 初始状态 × 5 工况 |
+| `configs/vla_crosssuite_smolvla.yaml` | SmolVLA base 跨套件评测配置（默认 Object，可用 `--task-suite`/`--max-steps` 覆盖） |

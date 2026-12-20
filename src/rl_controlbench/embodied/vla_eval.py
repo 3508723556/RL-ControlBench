@@ -300,6 +300,50 @@ def _extract_action(action: Any, torch_module) -> np.ndarray:
     return result
 
 
+def _camera_rename_map(
+    image_keys: list[str],
+    existing: dict[str, str] | None = None,
+    canonical_keys: tuple[str, ...] = ("observation.images.image", "observation.images.image2"),
+) -> dict[str, str]:
+    """Map canonical LIBERO camera keys to a policy's expected image feature names."""
+    rename_map = dict(existing or {})
+    image_key_set = set(image_keys)
+    targets = [key for key in image_keys if "empty_camera" not in key]
+    for source, target in zip(canonical_keys, targets):
+        if source not in image_key_set:
+            rename_map[source] = target
+    return rename_map
+
+
+def _preprocessor_rename_map(model_path: Path) -> dict[str, str]:
+    path = model_path / "policy_preprocessor.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    for step in data.get("steps", []):
+        if step.get("registry_name") == "rename_observations_processor":
+            value = step.get("config", {}).get("rename_map") or {}
+            return {str(k): str(v) for k, v in value.items()}
+    return {}
+
+
+def _policy_image_keys(policy) -> list[str]:
+    features = getattr(policy.config, "image_features", None)
+    if isinstance(features, dict):
+        return [str(key) for key in features]
+    input_features = getattr(policy.config, "input_features", None) or {}
+    keys: list[str] = []
+    for key, feature in input_features.items():
+        feature_type = getattr(feature, "type", None)
+        type_value = str(getattr(feature_type, "value", feature_type)).lower()
+        if "visual" in type_value or str(key).startswith("observation.images."):
+            keys.append(str(key))
+    return keys
+
+
 def run_vla_benchmark(
     config: VLARunConfig, out_dir: str | Path, *, overwrite: bool = False
 ) -> dict[str, Any]:
@@ -363,9 +407,14 @@ def run_vla_benchmark(
             pass
     print(f"Loading policy type={policy_type} from {model_path}", flush=True)
     policy = policy_cls.from_pretrained(str(model_path), **load_kwargs).to(device).eval()
+    preprocessor_overrides: dict[str, Any] = {"device_processor": {"device": str(device)}}
+    existing_rename = _preprocessor_rename_map(model_path)
+    rename_map = _camera_rename_map(_policy_image_keys(policy), existing_rename)
+    if rename_map != existing_rename:
+        preprocessor_overrides["rename_observations_processor"] = {"rename_map": rename_map}
     preprocess, postprocess = make_pre_post_processors(
         policy.config, str(model_path),
-        preprocessor_overrides={"device_processor": {"device": str(device)}},
+        preprocessor_overrides=preprocessor_overrides,
     )
     model_load_s = time.time() - load_started
 
@@ -814,7 +863,7 @@ th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{back
         "created_utc": utc_now(),
         "rl_controlbench_version": __version__,
         "models": resolved_labels,
-        "inputs": [str(p) for p in paths],
+        "inputs": [p.as_posix() for p in paths],
         "n_summary_rows": int(len(combined)),
         "outputs": {
             "comparison": "vla_comparison.csv",

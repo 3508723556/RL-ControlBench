@@ -1,0 +1,23 @@
+{
+  "experiment": "vla-model-comparison",
+  "created_utc": "2026-12-20T16:41:51+00:00",
+  "rl_controlbench_version": "0.8.0",
+  "models": [
+    "SmolVLA (lerobot)",
+    "SmolVLA (Plus)",
+    "pi0 (finetuned)",
+    "SmolVLA (HuggingFaceVLA)"
+  ],
+  "inputs": [
+    "runs/vla-smolvla-lerobot-subset",
+    "runs/xs_plus_spatial",
+    "runs/vla-pi0",
+    "runs/vla-smolvla-hf"
+  ],
+  "n_summary_rows": 20,
+  "outputs": {
+    "comparison": "vla_comparison.csv",
+    "plot": "plots/vla_model_comparison.png",
+    "report": "report.html"
+  }
+}

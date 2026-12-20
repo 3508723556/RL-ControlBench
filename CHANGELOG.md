@@ -2,6 +2,16 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [0.8.0] - 2026-12-21
+
+### Added
+
+- VLA robustness scorecard (`embodied/vla_scorecard.py`, `rlcb vla-scorecard`) with nominal success, unweighted mean perturbed success, worst shifted condition, performance drop, robustness retention, and worst clean task; outputs CSV, PNG, self-contained HTML, and manifest.
+- Cross-suite LIBERO evaluation via `rlcb vla-eval --task-suite --max-steps --name --model-path`; verified on `libero_spatial`, `libero_object`, `libero_goal`, and `libero_10`.
+- Generic camera key remapping for LeRobot checkpoints using `camera1/camera2` (validated with SmolVLA-Plus); `scripts/prepare_smolvla_offline.py`.
+- New configs `configs/vla_libero_plus.yaml` and `configs/vla_crosssuite_smolvla.yaml`; SmolVLA-Plus (`lerobot/smolvla_libero_plus`, LIBERO-Plus fine-tune) added to comparisons.
+- Real 4-suite × 3-model cross-suite benchmark (30 episodes/model/suite, 360 model-episodes total) and showcase under `docs/showcase/vla_crosssuite/` (scorecard, per-suite comparisons, per-run reports); 74 pytest tests.
+
 ## [0.7.0] - 2026-12-20
 
 ### Added

@@ -1,0 +1,16 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+action_delay_5,0,pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate,2,1,0.5,0.09453120573423074,0.9054687942657693,246.0,12.352756261825562
+action_delay_5,4,pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,14.84928047657013
+action_delay_5,7,pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate,2,1,0.5,0.09453120573423074,0.9054687942657693,213.0,12.165272951126099
+blur_r8,0,pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,14.62096118927002
+blur_r8,4,pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,15.12820315361023
+blur_r8,7,pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,15.10698914527893
+both_cameras_blackout,0,pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,14.746570229530334
+both_cameras_blackout,4,pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,15.110122442245483
+both_cameras_blackout,7,pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,15.130781769752502
+clean,0,pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate,2,2,1.0,0.34238022750665303,1.0,76.5,7.675770044326782
+clean,4,pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate,2,2,1.0,0.34238022750665303,1.0,126.0,10.075762867927551
+clean,7,pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate,2,2,1.0,0.34238022750665303,1.0,118.5,8.246146202087402
+language_override,0,pick_up_the_black_bowl_between_the_plate_and_the_ramekin_and_place_it_on_the_plate,2,2,1.0,0.34238022750665303,1.0,78.5,5.949591636657715
+language_override,4,pick_up_the_black_bowl_in_the_top_drawer_of_the_wooden_cabinet_and_place_it_on_the_plate,2,2,1.0,0.34238022750665303,1.0,120.0,8.307137608528137
+language_override,7,pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate,2,0,0.0,0.0,0.6576197724933469,280.0,13.915371060371399

@@ -21,6 +21,7 @@ from .vla_eval import (
     summarize_vla_rows,
     vla_config_from_dict,
 )
+from .vla_scorecard import build_vla_scorecard, run_vla_scorecard
 
 __all__ = [
     "LANGUAGE_MODES",
@@ -28,6 +29,7 @@ __all__ = [
     "ImagePerturbation",
     "VLACondition",
     "VLARunConfig",
+    "build_vla_scorecard",
     "compare_vla_runs",
     "load_vla_config",
     "merge_vla_runs",
@@ -38,6 +40,7 @@ __all__ = [
     "perturb_observation_images",
     "regenerate_vla_outputs",
     "run_vla_benchmark",
+    "run_vla_scorecard",
     "summarize_vla_by_task",
     "summarize_vla_rows",
     "vla_config_from_dict",

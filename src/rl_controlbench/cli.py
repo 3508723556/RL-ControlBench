@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -91,6 +92,10 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vla.add_argument("--out", type=Path, default=None)
     p_vla.add_argument("--task-ids", default=None, help="Comma-separated task ids overriding config.task_ids")
     p_vla.add_argument("--episodes", type=int, default=None, help="Override n_episodes for this shard")
+    p_vla.add_argument("--task-suite", default=None, help="Override config.task_suite (e.g. libero_goal)")
+    p_vla.add_argument("--max-steps", type=int, default=None, help="Override max_episode_steps")
+    p_vla.add_argument("--name", default=None, help="Override experiment name in config/manifest")
+    p_vla.add_argument("--model-path", default=None, help="Override model_path in config")
     p_vla.add_argument("--overwrite", action="store_true")
     p_vla.set_defaults(func=_cmd_vla_eval)
 
@@ -107,6 +112,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vcompare.add_argument("--out", required=True, type=Path)
     p_vcompare.add_argument("--overwrite", action="store_true")
     p_vcompare.set_defaults(func=_cmd_vla_compare)
+
+    p_vscore = sub.add_parser("vla-scorecard", help="Build robustness scorecard for VLA runs")
+    p_vscore.add_argument("--inputs", nargs="+", required=True, type=Path)
+    p_vscore.add_argument("--labels", nargs="+", default=None)
+    p_vscore.add_argument("--out", required=True, type=Path)
+    p_vscore.add_argument("--clean-condition", default="clean", help="Name of the nominal condition")
+    p_vscore.add_argument("--overwrite", action="store_true")
+    p_vscore.set_defaults(func=_cmd_vla_scorecard)
 
     p_wm = sub.add_parser("train-world-model", help="Train learned-dynamics world-model baseline")
     p_wm.add_argument("--env", default="mujoco_inverted_pendulum")
@@ -261,6 +274,14 @@ def _cmd_vla_eval(args) -> int:
         config.task_ids = [int(x) for x in args.task_ids.split(",") if x.strip()]
     if args.episodes is not None:
         config.n_episodes = int(args.episodes)
+    if args.task_suite:
+        config.task_suite = args.task_suite
+    if args.max_steps is not None:
+        config.max_episode_steps = int(args.max_steps)
+    if args.name:
+        config.name = args.name
+    if args.model_path:
+        config.model_path = os.path.expanduser(os.path.expandvars(args.model_path))
     out_dir = args.out or (Path("runs") / config.name)
     result = run_vla_benchmark(config, out_dir, overwrite=args.overwrite)
     print(f"Run directory: {result['run_dir']}")
@@ -290,6 +311,21 @@ def _cmd_vla_compare(args) -> int:
     )
     print(f"Comparison directory: {result['run_dir']}")
     print(result["comparison"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_vla_scorecard(args) -> int:
+    from .embodied import run_vla_scorecard
+
+    if args.labels is not None and len(args.labels) != len(args.inputs):
+        raise ValueError("--labels must be one-to-one with --inputs")
+    result = run_vla_scorecard(
+        args.inputs, args.out, labels=args.labels,
+        clean_condition=args.clean_condition, overwrite=args.overwrite,
+    )
+    print(f"Scorecard directory: {result['run_dir']}")
+    print(result["scorecard"].drop(columns=["run_dir"]).to_string(index=False))
     print(f"Report: {Path(result['run_dir']) / 'report.html'}")
     return 0
 

@@ -1,0 +1,21 @@
+{
+  "experiment": "vla-model-comparison",
+  "created_utc": "2026-12-20T16:41:52+00:00",
+  "rl_controlbench_version": "0.8.0",
+  "models": [
+    "SmolVLA (lerobot)",
+    "SmolVLA (Plus)",
+    "pi0 (finetuned)"
+  ],
+  "inputs": [
+    "runs/xs_base_libero10",
+    "runs/xs_plus_libero10",
+    "runs/xs_pi0_libero_10"
+  ],
+  "n_summary_rows": 15,
+  "outputs": {
+    "comparison": "vla_comparison.csv",
+    "plot": "plots/vla_model_comparison.png",
+    "report": "report.html"
+  }
+}

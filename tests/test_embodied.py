@@ -8,6 +8,7 @@ from rl_controlbench.embodied import (
     ImagePerturbation,
     VLACondition,
     VLARunConfig,
+    build_vla_scorecard,
     compare_vla_runs,
     load_vla_config,
     merge_vla_runs,
@@ -16,6 +17,7 @@ from rl_controlbench.embodied import (
     perturb_image,
     perturb_instruction,
     perturb_observation_images,
+    run_vla_scorecard,
     summarize_vla_by_task,
     summarize_vla_rows,
     vla_config_from_dict,
@@ -250,7 +252,7 @@ def test_compare_vla_runs_writes_comparison(tmp_path):
 
 def test_policy_frame_normalizes_uint8_images_to_unit_float():
     torch = pytest.importorskip("torch")
-    from rl_controlbench.embodied.vla_eval import _to_policy_frame
+    from rl_controlbench.embodied.vla_eval import _camera_rename_map, _to_policy_frame
 
     image = np.full((4, 4, 3), 255, dtype=np.uint8)
     state = np.arange(8, dtype=np.float32)
@@ -262,3 +264,84 @@ def test_policy_frame_normalizes_uint8_images_to_unit_float():
     assert frame["observation.images.image"].dtype == torch.float32
     assert float(frame["observation.images.image"].max()) == 1.0
     assert float(frame["observation.images.image"].min()) == 1.0
+    assert _camera_rename_map(["observation.images.image", "observation.images.image2"]) == {}
+    assert _camera_rename_map(
+        ["observation.images.camera1", "observation.images.camera2", "observation.images.empty_camera_0"],
+        {"observation.images.front": "observation.images.camera1"},
+    ) == {
+        "observation.images.front": "observation.images.camera1",
+        "observation.images.image": "observation.images.camera1",
+        "observation.images.image2": "observation.images.camera2",
+    }
+
+
+def _scorecard_episodes(suite, condition, successes, task_ids=(0, 1), episodes=(0, 1)):
+    rows = []
+    for task_id in task_ids:
+        for episode in episodes:
+            success = bool(successes.get((condition, task_id, episode), False))
+            rows.append({
+                "condition": condition, "task_suite": suite, "task_id": task_id,
+                "task_name": f"task_{task_id}", "episode": episode,
+                "seed": 1000 + task_id * 100000 + episode, "success": success,
+                "steps": 100 if success else 280, "wall_time_s": 9.0 if success else 14.0,
+            })
+    return rows
+
+
+def test_vla_scorecard_metrics_and_report(tmp_path):
+    model_a = tmp_path / "model_a"
+    model_b = tmp_path / "model_b"
+    model_zero = tmp_path / "model_zero"
+    for d in (model_a, model_b, model_zero):
+        d.mkdir()
+    rows_a = []
+    rows_a += _scorecard_episodes("libero_goal", "clean", {
+        ("clean", 0, 0): True, ("clean", 0, 1): True, ("clean", 1, 0): True, ("clean", 1, 1): True,
+    })
+    rows_a += _scorecard_episodes("libero_goal", "blur_r8", {})
+    pd.DataFrame(rows_a).to_csv(model_a / "vla_episodes.csv", index=False)
+
+    rows_b = []
+    rows_b += _scorecard_episodes("libero_object", "clean", {("clean", 0, 0): True, ("clean", 0, 1): True})
+    rows_b += _scorecard_episodes("libero_object", "blur_r8", {("blur_r8", 0, 0): True, ("blur_r8", 0, 1): True})
+    rows_b += _scorecard_episodes("libero_object", "action_delay_5", {("action_delay_5", 1, 0): True})
+    pd.DataFrame(rows_b).to_csv(model_b / "vla_episodes.csv", index=False)
+
+    rows_z = []
+    rows_z += _scorecard_episodes("libero_spatial", "clean", {})
+    rows_z += _scorecard_episodes("libero_spatial", "blur_r8", {})
+    pd.DataFrame(rows_z).to_csv(model_zero / "vla_episodes.csv", index=False)
+
+    scorecard = build_vla_scorecard(
+        [model_a, model_b, model_zero], labels=["A", "B", "Zero"]
+    ).set_index("model")
+    assert scorecard.loc["A", "nominal_success"] == pytest.approx(1.0)
+    assert scorecard.loc["A", "mean_perturbed_success"] == pytest.approx(0.0)
+    assert scorecard.loc["A", "performance_drop"] == pytest.approx(1.0)
+    assert scorecard.loc["A", "robustness_retention"] == pytest.approx(0.0)
+    assert scorecard.loc["A", "worst_condition"] == "blur_r8"
+    assert scorecard.loc["A", "worst_task_nominal_success"] == pytest.approx(1.0)
+
+    assert scorecard.loc["B", "nominal_success"] == pytest.approx(0.5)
+    assert scorecard.loc["B", "mean_perturbed_success"] == pytest.approx(0.375)
+    assert scorecard.loc["B", "performance_drop"] == pytest.approx(0.125)
+    assert scorecard.loc["B", "robustness_retention"] == pytest.approx(0.75)
+    assert scorecard.loc["B", "worst_condition"] == "action_delay_5"
+    assert scorecard.loc["B", "worst_condition_success"] == pytest.approx(0.25)
+    assert int(scorecard.loc["B", "worst_task_id"]) == 1
+    assert scorecard.loc["B", "worst_task_nominal_success"] == pytest.approx(0.0)
+    assert scorecard.loc["B", "task_suite"] == "libero_object"
+
+    assert pd.isna(scorecard.loc["Zero", "robustness_retention"])
+    result = run_vla_scorecard(
+        [model_a, model_b], tmp_path / "scorecard", labels=["A", "B"], overwrite=True
+    )
+    assert len(result["scorecard"]) == 2
+    assert (tmp_path / "scorecard" / "vla_scorecard.csv").exists()
+    assert (tmp_path / "scorecard" / "plots" / "vla_scorecard.png").exists()
+    assert (tmp_path / "scorecard" / "report.html").exists()
+    with pytest.raises(FileExistsError):
+        run_vla_scorecard([model_a], tmp_path / "scorecard", labels=["A"], overwrite=False)
+    with pytest.raises(ValueError):
+        build_vla_scorecard([model_a], labels=["A"], clean_condition="no_such_condition")

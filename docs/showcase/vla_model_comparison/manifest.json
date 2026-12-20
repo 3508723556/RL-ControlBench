@@ -8,9 +8,9 @@
     "pi0 (lerobot)"
   ],
   "inputs": [
-    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-smolvla-lerobot-subset",
-    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-smolvla-hf",
-    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\vla-pi0"
+    "runs/vla-smolvla-lerobot-subset",
+    "runs/vla-smolvla-hf",
+    "runs/vla-pi0"
   ],
   "n_summary_rows": 15,
   "outputs": {

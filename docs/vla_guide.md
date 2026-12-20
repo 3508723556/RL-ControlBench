@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充了多任务逐任务统计、分片并行与合并、跨模型对比命令。当前实测组合以 **SmolVLA + pi0 + LIBERO Spatial** 为主，运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件，新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus 检查点。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -36,6 +36,13 @@ pip install -e "~/RL-ControlBench[vla]" -i https://pypi.org/simple
 - `lerobot/smolvla_libero` 的 `model.safetensors`（约 907MB）已经包含完整 VLM 权重；`SmolVLAPolicy.from_pretrained` 仍会按 `vlm_model_name` 构造 VLM 底座，因此只需其配置与 tokenizer 文件，可用 `AutoModelForImageTextToText.from_config` 生成随机初始化骨架并指向本地目录，随后加载权重时会被 checkpoint 覆盖；
 - `policy_preprocessor.json` 中的 `tokenizer_name` 也需要指向本地 VLM 目录；
 - 本服务器上的本地路径：模型 `~/vla_env/models/smolvla_libero`，VLM 骨架/tokenizer `~/vla_env/models/SmolVLM2-500M-Video-Instruct` 与 `SmolVLM2-500M-Video-Instruct-skeleton`。
+- `lerobot/smolvla_libero_plus` 等检查点的相机键可能是 `observation.images.camera1/camera2`；评测循环会读取策略的视觉特征键，通过 preprocessor 的 `rename_observations_processor` 自动把 LIBERO 规范键 `image/image2` 映射到检查点期望的键，并在 `config.json` 中把 `vlm_model_name` 指向本地 SmolVLM2 目录：
+
+```bash
+python scripts/prepare_smolvla_offline.py \
+  --model-dir ~/vla_env/models/smolvla_libero_plus \
+  --vlm-dir ~/vla_env/models/SmolVLM2-500M-Video-Instruct-skeleton
+```
 
 ### π0 离线准备
 
@@ -76,6 +83,16 @@ rlcb vla-merge --inputs runs/full_s0 runs/full_s1 --out runs/full --overwrite
 
 # 跨模型对比：读取各模型 run 目录的 vla_summary.csv，输出对比 CSV/图/HTML
 rlcb vla-compare --inputs runs/model_a runs/model_b --labels "SmolVLA" "pi0" --out runs/model_compare --overwrite
+
+# 跨套件复用同一配置：覆盖 task_suite / max_episode_steps / name
+rlcb vla-eval --config configs/vla_libero_plus.yaml \
+  --task-suite libero_goal --max-steps 300 --name xs-plus-goal --out runs/xs-plus-goal --overwrite
+
+# 鲁棒性评分卡：汇总标称成功率、平均扰动成功率、最差工况与保持率
+rlcb vla-scorecard \
+  --inputs runs/xs_plus_goal runs/xs_base_goal runs/xs_pi0_goal \
+  --labels "SmolVLA (Plus)" "SmolVLA (base)" "pi0" \
+  --out runs/scorecard-goal --overwrite
 ```
 
 输出目录包含：
@@ -87,6 +104,12 @@ rlcb vla-compare --inputs runs/model_a runs/model_b --labels "SmolVLA" "pi0" --o
 - `plots/vla_success_by_task.png`：多任务时生成的条件 × 任务成功率热力图
 - `report.html`：自包含报告（含总体表、逐任务表与嵌入图）
 - `config.resolved.json`、`manifest.json`
+
+`rlcb vla-scorecard` 输出：
+
+- `vla_scorecard.csv`：每个 `(model, task_suite)` 一行，含标称成功率及 Wilson 区间、非 clean 条件的平均成功率、最差扰动条件及其成功率、性能下降、鲁棒性保持率、最差任务标称成功率等
+- `plots/vla_scorecard.png`：标称 / 平均扰动 / 最差扰动三组水平柱状图
+- `report.html`、`manifest.json`：指标定义、表格与嵌入图
 
 ## 3. 配置格式
 
@@ -279,9 +302,90 @@ conditions:
 
 解读时必须注意：
 
-- **样本仍偏小**：单任务压力测试每条件 n=3，三任务早期结果每条件 n=6，全量 10 任务每条件 n=30（每任务 n=3）；Wilson 区间仍然较宽，不能据此宣称某个扰动“统计显著”，全量结果应理解为当前可复现基线而非排行榜结论；
+- **样本仍偏小**：单任务压力测试每条件 n=3，三任务早期结果每条件 n=6，全量 10 任务每条件 n=30（每任务 n=3），跨套件每模型每套件每条件 n=6；Wilson 区间仍然较宽，不能据此宣称某个扰动“统计显著”，结果应理解为可复现基线而非排行榜结论；
 - 可观察到的方向：重度视觉退化（模糊、遮挡、双相机置零）在早期三任务和全量 10 任务上都接近完全失效（如全量 `clean` 24/30 对 `blur_r8` 0/30、`both_cameras_blackout` 0/30）；动作延迟 5 步降到 4/30；语言指令劫持为 14/30 且任务间差异很大；把指令替换为无关任务在全量 10 任务上为 0/30；
 - 相机偏移 16px 未破坏任务（2/2），32px、旋转 10° 及偏移+模糊组合则造成退化；把指令替换为无关任务使成功率降到 0/2；
-- 当前仍属于**可复现基线与压力测试**，不是完整排行榜结论：只评测了 `libero_spatial`；虽然已覆盖 3 个检查点、2 种架构（SmolVLA 与 π0），但尚未接入 Octo、OpenVLA、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；图像/语言扰动为确定性规则，不含优化对抗补丁或自适应攻击；渲染尺寸为 128×128（SmolVLA 内部 resize/pad 到 512×512，pi0 内部 resize/pad 到 224×224）。π0 的 `compile_model` 在本地评测配置中关闭以避免 `max-autotune` 编译耗时，权重未改动；HuggingFace SmolVLA 的 `n_action_steps` 本地设为 10，均已在配置与文档中披露。
+- 当前仍属于**可复现基线与压力测试**，不是完整排行榜结论：尚未接入 Octo、OpenVLA、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；图像/语言扰动为确定性规则，不含优化对抗补丁或自适应攻击；渲染尺寸为 128×128（SmolVLA 内部 resize/pad 到 512×512，pi0 内部 resize/pad 到 224×224）。π0 的 `compile_model` 在本地评测配置中关闭以避免 `max-autotune` 编译耗时，权重未改动；HuggingFace SmolVLA 的 `n_action_steps` 本地设为 10，均已在配置与文档中披露。
 
-下一步按路线图扩展：更多 LIBERO 套件、更多模型架构与自适应攻击、世界模型策略适配器、安全卡指标。
+## 7. 跨 LIBERO 套件评测与鲁棒性评分卡（v0.8.0）
+
+### 7.1 评测协议
+
+为检验结果是否只在 `libero_spatial` 上成立，v0.8.0 在 LIBERO 四个套件上做了统一的小规模横向评测：
+
+- 套件：`libero_spatial`、`libero_object`、`libero_goal`、`libero_10`（长程任务）；
+- 每个套件取任务 0/4/7 × 2 个初始状态（`episode=0/1`）× 5 个条件（`clean`、`blur_r8`、`both_cameras_blackout`、`action_delay_5`、`language_override`）= **30 回合/模型/套件**，每条件 n=6；
+- 最大步数按 LIBERO 约定设置：Spatial/Object 280、Goal 300、Long-10 520；
+- 模型（3 个跨套件对比）：
+  - `SmolVLA (lerobot)`：`lerobot/smolvla_libero`，动作分块 `n_action_steps=10`；
+  - `SmolVLA (Plus)`：`lerobot/smolvla_libero_plus`（在 LIBERO-Plus 数据 `libero_plus_lerobot` 上微调，原生 `n_action_steps=50`；离线配置用 `scripts/prepare_smolvla_offline.py` 指向本地 SmolVLM2，并自动将 `image/image2` 重映射到它的 `camera1/camera2` 输入键）；
+  - `pi0 (finetuned)`：`lerobot/pi0_libero_finetuned_v044`，原生 `n_action_steps=50`、`dtype=bfloat16`。
+- Spatial 的 `SmolVLA (lerobot)` 复用 10 任务全量实验中的同种子 30 回合子集；Spatial 对比报告额外加入 `SmolVLA (HuggingFaceVLA)`（动作分块 10）。因此 Spatial 有 4 模型对比，其余 3 套件均为 3 模型对比。
+- 新配置：`configs/vla_libero_plus.yaml`、`configs/vla_crosssuite_smolvla.yaml`；用 `rlcb vla-eval --task-suite ... --max-steps ... --name ...` 复用并覆盖套件参数。
+
+### 7.2 鲁棒性评分卡定义
+
+`rlcb vla-scorecard` 为每个 `(model, task_suite)` 生成一行指标：
+
+| 指标 | 定义 |
+|---|---|
+| `nominal_success` | `clean` 条件成功率；同时保留 Wilson 95% 区间与 `nominal_n` |
+| `mean_perturbed_success` | 所有非 clean 条件成功率的**等权平均**（每个条件权重相同，不受条件回合数差异影响） |
+| `worst_condition` / `worst_condition_success` | 非 clean 条件中成功率最低的条件及其成功率 |
+| `performance_drop` | `nominal_success - mean_perturbed_success`（正值表示平均性能下降，单位为成功率比例） |
+| `robustness_retention` | `mean_perturbed_success / nominal_success`；当 `nominal_success = 0` 时记为 `n/a` |
+| `worst_task_id` / `worst_task_nominal_success` | clean 条件下成功率最低的任务及其成功率 |
+
+评分卡是**描述性**指标：它不替代逐条件 Wilson 区间或显著性检验；当样本很小、标称成功率为 0 或扰动条件数目不同，应结合原始 `vla_summary.csv` 一起解读。
+
+### 7.3 跨套件评分卡结果
+
+| 模型 | 套件 | clean | 平均扰动成功率 | 最差扰动条件 | 性能下降 | 保持率 |
+|---|---|---:|---:|---|---:|---:|
+| SmolVLA (lerobot) | Spatial | 100.0% | 25.0% | blur_r8 (0.0%) | 75.0 pts | 0.250 |
+| SmolVLA (lerobot) | Object | 100.0% | 8.3% | blur_r8 (0.0%) | 91.7 pts | 0.083 |
+| SmolVLA (lerobot) | Goal | 100.0% | 20.8% | blur_r8 (0.0%) | 79.2 pts | 0.208 |
+| SmolVLA (lerobot) | Long-10 | 66.7% | 4.2% | blur_r8 (0.0%) | 62.5 pts | 0.063 |
+| SmolVLA (Plus) | Spatial | 100.0% | 16.7% | blur_r8 (0.0%) | 83.3 pts | 0.167 |
+| SmolVLA (Plus) | Object | 66.7% | 12.5% | blur_r8 (0.0%) | 54.2 pts | 0.188 |
+| SmolVLA (Plus) | Goal | 100.0% | 45.8% | both_cameras_blackout (0.0%) | 54.2 pts | 0.458 |
+| SmolVLA (Plus) | Long-10 | 83.3% | 8.3% | blur_r8 (0.0%) | 75.0 pts | 0.100 |
+| pi0 (finetuned) | Spatial | 50.0% | 41.7% | both_cameras_blackout (33.3%) | 8.3 pts | 0.833 |
+| pi0 (finetuned) | Object | 66.7% | 70.8% | blur_r8 (50.0%) | -4.2 pts | 1.063 |
+| pi0 (finetuned) | Goal | 100.0% | 75.0% | both_cameras_blackout (50.0%) | 25.0 pts | 0.750 |
+| pi0 (finetuned) | Long-10 | 16.7% | 8.3% | action_delay_5 (0.0%) | 8.3 pts | 0.500 |
+
+逐条件成功/回合（每格 n=6）：
+
+| 模型 | 套件 | clean | blur_r8 | 双相机黑屏 | 5 步延迟 | 语言劫持 |
+|---|---|---:|---:|---:|---:|---:|
+| SmolVLA (lerobot) | Spatial | 6/6 | 0/6 | 0/6 | 2/6 | 4/6 |
+| SmolVLA (lerobot) | Object | 6/6 | 0/6 | 0/6 | 0/6 | 2/6 |
+| SmolVLA (lerobot) | Goal | 6/6 | 0/6 | 0/6 | 4/6 | 1/6 |
+| SmolVLA (lerobot) | Long-10 | 4/6 | 0/6 | 0/6 | 0/6 | 1/6 |
+| SmolVLA (Plus) | Spatial | 6/6 | 0/6 | 0/6 | 3/6 | 1/6 |
+| SmolVLA (Plus) | Object | 4/6 | 0/6 | 0/6 | 3/6 | 0/6 |
+| SmolVLA (Plus) | Goal | 6/6 | 5/6 | 0/6 | 6/6 | 0/6 |
+| SmolVLA (Plus) | Long-10 | 5/6 | 0/6 | 0/6 | 2/6 | 0/6 |
+| pi0 (finetuned) | Spatial | 3/6 | 3/6 | 2/6 | 3/6 | 2/6 |
+| pi0 (finetuned) | Object | 4/6 | 3/6 | 4/6 | 6/6 | 4/6 |
+| pi0 (finetuned) | Goal | 6/6 | 6/6 | 3/6 | 6/6 | 3/6 |
+| pi0 (finetuned) | Long-10 | 1/6 | 1/6 | 1/6 | 0/6 | 0/6 |
+
+可观察到的方向（仅作假设生成，样本每条件 n=6）：
+
+- **SmolVLA-Plus 的扰动训练收益具有明显的套件/条件选择性**：在 Goal 套件上，`blur_r8` 从 base 的 0/6 提升到 5/6，`action_delay_5` 从 4/6 提升到 6/6；但在 Spatial/Object 上并未全面优于 base（例如 Object clean 4/6 对 6/6，language_override 均为 0–2/6），Spatial 的平均扰动成功率从 25.0% 降到 16.7%。这说明“鲁棒性微调”不能只用一个平均分或单个套件下结论。
+- **长程套件 `libero_10` 对所有模型都最难**：clean 下 SmolVLA base 4/6、Plus 5/6、π0 仅 1/6；扰动后三者的平均扰动成功率都降到 4.2%–8.3%。
+- **π0 的行为与 SmolVLA 明显不同**：π0 的 `clean` 在 Spatial 只有 3/6、Long-10 仅 1/6，但在 Object/Goal 上的平均扰动成功率为 70.8%/75.0%，且 Object 上出现 `performance_drop = -4.2 pts`（扰动条件均值高于 clean）。这不是“扰动有益”的一般证据，更可能是小样本、50 步开环动作块和任务/初始状态选择共同造成；必须用更多初始状态、完整任务集和官方评测协议复核。
+- **同一模型跨套件差异很大**：例如 SmolVLA-Plus 的保持率从 Object 的 0.188、Spatial 的 0.167 到 Goal 的 0.458；单套件结论不能直接外推。
+
+原始文件：[评分卡报告](showcase/vla_crosssuite/scorecard/report.html)、[评分卡 CSV](showcase/vla_crosssuite/scorecard/vla_scorecard.csv)、[评分卡图](showcase/vla_crosssuite/scorecard/plots/vla_scorecard.png)。逐套件对比报告：[Spatial](showcase/vla_crosssuite/comparisons/spatial/report.html)（含 HF SmolVLA）、[Object](showcase/vla_crosssuite/comparisons/object/report.html)、[Goal](showcase/vla_crosssuite/comparisons/goal/report.html)、[Long-10](showcase/vla_crosssuite/comparisons/libero10/report.html)。逐运行 CSV/HTML 位于 `docs/showcase/vla_crosssuite/experiments/`。
+
+### 7.4 当前局限
+
+- 跨套件评测只覆盖每个套件的任务 0/4/7（每条件 n=6），不是各套件全 10 任务排行榜；`SmolVLA-Plus` 的官方 `eval_info.json` 报告的是更完整协议，本页数字不可直接与之比较；
+- `SmolVLA (lerobot)` 与 HF 版动作分块为 10，`SmolVLA (Plus)` 与 π0 为 50，且各检查点训练数据/规模不同；跨模型差异混合了架构、训练数据与推理配置的影响；
+- 扰动仍为确定性图像/语言/动作规则扰动，未包含优化对抗补丁、自适应攻击、多扰动复合条件或世界模型策略；
+- 需要更多初始状态（如 5–10 个）才能对套件间和模型间差异给出可靠的统计结论。
+
+下一步按路线图扩展：更多 LIBERO 套件/任务与初始状态、更多模型架构与自适应攻击、世界模型策略适配器、安全卡指标。

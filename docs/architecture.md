@@ -29,7 +29,8 @@ YAML / Python ExperimentConfig
 | `envs/*.py` | 三个物理对象；提供 `linearize()`、`equilibrium_control()`、`default_pid_params()`、`default_lqr_weights()` |
 | `envs/mujoco_pendulum.py` | 可选 MuJoCo 适配器：包装 Gymnasium `InvertedPendulum-v5`，输出四维观测与归一化力输入，支持质量/阻尼/执行器摄动与解析线性化 |
 | `embodied/perturbations.py` | 具身策略的图像（亮度/对比度/噪声/模糊/遮挡/相机丢失）、语言（改写/错字/干扰/指令劫持/截断）与动作（FIFO 延迟/噪声）扰动 |
-| `embodied/vla_eval.py` | SmolVLA + LIBERO 闭环评测：加载本地 checkpoint/预处理器，逐回合记录成功率、步数、耗时，输出 CSV/JSON/PNG/HTML |
+| `embodied/vla_eval.py` | 通用 LeRobot VLA 闭环评测（SmolVLA / SmolVLA-Plus / pi0）：策略工厂加载、相机键重映射、跨套件参数覆盖、分片合并、跨模型对比，输出 CSV/JSON/PNG/HTML |
+| `embodied/vla_scorecard.py` | VLA 鲁棒性评分卡：标称成功、平均扰动成功、最差条件、性能下降与保持率，输出 CSV/PNG/HTML |
 | `embodied/world_model.py` | 动力学集成网络训练/保存/加载与实验性 CEM/MPC 规划器 `WorldModelMPCPolicy` |
 | `embodied/world_model_policy.py` | 在动力学模型内用可微 rollout 训练的 `WorldModelPolicy`（model-based policy optimization） |
 | `embodied/world_model_eval.py` | 世界模型多步开环 rollout 误差评测：观测噪声、动作噪声、动作延迟、质量摄动，输出 CSV/HTML/PNG |
