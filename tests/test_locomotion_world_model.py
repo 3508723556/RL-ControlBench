@@ -40,6 +40,7 @@ def test_hopper_env_wrapper_shapes_and_mass_perturbation():
 
 
 def test_fit_dynamics_ensemble_input_noise_augmentation():
+    pytest.importorskip("torch")
     from rl_controlbench.embodied.world_model import fit_dynamics_ensemble
 
     rng = np.random.default_rng(0)
