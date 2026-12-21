@@ -120,6 +120,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_purifier.add_argument("--batch-size", type=int, default=48)
     p_purifier.add_argument("--crop", type=int, default=64)
     p_purifier.add_argument("--hidden", type=int, default=24)
+    p_purifier.add_argument(
+        "--architecture", default="residual_conv3_v1", choices=["residual_conv3_v1", "resunet_v2"]
+    )
+    p_purifier.add_argument(
+        "--profile", default="generic", choices=["generic", "eval_matched"]
+    )
+    p_purifier.add_argument("--cameras", default="agent", choices=["agent", "both"])
     p_purifier.add_argument("--lr", type=float, default=1e-3)
     p_purifier.add_argument("--seed", type=int, default=0)
     p_purifier.add_argument("--device", default="auto")
@@ -231,16 +238,16 @@ def _build_parser() -> argparse.ArgumentParser:
     p_hopper_eval.add_argument("--overwrite", action="store_true")
     p_hopper_eval.set_defaults(func=_cmd_eval_hopper)
 
-    p_loco_policy = sub.add_parser("train-locomotion-policy", help="Train SAC on Hopper / Walker2d / Ant")
-    p_loco_policy.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_policy = sub.add_parser("train-locomotion-policy", help="Train SAC on Hopper / Walker2d / Ant / Humanoid")
+    p_loco_policy.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant", "humanoid"])
     p_loco_policy.add_argument("--timesteps", type=int, default=80000)
     p_loco_policy.add_argument("--seed", type=int, default=0)
     p_loco_policy.add_argument("--device", default="auto")
     p_loco_policy.add_argument("--out", type=Path, default=None)
     p_loco_policy.set_defaults(func=_cmd_train_locomotion_policy)
 
-    p_loco_wm = sub.add_parser("train-locomotion-world-model", help="Train a world model on Hopper / Walker2d / Ant")
-    p_loco_wm.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_wm = sub.add_parser("train-locomotion-world-model", help="Train a world model on Hopper / Walker2d / Ant / Humanoid")
+    p_loco_wm.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant", "humanoid"])
     p_loco_wm.add_argument("--policy", type=Path, required=True)
     p_loco_wm.add_argument("--out", type=Path, default=None)
     p_loco_wm.add_argument("--episodes", type=int, default=60)
@@ -256,7 +263,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_loco_wm.set_defaults(func=_cmd_train_locomotion_world_model)
 
     p_loco_eval = sub.add_parser("eval-locomotion", help="Evaluate a locomotion world model and policy under shifts")
-    p_loco_eval.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_eval.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant", "humanoid"])
     p_loco_eval.add_argument("--policy", type=Path, required=True)
     p_loco_eval.add_argument("--world-model", type=Path, required=True)
     p_loco_eval.add_argument("--out", type=Path, default=None)
@@ -435,14 +442,16 @@ def _cmd_train_vla_purifier(args) -> int:
     frames = collect_libero_frames(
         args.task_suite, task_ids, episodes_per_task=args.episodes_per_task,
         steps_per_episode=args.steps_per_episode, height=args.height, width=args.width,
-        seed=args.seed + 4321,
+        seed=args.seed + 4321, cameras=args.cameras,
     )
     meta = train_purifier_from_frames(
         frames, args.out, steps=args.steps, batch_size=args.batch_size, crop=args.crop,
-        hidden=args.hidden, learning_rate=args.lr, seed=args.seed, device=args.device,
+        hidden=args.hidden, architecture=args.architecture, profile=args.profile,
+        learning_rate=args.lr, seed=args.seed, device=args.device,
     )
     print(
         f"Saved VLA purifier: {meta['out_path']} | frames {meta['frames']} | steps {meta['steps']} | "
+        f"arch {meta['architecture']} | profile {meta['profile']} | "
         f"val MSE corrupt {meta['val_mse_corrupt']:.6g} -> purified {meta['val_mse_purified']:.6g} | "
         f"device {meta['device']} | {meta['seconds']}s"
     )

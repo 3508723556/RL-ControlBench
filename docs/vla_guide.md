@@ -611,3 +611,52 @@ rlcb vla-eval --config configs/vla_defense.yaml --model-path ~/vla_env/models/sm
 | 36q + purify | 5/12 | 9/12 | 10/12 |
 
 结论：36 查询补丁使 Plus 从 12/12 降到 8/12（原始 p=0.125，Holm p=0.875）；所有“防御 vs 无防御”配对经单模型 7 组 family 的 Holm 校正后 p=1.0——简单 CNN 净化与 median3+EMA 没有带来稳定收益，base 在复合扰动下甚至由 5/12 降到 1/12；在 clean 输入上 purify 也有代价（base 12→10、pi0 10→9）。这一负结果说明测试时净化不能替代匹配攻击分布的防御训练/策略级对抗微调。完整见 [vla_defense/report.html](showcase/vla_defense/report.html)。
+
+## 11. v1.3.0：四套件统一协议、攻击缩放与防御 v2（2026-12-21）
+
+### 11.1 Object / Long-10 扩到 n=12
+
+```bash
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_object --max-steps 280 \
+  --task-ids 0,4,7 --episodes 4 --action-steps 10 --name unified12-base-object --out runs/unified12_base_object --overwrite
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_10 --max-steps 520 \
+  --task-ids 0,4,7 --episodes 4 --action-steps 10 --name unified12-base-libero10 --out runs/unified12_base_libero10 --overwrite
+# Plus / pi0 分别使用 configs/vla_libero_plus.yaml 与 configs/vla_libero_pi0.yaml
+```
+
+结果（每条件 n=12，12 个聚类，6 组 family Holm 校正）：
+
+| 模型 | Object（clean / 平均扰动 / 保持率） | Long-10（clean / 平均扰动 / 保持率） |
+|---|---|---|
+| SmolVLA base | 91.7% / 12.5% / 0.136 | 50.0% / 6.3% / 0.125 |
+| SmolVLA-Plus | 91.7% / 12.5% / 0.136 | 83.3% / 20.8% / 0.250 |
+| pi0 微调 | 91.7% / 66.7% / 0.727 | 25.0% / 16.7% / 0.667 |
+
+配对：Object 上 base − pi0 = -43.3 pts（Holm p=0.015）、Plus − pi0 = -43.3 pts（Holm p=0.006）、base − Plus = 0；Long-10 上 base − Plus = -18.3 pts（Holm p=0.084）、base − pi0 = -3.3 pts、Plus − pi0 = +15.0 pts（均不显著）。逐条件细节见 [vla_unified12_other/report.html](showcase/vla_unified12_other/report.html)。
+
+### 11.2 攻击缩放：72 查询与 32px 补丁
+
+`configs/vla_attack_scaling.yaml` 在 Goal 任务 0/4/7 × 4 初始状态（n=12/条件）上增加：
+
+```bash
+rlcb vla-eval --config configs/vla_attack_scaling.yaml --model-path ~/vla_env/models/smolvla_libero_plus \
+  --name attack-scaling-plus --out runs/attack_scaling_plus --overwrite
+```
+
+结果（无防御，成功/12）：SmolVLA-Plus 随查询预算增加呈单调下降：12q 12/12 → 36q 8/12 → 72q 7/12（72q vs 12q 配对差 -41.7 pts，95% CI [-66.7, -16.7]，原始 p=0.068，Holm 0.890）；base 为 7/12 → 7/12 → 8/12；pi0 为 11/12 → 11/12 → 10/12。36 查询下 32px 与 24px 补丁无显著差异（base 8/12 vs 7/12，Plus 8/12 vs 8/12，pi0 11/12 vs 11/12）。平均首动作偏移 L2 在 36→72 查询间趋于饱和（base 0.172→0.196，Plus 0.170→0.176）。
+
+### 11.3 防御 v2：`resunet_v2` + `eval_matched` 合成扰动
+
+```bash
+rlcb train-vla-purifier --task-suite libero_goal --task-ids 0,4,7 --episodes-per-task 10 --steps-per-episode 16 \
+  --cameras both --steps 1800 --batch-size 16 --crop 128 --hidden 24 \
+  --architecture resunet_v2 --profile eval_matched --lr 8e-4 --seed 0 --device cuda --out models/vla_purifier_v2.pt
+rlcb vla-eval --config configs/vla_defense_v2.yaml --model-path ~/vla_env/models/smolvla_libero_plus \
+  --name defense-v2-plus --out runs/defense_v2_plus --overwrite
+```
+
+- `resunet_v2`：两级编码-解码残差 U-Net（宽度 24，约 22 万参数，含跳跃连接），可直接对 128×128 双相机图像做全卷积净化。
+- `eval_matched` 扰动配置：8% 干净帧、约 32% 评估同款复合视觉扰动（blur4 + ±16px 平移 + 亮度偏移）、约 35% 评估同款自适应补丁（blur2 + 24px 色块）、约 25% 通用单/混合扰动。
+- 960 帧双相机画面（agentview + wrist），1800 步训练；验证 MSE 0.0283→0.0137（约 52% 下降）。
+- 结果（成功/12）：clean+purify_v2 为 base 12/12、Plus 11/12、pi0 10/12；复合扰动+purify_v2 为 2/12、1/12、6/12（无防御 5/12、5/12、6/12；v1 为 1/12、3/12、5/12）；自适应 36q+purify_v2 为 6/12、7/12、11/12（无防御 7/12、8/12、11/12；v1 为 5/12、9/12、10/12）。
+- 解读：v2 比 v1 更温和（clean 上对 base/pi0 消除代价；base 与 pi0 在三项防御对比上均比 v1 高 1 个成功回合），但对 Plus 反而更差（复合扰动 1/12 vs v1 3/12、自适应 36q 7/12 vs 9/12）。v2 相对无防御仍没有显著收益（所有配对 Holm p=1.0）。完整见 [vla_attack_defense_v2/report.html](showcase/vla_attack_defense_v2/report.html)。

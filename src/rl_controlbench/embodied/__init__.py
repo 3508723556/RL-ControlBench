@@ -23,10 +23,13 @@ from .vla_eval import (
 )
 from .vla_defense import (
     IMAGE_DEFENSES,
+    PURIFIER_ARCHITECTURES,
+    PURIFIER_PROFILES,
     ActionSmoother,
     apply_image_defense,
     collect_libero_frames,
     corrupt_image,
+    corrupt_image_eval_matched,
     load_purifier,
     train_purifier_from_frames,
 )
@@ -36,6 +39,8 @@ from .vla_stats import adjust_pvalues_holm, build_paired_vla_tables, run_paired_
 __all__ = [
     "IMAGE_DEFENSES",
     "LANGUAGE_MODES",
+    "PURIFIER_ARCHITECTURES",
+    "PURIFIER_PROFILES",
     "ActionDelayBuffer",
     "ActionSmoother",
     "ImagePerturbation",
@@ -48,6 +53,7 @@ __all__ = [
     "collect_libero_frames",
     "compare_vla_runs",
     "corrupt_image",
+    "corrupt_image_eval_matched",
     "load_purifier",
     "load_vla_config",
     "merge_vla_runs",

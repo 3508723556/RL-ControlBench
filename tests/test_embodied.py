@@ -564,3 +564,36 @@ def test_vla_purifier_train_load_and_apply(tmp_path):
     assert output.shape == frames[0].shape and output.dtype == np.uint8
     assert np.array_equal(purified["observation.state"], obs["observation.state"])
     assert torch.isfinite(torch.tensor(output, dtype=torch.float32)).all()
+
+
+def test_vla_purifier_resunet_and_eval_matched_profile(tmp_path):
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied import (
+        corrupt_image_eval_matched,
+        load_purifier,
+        train_purifier_from_frames,
+    )
+
+    rng = np.random.default_rng(5)
+    frames = rng.integers(0, 256, size=(8, 32, 32, 3), dtype=np.uint8)
+    first = corrupt_image_eval_matched(frames[0], np.random.default_rng(7))
+    second = corrupt_image_eval_matched(frames[0], np.random.default_rng(7))
+    assert first.shape == frames[0].shape and first.dtype == np.uint8
+    assert np.array_equal(first, second)
+    checkpoint = tmp_path / "purifier_v2.pt"
+    meta = train_purifier_from_frames(
+        frames, checkpoint, steps=4, batch_size=4, crop=32, hidden=8,
+        architecture="resunet_v2", profile="eval_matched", learning_rate=1e-3,
+        seed=0, device="cpu", val_fraction=0.25,
+    )
+    assert meta["architecture"] == "resunet_v2" and meta["profile"] == "eval_matched"
+    assert checkpoint.exists()
+    purifier = load_purifier(checkpoint, device="cpu")
+    assert purifier.architecture == "resunet_v2"
+    output = purifier.purify(frames[0])
+    assert output.shape == frames[0].shape and output.dtype == np.uint8
+    assert torch.isfinite(torch.tensor(output, dtype=torch.float32)).all()
+    with pytest.raises(ValueError):
+        train_purifier_from_frames(frames, tmp_path / "bad.pt", steps=1, architecture="nope")
+    with pytest.raises(ValueError):
+        train_purifier_from_frames(frames, tmp_path / "bad.pt", steps=1, profile="nope")

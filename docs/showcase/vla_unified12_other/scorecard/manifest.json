@@ -1,0 +1,28 @@
+{
+  "experiment": "vla-robustness-scorecard",
+  "created_utc": "2026-12-21T06:43:06+00:00",
+  "rl_controlbench_version": "1.2.0",
+  "inputs": [
+    "runs/unified12_base_object",
+    "runs/unified12_plus_object",
+    "runs/unified12_pi0_libero_object",
+    "runs/unified12_base_libero10",
+    "runs/unified12_plus_libero10",
+    "runs/unified12_pi0_libero_10"
+  ],
+  "clean_condition": "clean",
+  "metrics": {
+    "nominal_success": "success rate of the clean condition",
+    "mean_perturbed_success": "unweighted mean of non-clean condition success rates",
+    "worst_condition_success": "minimum success rate across non-clean conditions",
+    "performance_drop": "nominal_success - mean_perturbed_success",
+    "robustness_retention": "mean_perturbed_success / nominal_success when nominal_success > 0",
+    "worst_task_nominal_success": "minimum clean success rate across tasks"
+  },
+  "n_rows": 6,
+  "outputs": {
+    "scorecard": "vla_scorecard.csv",
+    "plot": "plots/vla_scorecard.png",
+    "report": "report.html"
+  }
+}

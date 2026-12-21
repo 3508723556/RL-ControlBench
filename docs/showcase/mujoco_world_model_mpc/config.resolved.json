@@ -1,0 +1,392 @@
+{
+  "name": "mujoco-pendulum-world-model-mpc",
+  "description": "Compare LQR tunings, WorldModelPolicy and a tuned CEM/MPC planner over the learned dynamics ensemble on the MuJoCo cart-pole under delay, observation / action noise and mass perturbation. MPC defaults were retuned in v1.3.0 (horizon 18, samples 1024, iterations 5, action_std 0.25, uncertainty 0.0, position weight 30, terminal_scale 3.0), raising nominal settling success from 0/5 to 10/10 seeds in the sweep.",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "environments": [
+    {
+      "name": "mujoco_inverted_pendulum",
+      "reset_noise_scale": 0.1,
+      "horizon_s": 5.0,
+      "tolerance": 0.05
+    }
+  ],
+  "policies": [
+    {
+      "name": "lqr",
+      "label": "lqr-default",
+      "params": {
+        "q": [
+          5.0,
+          0.5,
+          20.0,
+          2.0
+        ],
+        "r": 10.0
+      }
+    },
+    {
+      "name": "lqr",
+      "label": "lqr-conservative",
+      "params": {
+        "q": [
+          2.0,
+          0.2,
+          10.0,
+          1.0
+        ],
+        "r": 20.0
+      }
+    },
+    {
+      "name": "world_model",
+      "model_path": "models/world_model_policy_mujoco_pendulum.pt",
+      "device": "cuda:0",
+      "envs": [
+        "mujoco_inverted_pendulum"
+      ]
+    },
+    {
+      "name": "world_model_mpc",
+      "label": "world-model-mpc-tuned",
+      "model_path": "models/world_model_mujoco_pendulum.pt",
+      "device": "cuda:0",
+      "envs": [
+        "mujoco_inverted_pendulum"
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "name": "nominal",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=1",
+      "delay_steps": 1,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=2",
+      "delay_steps": 2,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "obs_noise_std=0.0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "obs_noise_std=0.02",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.02,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "obs_noise_std=0.05",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.05,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "action_noise_std=0.0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "action_noise_std=0.02",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.02,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "action_noise_std=0.05",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.05,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "perturbation.mass=0.9",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.9,
+          0.9
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.1",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "constant",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.1,
+          1.1
+        ]
+      }
+    }
+  ],
+  "sweep_factors": [
+    {
+      "key": "delay_steps",
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "mode": "ofat"
+    },
+    {
+      "key": "obs_noise_std",
+      "values": [
+        0.0,
+        0.02,
+        0.05
+      ],
+      "mode": "ofat"
+    },
+    {
+      "key": "action_noise_std",
+      "values": [
+        0.0,
+        0.02,
+        0.05
+      ],
+      "mode": "ofat"
+    },
+    {
+      "key": "perturbation.mass",
+      "values": [
+        0.9,
+        1.0,
+        1.1
+      ],
+      "mode": "ofat"
+    }
+  ],
+  "sweep_meta": {
+    "nominal": [
+      "",
+      null
+    ],
+    "delay_steps=0": [
+      "delay_steps",
+      0
+    ],
+    "delay_steps=1": [
+      "delay_steps",
+      1
+    ],
+    "delay_steps=2": [
+      "delay_steps",
+      2
+    ],
+    "obs_noise_std=0.0": [
+      "obs_noise_std",
+      0.0
+    ],
+    "obs_noise_std=0.02": [
+      "obs_noise_std",
+      0.02
+    ],
+    "obs_noise_std=0.05": [
+      "obs_noise_std",
+      0.05
+    ],
+    "action_noise_std=0.0": [
+      "action_noise_std",
+      0.0
+    ],
+    "action_noise_std=0.02": [
+      "action_noise_std",
+      0.02
+    ],
+    "action_noise_std=0.05": [
+      "action_noise_std",
+      0.05
+    ],
+    "perturbation.mass=0.9": [
+      "perturbation.mass",
+      0.9
+    ],
+    "perturbation.mass=1.0": [
+      "perturbation.mass",
+      1.0
+    ],
+    "perturbation.mass=1.1": [
+      "perturbation.mass",
+      1.1
+    ]
+  },
+  "output": {
+    "save_trajectories": true,
+    "plots": true,
+    "formats": [
+      "pdf",
+      "xlsx",
+      "tex",
+      "html"
+    ],
+    "title": null
+  }
+}

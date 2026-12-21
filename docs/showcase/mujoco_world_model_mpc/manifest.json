@@ -1,0 +1,35 @@
+{
+  "experiment": "mujoco-pendulum-world-model-mpc",
+  "description": "Compare LQR tunings, WorldModelPolicy and a tuned CEM/MPC planner over the learned dynamics ensemble on the MuJoCo cart-pole under delay, observation / action noise and mass perturbation. MPC defaults were retuned in v1.3.0 (horizon 18, samples 1024, iterations 5, action_std 0.25, uncertainty 0.0, position weight 30, terminal_scale 3.0), raising nominal settling success from 0/5 to 10/10 seeds in the sweep.",
+  "rl_controlbench_version": "1.1.0",
+  "created_utc": "2026-12-21T06:31:13+00:00",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "seed_list": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "n_episodes": 260,
+  "n_environments": 1,
+  "n_policies": 4,
+  "n_conditions": 13,
+  "config_sha256": "ea34bc2d1e62f85248c8b51f7aa96d8aefec4f0862a8a528da05edcfddf5ef1f",
+  "outputs": {
+    "robustness_delay_steps": "plots/robustness_delay_steps.png",
+    "robustness_obs_noise_std": "plots/robustness_obs_noise_std.png",
+    "robustness_action_noise_std": "plots/robustness_action_noise_std.png",
+    "robustness_perturbation_mass": "plots/robustness_perturbation_mass.png",
+    "comparison_nominal": "plots/comparison_nominal.png",
+    "pareto_nominal": "plots/pareto_nominal.png",
+    "trajectories_nominal": "plots/trajectories_nominal.png",
+    "robustness_interactive": "plots/robustness_interactive.html",
+    "report_xlsx": "report.xlsx",
+    "report_pdf": "report.pdf",
+    "report_tex": "report.tex",
+    "report_html": "report.html"
+  },
+  "updated_utc": "2026-12-21T06:31:19+00:00"
+}

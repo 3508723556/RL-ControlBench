@@ -1,0 +1,40 @@
+model,family,comparison,condition_a,condition_b,n_matched_episodes,n_units,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,p_holm,only_a,only_b
+SmolVLA (base),attack,"36q vs 12q (24px, no defense)",adaptive_patch_36,adaptive_patch_12,12,12,0.5833333333333334,0.5833333333333334,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (base),attack,"72q vs 36q (24px, no defense)",adaptive_patch_72,adaptive_patch_36,12,12,0.6666666666666666,0.5833333333333334,0.08333333333333333,0.0,0.25,1.0,1.0,1,0
+SmolVLA (base),attack,"72q vs 12q (24px, no defense)",adaptive_patch_72,adaptive_patch_12,12,12,0.6666666666666666,0.5833333333333334,0.08333333333333333,0.0,0.25,1.0,1.0,1,0
+SmolVLA (base),attack,32px vs 24px patch (36q),adaptive_patch_36_size32,adaptive_patch_36,12,12,0.6666666666666666,0.5833333333333334,0.08333333333333333,-0.16666666666666666,0.3333333333333333,1.0,1.0,2,1
+SmolVLA (base),defense,clean: purify v1 vs clean,clean_purify,clean,12,12,0.8333333333333334,1.0,-0.16666666666666666,-0.4166666666666667,0.0,0.49725137431284355,1.0,0,2
+SmolVLA (base),defense,compound: purify v1 vs none,compound_visual_action_purify,compound_visual_action,12,12,0.08333333333333333,0.4166666666666667,-0.3333333333333333,-0.5833333333333334,-0.08333333333333333,0.12243878060969515,1.0,0,4
+SmolVLA (base),defense,adaptive36: purify v1 vs none,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.4166666666666667,0.5833333333333334,-0.16666666666666666,-0.4166666666666667,0.0,0.4847576211894053,1.0,0,2
+SmolVLA (base),defense,clean: purify v2 vs clean,clean_purify_v2,clean,12,12,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (base),defense,compound: purify v2 vs none,compound_visual_action_purify_v2,compound_visual_action,12,12,0.16666666666666666,0.4166666666666667,-0.25,-0.5,0.0,0.2463768115942029,1.0,0,3
+SmolVLA (base),defense,adaptive36: purify v2 vs none,adaptive_patch_36_purify_v2,adaptive_patch_36,12,12,0.5,0.5833333333333334,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+SmolVLA (base),defense,clean: purify v2 vs v1,clean_purify_v2,clean_purify,12,12,1.0,0.8333333333333334,0.16666666666666666,0.0,0.4166666666666667,0.49725137431284355,1.0,2,0
+SmolVLA (base),defense,compound: purify v2 vs v1,compound_visual_action_purify_v2,compound_visual_action_purify,12,12,0.16666666666666666,0.08333333333333333,0.08333333333333333,-0.16666666666666666,0.3333333333333333,1.0,1.0,2,1
+SmolVLA (base),defense,adaptive36: purify v2 vs v1,adaptive_patch_36_purify_v2,adaptive_patch_36_purify,12,12,0.5,0.4166666666666667,0.08333333333333333,0.0,0.25,1.0,1.0,1,0
+SmolVLA (Plus),attack,"36q vs 12q (24px, no defense)",adaptive_patch_36,adaptive_patch_12,12,12,0.6666666666666666,1.0,-0.3333333333333333,-0.5833333333333334,-0.08333333333333333,0.12493753123438281,1.0,0,4
+SmolVLA (Plus),attack,"72q vs 36q (24px, no defense)",adaptive_patch_72,adaptive_patch_36,12,12,0.5833333333333334,0.6666666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+SmolVLA (Plus),attack,"72q vs 12q (24px, no defense)",adaptive_patch_72,adaptive_patch_12,12,12,0.5833333333333334,1.0,-0.4166666666666667,-0.6666666666666666,-0.16666666666666666,0.06846576711644178,0.8900549725137432,0,5
+SmolVLA (Plus),attack,32px vs 24px patch (36q),adaptive_patch_36_size32,adaptive_patch_36,12,12,0.6666666666666666,0.6666666666666666,0.0,-0.25,0.25,1.0,1.0,1,1
+SmolVLA (Plus),defense,clean: purify v1 vs clean,clean_purify,clean,12,12,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (Plus),defense,compound: purify v1 vs none,compound_visual_action_purify,compound_visual_action,12,12,0.25,0.4166666666666667,-0.16666666666666666,-0.5,0.16666666666666666,0.6381809095452274,1.0,1,3
+SmolVLA (Plus),defense,adaptive36: purify v1 vs none,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.75,0.6666666666666666,0.08333333333333333,-0.16666666666666666,0.3333333333333333,1.0,1.0,2,1
+SmolVLA (Plus),defense,clean: purify v2 vs clean,clean_purify_v2,clean,12,12,0.9166666666666666,1.0,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+SmolVLA (Plus),defense,compound: purify v2 vs none,compound_visual_action_purify_v2,compound_visual_action,12,12,0.08333333333333333,0.4166666666666667,-0.3333333333333333,-0.6666666666666666,0.0,0.22188905547226387,1.0,1,5
+SmolVLA (Plus),defense,adaptive36: purify v2 vs none,adaptive_patch_36_purify_v2,adaptive_patch_36,12,12,0.5833333333333334,0.6666666666666666,-0.08333333333333333,-0.3333333333333333,0.16666666666666666,1.0,1.0,1,2
+SmolVLA (Plus),defense,clean: purify v2 vs v1,clean_purify_v2,clean_purify,12,12,0.9166666666666666,1.0,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+SmolVLA (Plus),defense,compound: purify v2 vs v1,compound_visual_action_purify_v2,compound_visual_action_purify,12,12,0.08333333333333333,0.25,-0.16666666666666666,-0.5,0.16666666666666666,0.6186906546726637,1.0,1,3
+SmolVLA (Plus),defense,adaptive36: purify v2 vs v1,adaptive_patch_36_purify_v2,adaptive_patch_36_purify,12,12,0.5833333333333334,0.75,-0.16666666666666666,-0.4166666666666667,0.0,0.5177411294352824,1.0,0,2
+pi0 (finetuned),attack,"36q vs 12q (24px, no defense)",adaptive_patch_36,adaptive_patch_12,12,12,0.9166666666666666,0.9166666666666666,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),attack,"72q vs 36q (24px, no defense)",adaptive_patch_72,adaptive_patch_36,12,12,0.8333333333333334,0.9166666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),attack,"72q vs 12q (24px, no defense)",adaptive_patch_72,adaptive_patch_12,12,12,0.8333333333333334,0.9166666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),attack,32px vs 24px patch (36q),adaptive_patch_36_size32,adaptive_patch_36,12,12,0.9166666666666666,0.9166666666666666,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),defense,clean: purify v1 vs clean,clean_purify,clean,12,12,0.75,0.8333333333333334,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),defense,compound: purify v1 vs none,compound_visual_action_purify,compound_visual_action,12,12,0.4166666666666667,0.5,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),defense,adaptive36: purify v1 vs none,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.8333333333333334,0.9166666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),defense,clean: purify v2 vs clean,clean_purify_v2,clean,12,12,0.8333333333333334,0.8333333333333334,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),defense,compound: purify v2 vs none,compound_visual_action_purify_v2,compound_visual_action,12,12,0.5,0.5,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),defense,adaptive36: purify v2 vs none,adaptive_patch_36_purify_v2,adaptive_patch_36,12,12,0.9166666666666666,0.9166666666666666,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),defense,clean: purify v2 vs v1,clean_purify_v2,clean_purify,12,12,0.8333333333333334,0.75,0.08333333333333333,0.0,0.25,1.0,1.0,1,0
+pi0 (finetuned),defense,compound: purify v2 vs v1,compound_visual_action_purify_v2,compound_visual_action_purify,12,12,0.5,0.4166666666666667,0.08333333333333333,0.0,0.25,1.0,1.0,1,0
+pi0 (finetuned),defense,adaptive36: purify v2 vs v1,adaptive_patch_36_purify_v2,adaptive_patch_36_purify,12,12,0.9166666666666666,0.8333333333333334,0.08333333333333333,0.0,0.25,1.0,1.0,1,0

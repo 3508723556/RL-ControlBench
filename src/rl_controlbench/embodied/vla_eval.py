@@ -557,22 +557,20 @@ def run_vla_benchmark(
     )
     model_load_s = time.time() - load_started
 
-    purifier = None
-    defense_conditions = [
-        c for c in config.conditions if c.image_defense == "cnn_purify"
-    ]
-    if defense_conditions:
-        defense_paths = {
-            os.path.expanduser(os.path.expandvars(c.defense_model_path))
-            for c in defense_conditions
-            if c.defense_model_path
-        }
-        if len(defense_paths) != 1:
+    purifiers: dict[str, Any] = {}
+    purifier_by_condition: dict[str, Any] = {}
+    for condition in config.conditions:
+        if condition.image_defense != "cnn_purify":
+            continue
+        if not condition.defense_model_path:
             raise ValueError(
-                "cnn_purify conditions must all reference one non-empty defense_model_path"
+                f"condition {condition.name!r} uses cnn_purify but defense_model_path is empty"
             )
-        purifier = load_purifier(next(iter(defense_paths)), device=str(device))
-        print(f"Loaded image purifier: {next(iter(defense_paths))}", flush=True)
+        path = os.path.expanduser(os.path.expandvars(condition.defense_model_path))
+        if path not in purifiers:
+            purifiers[path] = load_purifier(path, device=str(device))
+            print(f"Loaded image purifier: {path}", flush=True)
+        purifier_by_condition[condition.name] = purifiers[path]
 
     rows: list[dict[str, Any]] = []
     for condition in config.conditions:
@@ -620,7 +618,8 @@ def run_vla_benchmark(
                         # preprocessing pipeline (patch first, defense second), so
                         # purifier defenses face a defense-aware adaptive patch.
                         defended_init = apply_image_defense(
-                            canonical_init, condition.image_defense, purifier
+                            canonical_init, condition.image_defense,
+                            purifier_by_condition.get(condition.name),
                         )
                         first_image = next(
                             value for key, value in defended_init.items()
@@ -640,7 +639,8 @@ def run_vla_benchmark(
                         for candidate in coarse_candidates:
                             patched = _apply_adaptive_patch(canonical_init, candidate)
                             patched = apply_image_defense(
-                                patched, condition.image_defense, purifier
+                                patched, condition.image_defense,
+                                purifier_by_condition.get(condition.name),
                             )
                             frame = _to_policy_frame(patched, perturbed, torch)
                             candidate_action = _first_policy_action(
@@ -659,7 +659,8 @@ def run_vla_benchmark(
                             )
                             patched = _apply_adaptive_patch(canonical_init, candidate)
                             patched = apply_image_defense(
-                                patched, condition.image_defense, purifier
+                                patched, condition.image_defense,
+                                purifier_by_condition.get(condition.name),
                             )
                             frame = _to_policy_frame(patched, perturbed, torch)
                             candidate_action = _first_policy_action(
@@ -692,7 +693,8 @@ def run_vla_benchmark(
                         if chosen_patch is not None:
                             canonical = _apply_adaptive_patch(canonical, chosen_patch)
                         canonical = apply_image_defense(
-                            canonical, condition.image_defense, purifier
+                            canonical, condition.image_defense,
+                            purifier_by_condition.get(condition.name),
                         )
                         frame = _to_policy_frame(canonical, perturbed, torch)
                         batch = preprocess(frame)

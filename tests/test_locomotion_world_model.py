@@ -41,7 +41,7 @@ def test_hopper_env_wrapper_shapes_and_mass_perturbation():
 
 @pytest.mark.parametrize(
     ("env_name", "obs_dim", "action_dim"),
-    [("hopper", 11, 3), ("walker2d", 17, 6), ("ant", 105, 8)],
+    [("hopper", 11, 3), ("walker2d", 17, 6), ("ant", 105, 8), ("humanoid", 348, 17)],
 )
 def test_locomotion_env_specs(env_name, obs_dim, action_dim):
     if not _hopper_available():

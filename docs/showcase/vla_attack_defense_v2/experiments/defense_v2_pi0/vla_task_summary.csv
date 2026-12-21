@@ -1,0 +1,16 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+clean_purify_v2,0,open_the_middle_drawer_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,166.25,8.515893876552582
+clean_purify_v2,4,put_the_bowl_on_top_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,139.0,7.229451894760132
+clean_purify_v2,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,78.0,5.175149977207184
+compound_visual_action,0,open_the_middle_drawer_of_the_cabinet,4,2,0.5,0.15003898915214947,0.8499610108478506,218.5,10.535499632358551
+compound_visual_action,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,13.208229124546051
+compound_visual_action,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,80.5,5.70376855134964
+compound_visual_action_purify_v2,0,open_the_middle_drawer_of_the_cabinet,4,2,0.5,0.15003898915214947,0.8499610108478506,221.25,10.96627026796341
+compound_visual_action_purify_v2,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,13.632771134376526
+compound_visual_action_purify_v2,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,82.0,5.6449849009513855
+adaptive_patch_36,0,open_the_middle_drawer_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,169.0,13.749257564544678
+adaptive_patch_36,4,put_the_bowl_on_top_of_the_cabinet,4,4,1.0,0.5101091635454027,1.0,86.5,11.614776968955994
+adaptive_patch_36,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,77.25,11.272519171237946
+adaptive_patch_36_purify_v2,0,open_the_middle_drawer_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,169.25,14.074519634246826
+adaptive_patch_36_purify_v2,4,put_the_bowl_on_top_of_the_cabinet,4,4,1.0,0.5101091635454027,1.0,86.5,11.717402815818787
+adaptive_patch_36_purify_v2,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,78.0,11.486332833766937

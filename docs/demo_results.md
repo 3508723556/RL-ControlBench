@@ -246,9 +246,9 @@ Spatial / Goal 每模型 60 回合；3 模型 × 2 套件共 360 回合。分数
 
 复合视觉+动作 = blur 4 + shift_x 16 + brightness -0.15 + delay 3 + action noise 0.1；复合传感器+语言 = 30% 遮挡 + 腕部相机黑屏 + 指令劫持；自适应补丁 = 每回合 12 次黑盒查询选择动作偏移最大的 24×24 补丁（试点，不代表最强攻击）。报告见 [vla_compound_adaptive/report.html](showcase/vla_compound_adaptive/report.html)。
 
-### CEM/MPC 规划器调参结果（仍为实验性）
+### CEM/MPC 规划器调参结果（v1.3.0）
 
-`configs/mujoco_pendulum_world_model_mpc.yaml` 在 MuJoCo 倒立摆 13 工况 × 5 种子下评估调参后的 MPC：标称成功率为 0/5、控制能耗明显偏高；因此 MPC 不纳入正式基线，世界模型的策略级验证仍来自 `WorldModelPolicy`（v1.1.0 起新增 Hopper 足式运动世界模型预测与策略评测）。
+`configs/mujoco_pendulum_world_model_mpc.yaml` 在 MuJoCo 倒立摆 13 工况 × 5 种子下评估调参后的 MPC。v1.0.0 的默认参数（horizon=16、位置权重 10 等）标称成功率为 0/5（能保持直立但存在稳态偏置）；v1.3.0 改为 `horizon=18, samples=1024, iterations=5, action_std=0.25, uncertainty_coeff=0.0, state_weights=(30, 0.2, 40, 1), terminal_scale=3.0` 后，标称成功率达到 **4/5**（跌倒 0、RMSE 0.043），延迟 0 步、动作噪声 0.02、质量 0.9 倍均 5/5；延迟 2 步仍为 0/5，且控制能耗明显偏高（每步重规划产生抖动）。完整结果见 [mujoco_world_model_mpc/report.html](showcase/mujoco_world_model_mpc/report.html)。
 
 ## v1.1.0 Hopper 足式运动世界模型与统计补强
 

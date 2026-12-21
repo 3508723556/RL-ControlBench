@@ -1,27 +1,28 @@
-# MuJoCo 足式/四足运动：世界模型与策略鲁棒性指南（Hopper / Walker2d / Ant）
+# MuJoCo 足式/四足/人形运动：世界模型与策略鲁棒性指南
 
-v1.2.0 起，locomotion 链路从单一 `Hopper-v5` 扩展为 `Hopper-v5`、`Walker2d-v5`（双足）与 `Ant-v5`（四足）三个 MuJoCo 连续控制环境，共用同一套 SAC 训练、质量摄动环境、动力学集成世界模型与验收指标（生存步数、跌倒率、前进速度、回报、控制能耗）。v1.1.0 的 Hopper 指南见 [hopper_guide.md](hopper_guide.md)。
+v1.2.0 起，locomotion 链路从 `Hopper-v5` 扩展到 `Walker2d-v5`（双足）与 `Ant-v5`（四足）；v1.3.0 继续接入 `Humanoid-v5` 环境规格，并完成 300k 步长训练对照与 Humanoid 250k 步探索性基线。所有环境共用同一套 SAC 训练、质量摄动封装、动力学集成世界模型与指标（生存步数、跌倒率、前进速度、回报、控制能耗）。Hopper 旧版说明见 [hopper_guide.md](hopper_guide.md)。
 
 ## 1. 环境与模型
 
 | 环境 | 观测/动作维数 | SAC 训练步数 | 检查点 | 世界模型验证损失 | 备注 |
 |---|---:|---:|---|---:|---|
-| `hopper` | 11 / 3 | 120,000 | `models/sac_hopper.zip` | 0.001399 | v1.1.0 已有，5 种子评测 |
-| `walker2d` | 17 / 6 | 80,000（seed 0） | `models/sac_walker2d.zip` | 0.036811 | 双足行走；单种子，尚会跌倒 |
-| `ant` | 105 / 8 | 80,000（seed 0） | `models/sac_ant.zip` | 0.524865 | 四足；单种子，105 维世界模型误差偏高 |
+| `hopper` | 11 / 3 | 120,000 | `models/sac_hopper.zip` | 0.001399（12k 转移） | v1.1.0，固定基线 |
+| `walker2d` | 17 / 6 | **300,000**（seed 0） | `models/sac_walker2d.zip` | **0.007236**（24k 转移，hidden 320） | v1.3.0 由 80k 升级；速度/回报/生存全面提升 |
+| `ant` | 105 / 8 | 80,000（seed 0，正式） | `models/sac_ant.zip` | 0.524865（12k 转移，hidden 256） | 标称生存 869.8 步；300k 对照 `models/sac_ant_300k.zip` 更快但标称更易跌倒 |
+| `humanoid` | 348 / 17 | 250,000（seed 0） | `models/sac_humanoid.zip` | 0.354453（24k 转移，hidden 256） | v1.3.0 探索性基线：标称仅走约 195 步即跌倒，世界模型对质量摄动失效 |
 
-世界模型统一为 5 个 MLP（hidden 256）的动力学集成，输入为状态+动作、输出状态增量；每个环境使用 60 episode × 200 步 = **12,000 条转移**训练（`terminate_when_unhealthy=False` 以覆盖失败附近状态）。检查点：`models/world_model_mujoco_hopper.pt`、`models/world_model_mujoco_walker2d.pt`、`models/world_model_mujoco_ant.pt`。
+世界模型统一为 5 个 MLP 的动力学集成，输入为状态+动作、输出状态增量；检查点位于 `models/world_model_mujoco_{hopper,walker2d,ant,humanoid}.pt`。Walker2d 300k、Ant 80k/300k 与 Humanoid 250k 均为单种子 SAC（MLP 256×256，默认超参，未做逐环境调参）。
 
 ## 2. 复现命令（以 Walker2d 为例）
 
 ```bash
-# 训练 SAC 策略（80k 步；仓库已附带检查点，可跳过）
-rlcb train-locomotion-policy --env walker2d --timesteps 80000 --seed 0 --out models/sac_walker2d.zip --device cuda:0
+# 训练 SAC 策略（仓库已附带检查点，可跳过）
+rlcb train-locomotion-policy --env walker2d --timesteps 300000 --seed 0 --out models/sac_walker2d.zip --device cuda:0
 
-# 采集轨迹并训练世界模型
+# 采集轨迹并训练世界模型（300k 策略使用 120 episode × 200 步 = 24,000 条转移）
 rlcb train-locomotion-world-model --env walker2d \
   --policy models/sac_walker2d.zip --out models/world_model_mujoco_walker2d.pt \
-  --episodes 60 --steps 200 --epochs 30 --hidden 256 --ensemble-size 5 \
+  --episodes 120 --steps 200 --epochs 40 --hidden 320 --ensemble-size 5 \
   --seed 0 --device cuda:0
 
 # 世界模型 rollout + 策略鲁棒性评测
@@ -31,58 +32,75 @@ rlcb eval-locomotion --env walker2d \
   --policy-episodes 5 --policy-steps 1000 --seed 0 --device cuda:0 --overwrite
 ```
 
-把 `walker2d` 换成 `hopper` 或 `ant`（以及对应检查点路径）即可复现另外两个环境；`train-hopper-*` / `eval-hopper` 旧命令继续保留。
+把 `walker2d` 换成 `hopper` / `ant` / `humanoid` 并替换对应检查点即可；`train-hopper-*` / `eval-hopper` 旧命令继续保留。`--env` 已在 CLI 中支持 `{hopper, walker2d, ant, humanoid}`。
 
 ## 3. 世界模型多步 rollout 误差（h=1 / h=20 NMSE）
 
-每条件 8 个 episode × 10 个起点（每步长 n=80）；完整 h=1/5/10/20 见各 showcase 目录的 `world_model_summary.csv`。
+每条件 8 回合 × 10 起点（每步长 n=80）；Humanoid 使用 4 回合 × 6 起点（每步长 n=24）。完整 h=1/5/10/20 见各 showcase 的 `world_model_summary.csv`。
 
-| 条件 | Hopper h1 / h20 | Walker2d h1 / h20 | Ant h1 / h20 |
-|---|---:|---:|---:|
-| nominal | 0.0015 / 0.1222 | 0.0261 / 0.3007 | 0.6157 / 0.7714 |
-| obs_noise_0.02 | 0.0099 / 0.1521 | 0.0371 / 0.3067 | 96.1327 / 117.4907 |
-| obs_noise_0.05 | 0.0537 / 0.3498 | 0.0983 / 0.3549 | 597.0221 / 743.6970 |
-| action_noise_0.2 | 0.0081 / 0.5886 | 0.0447 / 0.5253 | 0.6220 / 0.7825 |
-| action_delay_2 | 0.0637 / 1.4052 | 0.3618 / 1.0064 | 0.7969 / 0.9045 |
-| mass_0.9 | 0.0014 / 0.1240 | 0.0392 / 0.5391 | 0.6986 / 0.7404 |
-| mass_1.1 | 0.0018 / 0.2520 | 0.0309 / 0.3846 | 0.7175 / 0.8196 |
+| 条件 | Hopper h1 / h20 | Walker2d h1 / h20 | Ant h1 / h20 | Humanoid h1 / h20 |
+|---|---:|---:|---:|---:|
+| nominal | 0.0015 / 0.1222 | 0.0181 / 0.2962 | 0.6157 / 0.7714 | 0.1349 / 0.9727 |
+| obs_noise_0.02 | 0.0099 / 0.1521 | 0.0312 / 0.3298 | 96.1327 / 117.4907 | 22.6082 / 39.1509 |
+| obs_noise_0.05 | 0.0537 / 0.3498 | 0.0985 / 0.4772 | 597.0221 / 743.6970 | 140.3841 / 245.9562 |
+| action_noise_0.2 | 0.0081 / 0.5886 | 0.0392 / 0.9591 | 0.6220 / 0.7825 | 0.1887 / 1.0751 |
+| action_delay_2 | 0.0637 / 1.4052 | 0.3386 / 1.4531 | 0.7969 / 0.9045 | 0.3259 / 1.1594 |
+| mass_0.9 | 0.0014 / 0.1240 | 0.0477 / 0.6707 | 0.6986 / 0.7404 | 879.5781 / 24962.5084 |
+| mass_1.1 | 0.0018 / 0.2520 | 0.0229 / 0.6135 | 0.7175 / 0.8196 | 984.2143 / 18044.3905 |
 
 观察：
 
-- **Hopper**：标称 h=1 NMSE 0.0015 → h=20 0.1222，2 步动作延迟影响最大（h=20 达 1.4052）。
-- **Walker2d**：世界模型标称 h=1 0.0261 → h=20 0.3007，延迟 2 步 h=1 即 0.3618、h=20 为 1.0064；对动作延迟同样敏感。
-- **Ant**：标称 h=1 NMSE 0.6157 已明显偏高，说明 12,000 条转移、30 epoch 的集成模型在 105 维观测上拟合不足；对观测噪声（0.02/0.05）出现百倍量级放大，表明模型过度依赖干净观测输入。Ant 世界模型目前只能作为**探索性基线**，不应作为可靠代理模型使用。
+- **Hopper**：标称 h=1 0.0015 → h=20 0.1222，2 步动作延迟影响最大（1.4052）。
+- **Walker2d（300k 策略 + 24k 世界模型）**：验证损失 0.0368→0.0072；标称 h=1/h=20 为 0.0181/0.2962，延迟 2 步 h=1 0.3386 / h=20 1.4531。速度提高后，动作噪声（h=20 0.9591）与质量摄动（0.67/0.61）的长时域误差比 80k 基线更大，说明更快的步态对动力学误差更敏感。
+- **Ant**：标称 h=1 NMSE 0.6157 已偏高，观测噪声 0.02 下骤增至 96.1、0.05 下 597.0。对照实验把训练数据从 12k 增到 40k 转移、hidden 从 256 增到 384（val_loss 0.5249→0.5196），标称 h=1 仅从 0.6157 变到 0.6141、h=20 从 0.7714 变到 0.7776——**增加数据量/宽度并未解决 Ant 世界模型问题**，瓶颈更可能在模型结构/训练目标，而非单纯数据量。
+- **Humanoid（探索性）**：标称 h=1 0.1349 → h=20 0.9727，动作噪声/延迟下尚可；但质量 0.9/1.1 倍摄动时 NMSE 爆炸到 879/984（h=1），说明世界模型对质量变化几乎无泛化。
 
 ## 4. 策略 locomotion 鲁棒性（每条件 5 种子，最多 1000 步）
 
-`fall_rate` 表示在 1000 步上限前因健康条件触发终止（跌倒/截断前终止）的比例；`mean_survival_steps` 为平均存活步数。
+`fall_rate` 表示在 1000 步上限前因健康条件触发终止（跌倒）的比例；`mean_survival_steps` 为平均存活步数。
 
-| 环境 | 条件 | 平均生存步数 | fall_rate | 平均前进速度 | 平均回报 | 平均控制能耗 |
-|---|---|---:|---:|---:|---:|---:|
-| Hopper | nominal | 191.8 | 1.00 | 1.843 | 544.1 | 146.1 |
-| Hopper | action_delay_2 | 151.2 | 1.00 | 1.855 | 431.4 | 285.4 |
-| Walker2d | nominal | 401.0 | 1.00 | 0.529 | 597.2 | 1138.5 |
-| Walker2d | obs_noise_0.02 | 699.2 | 0.60 | 0.898 | 1272.7 | 2029.7 |
-| Walker2d | action_delay_2 | 163.6 | 1.00 | 0.001 | 181.8 | 550.9 |
-| Ant | nominal | 869.8 | 0.20 | 0.542 | 738.5 | 1164.6 |
-| Ant | obs_noise_0.02 | 193.4 | 1.00 | 1.101 | 241.4 | 319.8 |
-| Ant | action_delay_2 | 330.0 | 0.80 | 0.292 | 169.2 | 449.8 |
-
-完整 7 条件（含 `obs_noise_0.05`、`action_noise_0.2`、`mass_0.9/1.1`）见：
-
-- Hopper：[showcase/hopper_world_model/report.html](showcase/hopper_world_model/report.html)
-- Walker2d：[showcase/walker2d_world_model/report.html](showcase/walker2d_world_model/report.html)
-- Ant：[showcase/ant_world_model/report.html](showcase/ant_world_model/report.html)
+| 环境（策略） | 条件 | 平均生存步数 | fall_rate | 平均前进速度 | 平均回报 |
+|---|---|---:|---:|---:|---:|
+| Hopper（120k） | nominal | 191.8 | 1.00 | 1.843 | 544.1 |
+| Hopper（120k） | action_delay_2 | 151.2 | 1.00 | 1.855 | 431.4 |
+| Walker2d（300k） | nominal | 449.4 | 0.80 | 2.235 | 1541.6 |
+| Walker2d（300k） | obs_noise_0.02 | 866.0 | 0.20 | 2.805 | 3362.4 |
+| Walker2d（300k） | obs_noise_0.05 | 861.8 | 0.20 | 2.690 | 3276.8 |
+| Walker2d（300k） | action_noise_0.2 | 837.4 | 0.40 | 2.719 | 3217.3 |
+| Walker2d（300k） | action_delay_2 | 430.4 | 1.00 | 1.809 | 1414.9 |
+| Walker2d（300k） | mass_0.9 / 1.1 | 874.8 / 852.6 | 0.40 / 0.40 | 2.837 / 2.802 | 3356.9 / 3346.8 |
+| Ant（80k，正式） | nominal | 869.8 | 0.20 | 0.542 | 738.5 |
+| Ant（80k，正式） | obs_noise_0.02 / 0.05 | 193.4 / 386.6 | 1.00 / 0.80 | 1.101 / 0.681 | 241.4 / 345.3 |
+| Ant（80k，正式） | action_noise_0.2 | 452.4 | 0.60 | 0.518 | 199.5 |
+| Ant（80k，正式） | action_delay_2 | 330.0 | 0.80 | 0.292 | 169.2 |
+| Ant（80k，正式） | mass_0.9 / 1.1 | 789.4 / 768.0 | 0.40 / 0.40 | 0.608 / 0.383 | 576.7 / 472.6 |
+| Ant（300k，对照） | nominal | 370.2 | 1.00 | 1.975 | 887.1 |
+| Ant（300k，对照） | action_noise_0.2 | 1000.0 | 0.00 | 0.579 | 865.4 |
+| Ant（300k，对照） | action_delay_2 | 247.0 | 0.80 | 0.554 | 104.6 |
+| Humanoid（250k，探索） | nominal | 195.0 | 1.00 | 0.309 | 987.7 |
+| Humanoid（250k，探索） | obs_noise_0.05 | 594.4 | 0.60 | 0.293 | 2992.9 |
+| Humanoid（250k，探索） | action_noise_0.2 | 403.2 | 1.00 | 0.222 | 1979.1 |
+| Humanoid（250k，探索） | action_delay_2 | 190.4 | 1.00 | 0.119 | 909.4 |
+| Humanoid（250k，探索） | mass_0.9 / 1.1 | 350.8 / 145.6 | 1.00 / 1.00 | 0.274 / 0.270 | 1770.3 / 727.2 |
 
 观察：
 
-- **Walker2d**：80k 步 SAC 策略标称平均生存 401 步（5/5 均在 1000 步前终止），说明策略尚未完全收敛；2 步动作延迟将生存步数压到 163.6、前进速度接近 0。`obs_noise_0.02` 与 `mass_0.9` 下生存步数反而高于标称（699.2 / 708.2），属于单种子 5 回合的随机波动，不能解读为噪声有益。
-- **Ant**：标称平均生存 869.8 步（4/5 达到 1000 步上限），但对观测噪声非常敏感（0.02 → 193.4 步），2 步延迟降至 330.0 步、回报 169.2；质量 0.9/1.1 倍摄动影响较小。
+- **Walker2d 300k 相对 80k 全面提升**：标称平均生存 401.0→449.4、跌倒率 1.0→0.8、前进速度 0.529→2.235、回报 597.2→1541.6；延迟 2 步生存 163.6→430.4；观测噪声/动作噪声/质量摄动下生存 837–875 步（跌倒率 0.2–0.4）。标称仍有 4/5 回合在 1000 步前跌倒，但不再是“几乎不会走”的 80k 基线。
+- **Ant 80k vs 300k 是稳定性–速度权衡**：300k 策略速度 0.54→1.98、回报 738→887，且在动作噪声 0.2（1000 步全存活）与质量 1.1 上更好；但标称生存 869.8→370.2、跌倒率 0.2→1.0，延迟 2 步也更差（330→247）。因此正式基线保留 80k 检查点，300k 作为“更长训练不必然更鲁棒”的对照记录。
+- **Humanoid 250k 仍不成熟**：标称仅生存 195 步（5/5 跌倒），速度 0.31 m/s、回报 987.7，说明已学到短暂的行走行为但无法保持平衡；加入观测噪声后生存反而变长（0.05 噪声 594.4 步），属于单种子 5 回合的波动，不应解读为噪声有益。它只作为“人形环境已接通”的探索性基线。
+- **Hopper** 参考 v1.1.0：动作延迟 2 步影响最大（191.8→151.2 步、回报 544→431）。
+
+完整报告：
+
+- Hopper：[showcase/hopper_world_model/report.html](showcase/hopper_world_model/report.html)
+- Walker2d（300k，v1.3.0）：[showcase/walker2d_world_model/report.html](showcase/walker2d_world_model/report.html)
+- Ant（80k，正式）：[showcase/ant_world_model/report.html](showcase/ant_world_model/report.html)
+- Humanoid（250k，探索）：[showcase/humanoid_world_model/report.html](showcase/humanoid_world_model/report.html)
 
 ## 5. 局限
 
-- Walker2d 与 Ant 只训练了单种子 80k 步 SAC，未做超参搜索或多随机种子训练；Walker2d 标称成功率低只是当前检查点水平。
-- Ant 观测 105 维、世界模型仅 12,000 条转移，标称 NMSE 偏高且对观测噪声极敏感；需要更多数据/更强模型结构才能作为可用代理模型。
-- `mass` 摄动通过统一缩放 body mass 实现，未建模摩擦、关节阻尼、执行器延迟等更多域偏移。
-- 尚未接入人形机器人（如 Unitree G1 / Humanoid）或已训练好的 MPC 控制器；MuJoCo 倒立摆上的 CEM/MPC 规划器仍为实验性（正式测试 0/5 标称成功）。
-- 所有结果均为仿真基线，不等同于真实足式/四足机器人部署验证。
+- Walker2d 300k、Ant 80k/300k 与 Humanoid 250k 均为单种子 SAC、默认超参；Walker2d 标称仍有 4/5 跌倒，尚未训练到稳定 1000 步行走。
+- Ant 世界模型对观测噪声极敏感，增加数据量/宽度仅带来边际改善；Humanoid 世界模型对质量摄动完全失效（NMSE 上千），只能作探索性展示。
+- Humanoid 250k 策略仅能短暂行走约 195 步；需要更长训练、多随机种子与更好的算法/奖励设计。
+- `mass` 摄动通过统一缩放 body mass 实现，未建模摩擦、关节阻尼、执行器延迟等更多域偏移；尚未训练 locomotion 模型内策略或 MPC 控制器。
+- 所有结果均为仿真基线，不等同于真实足式/四足/人形机器人部署验证。

@@ -12,5 +12,7 @@ models/*.zip
 !models/sac_hopper.zip
 !models/sac_walker2d.zip
 !models/sac_ant.zip
+!models/sac_ant_300k.zip
+!models/sac_humanoid.zip
 *.log
 .DS_Store

@@ -107,9 +107,26 @@ rlcb train-world-model-policy \
 
 这组结果表明：在准确的世界模型内用可微 rollout 训练出的策略可以在真实环境标称工况稳定（5/5），并在 1 步延迟和质量 0.9–1.1 倍摄动下保持 100%；但在观测/动作噪声下不如 LQR。对比完整报告见 [showcase/mujoco_world_model/report.html](showcase/mujoco_world_model/report.html)。
 
-## 5. 规划器现状与限制
+## 5. 规划器：CEM/MPC 调参结果与边界
 
-`embodied/world_model.py` 还实现了基于同一动力学集成的 CEM/MPC 规划器 `WorldModelMPCPolicy`（可通过 `make_policy({"name":"world_model_mpc","model_path":...})` 使用）。默认参数在 v1.0.0 做过一次小规模调参（horizon=16、位置权重 10、theta 权重 40、action_std=0.35、terminal_scale=2.0、平滑惩罚 0.01）：5 种子快速扫参中多数情况能保持不倒且轨迹误差较旧默认值下降，但在正式的 MuJoCo 倒立摆 13 工况 × 5 种子对比（`configs/mujoco_pendulum_world_model_mpc.yaml`）中，调参后的 MPC 标称成功率为 0/5、控制能耗明显偏高，只能保持不倒而不能稳定收回目标位置。因此 **CEM/MPC 仍作为实验性规划器保留**，不把它的闭环成功率作为 benchmark 结论；正式的 world-model 策略结果来自上面的 `WorldModelPolicy`。后续可继续改进规划器（TD-MPC/Dreamer 风格），或把世界模型策略扩展到更多环境（当前仍只覆盖 MuJoCo 倒立摆，尚未接入足式/人形机器人环境）。
+`embodied/world_model.py` 实现了基于同一动力学集成的 CEM/MPC 规划器 `WorldModelMPCPolicy`（可通过 `make_policy({"name":"world_model_mpc","model_path":...})` 使用）。
+
+- v1.0.0 的默认参数（horizon=16、位置权重 10、action_std=0.35、terminal_scale=2.0、uncertainty_coeff=0.3、平滑惩罚 0.01）虽然能保持直立，但会停在目标附近 ±0.2m 的偏置上，正式 13 工况 × 5 种子对比的标称成功率为 0/5。
+- v1.3.0 重新调参：`horizon=18, samples=1024, iterations=5, action_std=0.25, uncertainty_coeff=0.0, state_weights=(30, 0.2, 40, 1), action_weight=0.002, smoothness_weight=0.002, terminal_scale=3.0`。10 个标称种子的快速验证为 **10/10 收敛成功、0 跌倒、RMSE 0.049**；正式 13 工况 × 5 种子（`configs/mujoco_pendulum_world_model_mpc.yaml`，报告 [showcase/mujoco_world_model_mpc/report.html](showcase/mujoco_world_model_mpc/report.html)）结果为：
+
+| 条件（5 种子） | MPC 成功率 | 跌倒率 | RMSE | 平均控制能耗 |
+|---|---:|---:|---:|---:|
+| nominal | **80% (4/5)** | 0.0 | 0.043 | 3424 |
+| 延迟 0 / 1 / 2 步 | 100% / 60% / 0% | 0 / 0 / 1.0 | 0.055 / 0.040 / 0.675 | 3795 / 21112 / 125840 |
+| 观测噪声 0 / 0.02 / 0.05 | 80% / 80% / 20% | 0.0 | 0.057 / 0.046 / 0.068 | 3761 / 7835 / 28225 |
+| 动作噪声 0 / 0.02 / 0.05 | 100% / 100% / 80% | 0.0 | 0.036 / 0.040 / 0.047 | 3854 / 3852 / 5995 |
+| 质量 0.9 / 1.0 / 1.1 | 100% / 60% / 80% | 0.0 | 0.044 / 0.046 / 0.033 | 3943 / 3701 / 3452 |
+
+观察与边界：
+
+- 关键改动是把位置权重从 10 提到 30 并增大 CEM 样本数/迭代次数、去掉不确定性惩罚，使规划器能把小车拉回目标位置并保持在 0.05m 容差带内；标称从 0/5 提升到 4/5。
+- 但 MPC 的控制能耗仍远高于 LQR（226）与 `WorldModelPolicy`（96），原因是每步用 1024 个采样重新规划产生高频动作抖动；对 2 步延迟仍然失效（0/5、跌倒）。因此 MPC 现在可以作为**可运行的规划器基线**报告，但不宣称优于专门训练的 `WorldModelPolicy` 或保守 LQR；后续可加入动作平滑/热启动或改用 TD-MPC 风格规划器降低能耗。
+- 当前世界模型策略与规划器只覆盖 MuJoCo 倒立摆；足式/四足运动见 [locomotion_guide.md](locomotion_guide.md)，人形机器人环境尚未接入。
 
 ## 6. 复现性与环境
 

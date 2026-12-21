@@ -1,11 +1,11 @@
 {
   "experiment": "walker2d-world-model-benchmark",
-  "created_utc": "2026-12-21T05:04:03+00:00",
+  "created_utc": "2026-12-21T07:12:01+00:00",
   "rl_controlbench_version": "1.1.0",
   "env_id": "mujoco_walker2d",
-  "policy_path": "~/vla_env/loco_work/sac_walker2d.zip",
-  "world_model_path": "~/vla_env/loco_work/world_model_mujoco_walker2d.pt",
-  "checkpoint_val_loss": 0.036810558289289474,
+  "policy_path": "~/vla_env/loco_work/sac_walker2d_300k.zip",
+  "world_model_path": "~/vla_env/loco_work/world_model_mujoco_walker2d_v2.pt",
+  "checkpoint_val_loss": 0.00723633449524641,
   "conditions": [
     {
       "name": "nominal",

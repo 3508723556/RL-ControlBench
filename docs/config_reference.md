@@ -179,6 +179,11 @@ output:
 | `configs/vla_libero_plus.yaml` | SmolVLA-Plus（LIBERO-Plus 微调）× 任务 0/4/7 × 2 初始状态 × 5 工况 |
 | `configs/vla_crosssuite_smolvla.yaml` | SmolVLA base 跨套件评测配置（默认 Object，可用 `--task-suite`/`--max-steps` 覆盖） |
 | `configs/vla_compound_adaptive.yaml` | LIBERO Goal 复合多扰动（视觉+动作、传感器+语言）与黑盒自适应视觉补丁试点配置 |
-| `configs/mujoco_pendulum_world_model_mpc.yaml` | MuJoCo 倒立摆 LQR / WorldModelPolicy / 调参后 CEM-MPC 对比（MPC 仍为实验性） |
+| `configs/vla_adaptive_iterative.yaml` | 迭代式自适应补丁 12 vs 36 查询（Goal，n=6/条件） |
+| `configs/vla_defense.yaml` | 防御 v1（CNN purifier / median3+EMA / 12/36 查询防御感知补丁，Goal，n=12/条件） |
+| `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |
+| `configs/vla_defense_v2.yaml` | 防御 v2：`resunet_v2` + `eval_matched` 净化器，复合扰动与 36 查询防御感知补丁（Goal，n=12/条件） |
+| `configs/vla_attack_scaling.yaml` | 攻击缩放：72 查询 24px 补丁与 36 查询 32px 补丁（Goal，n=12/条件，无防御） |
+| `configs/mujoco_pendulum_world_model_mpc.yaml` | MuJoCo 倒立摆 LQR / WorldModelPolicy / 调参后 CEM-MPC 对比（v1.3.0 标称 4/5、能耗偏高） |
 
-Hopper 足式运动通过 CLI 参数配置（`rlcb train-hopper-policy` / `train-hopper-world-model` / `eval-hopper`），条件集合定义在 `embodied/locomotion_world_model.py` 的 `default_hopper_conditions()`；详见 `docs/hopper_guide.md`。
+足式/四足/人形运动通过 CLI 参数配置（`rlcb train-locomotion-policy` / `train-locomotion-world-model` / `eval-locomotion --env {hopper,walker2d,ant,humanoid}`；`train-hopper-*` / `eval-hopper` 为兼容别名），条件集合定义在 `embodied/locomotion_world_model.py` 的 `default_locomotion_conditions()` / `default_hopper_conditions()`；详见 `docs/locomotion_guide.md` 与 `docs/hopper_guide.md`。

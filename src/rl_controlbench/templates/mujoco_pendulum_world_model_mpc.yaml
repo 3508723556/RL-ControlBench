@@ -2,8 +2,10 @@ name: mujoco-pendulum-world-model-mpc
 description: >-
   Compare LQR tunings, WorldModelPolicy and a tuned CEM/MPC planner over the
   learned dynamics ensemble on the MuJoCo cart-pole under delay, observation /
-  action noise and mass perturbation. MPC defaults were tuned on a small sweep
-  (horizon 16, position weight 10, action_std 0.35, terminal_scale 2.0).
+  action noise and mass perturbation. MPC defaults were retuned in v1.3.0
+  (horizon 18, samples 1024, iterations 5, action_std 0.25, uncertainty 0.0,
+  position weight 30, terminal_scale 3.0), raising nominal settling success
+  from 0/5 to 10/10 seeds in the sweep.
 seeds: [0, 1, 2, 3, 4]
 
 environments:

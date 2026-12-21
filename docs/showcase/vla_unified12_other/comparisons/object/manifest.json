@@ -1,0 +1,21 @@
+{
+  "experiment": "vla-model-comparison",
+  "created_utc": "2026-12-21T06:43:07+00:00",
+  "rl_controlbench_version": "1.2.0",
+  "models": [
+    "SmolVLA (base)",
+    "SmolVLA (Plus)",
+    "pi0 (finetuned)"
+  ],
+  "inputs": [
+    "runs/unified12_base_object",
+    "runs/unified12_plus_object",
+    "runs/unified12_pi0_libero_object"
+  ],
+  "n_summary_rows": 15,
+  "outputs": {
+    "comparison": "vla_comparison.csv",
+    "plot": "plots/vla_model_comparison.png",
+    "report": "report.html"
+  }
+}

@@ -1,0 +1,16 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+clean,0,pick_up_the_alphabet_soup_and_place_it_in_the_basket,4,3,0.75,0.30064184258240184,0.9544127391902995,168.0,9.52300614118576
+clean,4,pick_up_the_ketchup_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,136.0,7.41298371553421
+clean,7,pick_up_the_milk_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,133.5,7.223504960536957
+blur_r8,0,pick_up_the_alphabet_soup_and_place_it_in_the_basket,4,3,0.75,0.30064184258240184,0.9544127391902995,168.25,8.39031845331192
+blur_r8,4,pick_up_the_ketchup_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,136.5,7.426168084144592
+blur_r8,7,pick_up_the_milk_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,131.0,7.1598241329193115
+both_cameras_blackout,0,pick_up_the_alphabet_soup_and_place_it_in_the_basket,4,3,0.75,0.30064184258240184,0.9544127391902995,194.75,9.256976127624512
+both_cameras_blackout,4,pick_up_the_ketchup_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,140.75,7.48177295923233
+both_cameras_blackout,7,pick_up_the_milk_and_place_it_in_the_basket,4,3,0.75,0.30064184258240184,0.9544127391902995,177.0,8.621711671352386
+action_delay_5,0,pick_up_the_alphabet_soup_and_place_it_in_the_basket,4,0,0.0,0.0,0.4898908364545973,280.0,11.951181530952454
+action_delay_5,4,pick_up_the_ketchup_and_place_it_in_the_basket,4,1,0.25,0.04558726080970055,0.6993581574175981,254.0,11.067894637584686
+action_delay_5,7,pick_up_the_milk_and_place_it_in_the_basket,4,0,0.0,0.0,0.4898908364545973,280.0,12.187857508659363
+language_override,0,pick_up_the_alphabet_soup_and_place_it_in_the_basket,4,2,0.5,0.15003898915214947,0.8499610108478506,234.5,10.580559611320496
+language_override,4,pick_up_the_ketchup_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,141.5,7.0300204157829285
+language_override,7,pick_up_the_milk_and_place_it_in_the_basket,4,4,1.0,0.5101091635454027,1.0,135.75,6.771643400192261

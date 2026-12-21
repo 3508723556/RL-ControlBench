@@ -2,6 +2,17 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.3.0] - 2026-12-21
+
+### Added
+
+- Unified VLA protocol completed for all four LIBERO suites: Object and Long-10 expanded to 3 tasks × 4 initial states = **12 clusters, n=12 per condition** across 3 models (`action_steps=10`); showcase `docs/showcase/vla_unified12_other/`. Holm-significant Object results: base vs pi0 −43.3 pts (Holm p=0.015), Plus vs pi0 −43.3 pts (Holm p=0.006); Long-10 base vs Plus −18.3 pts (Holm p=0.084).
+- Attack scaling (`configs/vla_attack_scaling.yaml`, `docs/showcase/vla_attack_defense_v2/`): 72-query 24px patch and 36-query 32px patch at n=12/condition; Plus degrades monotonically 12/12→8/12→7/12 (72q vs 12q −41.7 pts, raw p=0.068, Holm 0.890), base/pi0 insensitive, patch size has no significant effect.
+- Defense v2 (`resunet_v2` residual U-Net, `eval_matched` corruption profile, `--cameras both`, multi-checkpoint support; `rlcb train-vla-purifier --architecture --profile --cameras`; `configs/vla_defense_v2.yaml`; `models/vla_purifier_v2.pt` trained on 960 agent+wrist frames, val MSE 0.0283→0.0137). Honest negative result: v2 is gentler than v1 on clean/base/pi0 but hurts SmolVLA-Plus and does not outperform no-defense (all defense pairs Holm p=1.0).
+- Retuned `WorldModelMPCPolicy` defaults (horizon 18, samples 1024, iterations 5, action_std 0.25, uncertainty 0.0, state_weights (30,0.2,40,1), terminal_scale 3.0): 10/10 nominal seeds settle in sweep; formal 13-condition × 5-seed result nominal success **4/5** (0 falls, RMSE 0.043; 5/5 at delay 0, action noise 0.02, mass 0.9), up from 0/5, though control energy remains high (3424) and 2-step delay fails. Showcase `docs/showcase/mujoco_world_model_mpc/`.
+- Locomotion upgrades: Walker2d SAC 300k (`models/sac_walker2d.zip`) + 24k-transition world model (val_loss 0.007236) raise nominal speed 0.529→2.235, return 597→1542, survival 401→449, fall rate 1.0→0.8, delay-2 survival 164→430; Ant 300k trade-off study (`models/sac_ant_300k.zip`, canonical Ant stays 80k) and 40k-transition/hidden-384 world-model ablation (no material NMSE gain); `Humanoid-v5` env spec (obs 348, action 17) with exploratory 250k SAC baseline (`models/sac_humanoid.zip`), 24k-transition world model (`models/world_model_mujoco_humanoid.pt`), survival 195 steps nominal, mass-shift world-model failure; `docs/showcase/humanoid_world_model/`, updated `walker2d_world_model/`, `docs/locomotion_guide.md`.
+- Docs/configs/tests: `configs/vla_defense_v2.yaml`, `configs/vla_attack_scaling.yaml` (bundled templates), 88 pytest tests, updated README/README_EN/technical report/baseline/statistical power/safety card/landing/showcase/leaderboard.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

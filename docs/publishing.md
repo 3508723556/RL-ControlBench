@@ -1,8 +1,8 @@
 ﻿# 打包与发布说明（PyPI / GitHub Release）
 
-## 当前状态（v1.1.0）
+## 当前状态（v1.3.0）
 
-- 已完成：`pyproject.toml` 元数据（含 Homepage / Repository / Issues / Changelog / Documentation / Releases 链接）、可编辑安装、wheel 与 sdist 构建；v1.1.0 的 wheel 与 sdist 作为 GitHub Release 附件提供。
+- 已完成：`pyproject.toml` 元数据（含 Homepage / Repository / Issues / Changelog / Documentation / Releases 链接）、可编辑安装、wheel 与 sdist 构建；v1.3.0 的 wheel 与 sdist 作为 GitHub Release 附件提供。
 - **未上传 PyPI / TestPyPI**：上传需要维护者本人的 PyPI 账号 API token 或预先配置的 Trusted Publisher；本仓库不含、也不会猜测任何 PyPI 凭证。请在拥有维护者权限的机器上按下面步骤发布。
 
 ## 本地构建与检查
@@ -15,15 +15,15 @@ python -m twine check dist/*
 
 产物应为：
 
-- `dist/rl_controlbench-1.2.0-py3-none-any.whl`
-- `dist/rl_controlbench-1.2.0.tar.gz`
+- `dist/rl_controlbench-1.3.0-py3-none-any.whl`
+- `dist/rl_controlbench-1.3.0.tar.gz`
 
 在干净虚拟环境中验证 wheel：
 
 ```bash
 python -m venv /tmp/rlcb-check
 source /tmp/rlcb-check/bin/activate     # Windows: .venv\Scripts\activate
-pip install dist/rl_controlbench-1.2.0-py3-none-any.whl
+pip install dist/rl_controlbench-1.3.0-py3-none-any.whl
 rlcb --version
 rlcb list
 ```
@@ -33,7 +33,7 @@ rlcb list
 ## 从 GitHub Release 安装
 
 ```bash
-pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.2.0/rl_controlbench-1.2.0-py3-none-any.whl
+pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.3.0/rl_controlbench-1.3.0-py3-none-any.whl
 ```
 
 ## 发布到 TestPyPI（推荐先做）
@@ -49,7 +49,7 @@ python -m twine upload --repository testpypi dist/*
 2. 在隔离环境中验证：
 
 ```bash
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ rl-controlbench==1.2.0
+pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ rl-controlbench==1.3.0
 rlcb --version
 ```
 

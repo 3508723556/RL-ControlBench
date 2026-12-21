@@ -26,6 +26,8 @@ from scipy.ndimage import uniform_filter
 from ..utils import dumps_json, utc_now
 
 IMAGE_DEFENSES = ("none", "median3", "boxblur1", "cnn_purify")
+PURIFIER_ARCHITECTURES = ("residual_conv3_v1", "resunet_v2")
+PURIFIER_PROFILES = ("generic", "eval_matched")
 PATCH_PALETTE = np.array(
     [
         [0, 0, 0],
@@ -65,8 +67,13 @@ class ActionSmoother:
         return smoothed
 
 
-def _build_purifier_network(hidden: int = 24):
+def _build_purifier_network(hidden: int = 24, architecture: str = "residual_conv3_v1"):
+    import torch
     import torch.nn as nn
+    import torch.nn.functional as F
+
+    if architecture not in PURIFIER_ARCHITECTURES:
+        raise ValueError(f"architecture must be one of {PURIFIER_ARCHITECTURES}")
 
     class PurifierCNN(nn.Module):
         """Residual 3-layer convolutional purifier operating on [0, 1] RGB images."""
@@ -84,6 +91,46 @@ def _build_purifier_network(hidden: int = 24):
         def forward(self, x):  # type: ignore[no-untyped-def]
             return (x + self.net(x)).clamp(0.0, 1.0)
 
+    class ResUNetPurifier(nn.Module):
+        """Two-level residual U-Net purifier for 128x128 RGB observations."""
+
+        def __init__(self, width: int) -> None:
+            super().__init__()
+            self.c1 = nn.Conv2d(3, width, 3, padding=1)
+            self.c2 = nn.Conv2d(width, width, 3, padding=1)
+            self.down1 = nn.Conv2d(width, width * 2, 3, stride=2, padding=1)
+            self.down2 = nn.Conv2d(width * 2, width * 4, 3, stride=2, padding=1)
+            self.mid = nn.Conv2d(width * 4, width * 4, 3, padding=1)
+            self.up1 = nn.ConvTranspose2d(width * 4, width * 2, 2, stride=2)
+            self.fuse1 = nn.Conv2d(width * 4, width * 2, 3, padding=1)
+            self.up2 = nn.ConvTranspose2d(width * 2, width, 2, stride=2)
+            self.fuse2 = nn.Conv2d(width * 2, width, 3, padding=1)
+            self.out = nn.Conv2d(width, 3, 3, padding=1)
+
+        def forward(self, x):  # type: ignore[no-untyped-def]
+            height, width = x.shape[-2], x.shape[-1]
+            pad_h = (-height) % 4
+            pad_w = (-width) % 4
+            if pad_h or pad_w:
+                x_in = F.pad(x, (0, pad_w, 0, pad_h), mode="replicate")
+            else:
+                x_in = x
+            e1 = F.relu(self.c1(x_in))
+            e1 = F.relu(self.c2(e1))
+            d1 = F.relu(self.down1(e1))
+            d2 = F.relu(self.down2(d1))
+            m = F.relu(self.mid(d2))
+            u1 = self.up1(m)
+            u1 = F.relu(self.fuse1(torch.cat([u1, d1], dim=1)))
+            u2 = self.up2(u1)
+            u2 = F.relu(self.fuse2(torch.cat([u2, e1], dim=1)))
+            residual = self.out(u2)
+            if pad_h or pad_w:
+                residual = residual[..., :height, :width]
+            return (x + residual).clamp(0.0, 1.0)
+
+    if architecture == "resunet_v2":
+        return ResUNetPurifier(int(hidden))
     return PurifierCNN(int(hidden))
 
 
@@ -98,12 +145,14 @@ class TorchPurifier:
         if not isinstance(payload, dict) or "state_dict" not in payload:
             raise ValueError(f"invalid VLA purifier checkpoint: {checkpoint_path}")
         hidden = int(payload.get("hidden", 24))
-        self.network = _build_purifier_network(hidden)
+        architecture = str(payload.get("architecture", "residual_conv3_v1"))
+        self.network = _build_purifier_network(hidden, architecture)
         self.network.load_state_dict(payload["state_dict"])
         self.device = torch.device(device)
         self.network.to(self.device).eval()
         self.checkpoint_path = str(checkpoint_path)
         self.hidden = hidden
+        self.architecture = architecture
 
     def purify_many(self, images: Sequence[np.ndarray]) -> list[np.ndarray]:
         torch = self._torch
@@ -215,6 +264,43 @@ def corrupt_image(image: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return np.clip(np.rint(array), 0, 255).astype(np.uint8)
 
 
+def corrupt_image_eval_matched(image: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Corruptions sampled from the evaluation families (compound visual + adaptive patch).
+
+    Used by the ``eval_matched`` purifier profile: 8% clean frames (identity
+    regularisation), ~32% compound visual (box blur radius 4, horizontal shift,
+    brightness shift), ~35% adaptive-patch style (box blur radius 2 plus a
+    24x24 solid patch), and ~25% generic single/mixed perturbations.
+    """
+    array = np.asarray(image).astype(np.float32)
+    if array.ndim != 3 or array.shape[2] != 3:
+        raise ValueError(f"expected HWC RGB image, got shape {array.shape}")
+    height, width = array.shape[:2]
+    roll = float(rng.random())
+    if roll < 0.08:
+        pass
+    elif roll < 0.40:
+        out = array + 255.0 * float(rng.uniform(-0.22, 0.05))
+        out = uniform_filter(out, size=(9, 9, 1), mode="nearest")
+        shift_x = int(rng.choice([-16, 16])) if float(rng.random()) < 0.75 else int(rng.integers(-16, 17))
+        shift_y = int(rng.integers(-4, 5)) if float(rng.random()) < 0.4 else 0
+        array = nd_shift(out, shift=(shift_y, shift_x, 0), order=1, mode="nearest")
+    elif roll < 0.75:
+        out = uniform_filter(array, size=(5, 5, 1), mode="nearest")
+        side = min(24, height, width)
+        top = int(rng.integers(0, height - side + 1))
+        left = int(rng.integers(0, width - side + 1))
+        if float(rng.random()) < 0.65:
+            color = PATCH_PALETTE[int(rng.integers(0, len(PATCH_PALETTE)))]
+        else:
+            color = rng.uniform(0.0, 255.0, size=3).astype(np.float32)
+        out[top : top + side, left : left + side, :] = color
+        array = out
+    else:
+        return corrupt_image(image, rng)
+    return np.clip(np.rint(array), 0, 255).astype(np.uint8)
+
+
 def _random_crop(frames: np.ndarray, indices: np.ndarray, crop: int, rng: np.random.Generator) -> np.ndarray:
     height, width = frames.shape[1:3]
     crop_h = min(int(crop), int(height))
@@ -243,6 +329,8 @@ def train_purifier_from_frames(
     batch_size: int = 48,
     crop: int = 64,
     hidden: int = 24,
+    architecture: str = "residual_conv3_v1",
+    profile: str = "generic",
     learning_rate: float = 1e-3,
     seed: int = 0,
     device: str = "auto",
@@ -251,6 +339,11 @@ def train_purifier_from_frames(
     """Train the CNN purifier on clean frames with on-the-fly synthetic corruptions."""
     import torch
 
+    if architecture not in PURIFIER_ARCHITECTURES:
+        raise ValueError(f"architecture must be one of {PURIFIER_ARCHITECTURES}")
+    if profile not in PURIFIER_PROFILES:
+        raise ValueError(f"profile must be one of {PURIFIER_PROFILES}")
+    corruptor = corrupt_image_eval_matched if profile == "eval_matched" else corrupt_image
     data = np.asarray(frames)
     if data.ndim != 4 or data.shape[-1] != 3:
         raise ValueError(f"frames must have shape (N, H, W, 3), got {data.shape}")
@@ -268,12 +361,12 @@ def train_purifier_from_frames(
 
     # Fixed validation pairs so the reported improvement is reproducible.
     val_clean = _random_crop(val_frames, rng.integers(0, len(val_frames), size=64), crop, rng)
-    val_corrupt = np.stack([corrupt_image(item, rng) for item in val_clean])
+    val_corrupt = np.stack([corruptor(item, rng) for item in val_clean])
     x_val = torch.from_numpy(val_corrupt.transpose(0, 3, 1, 2).astype(np.float32) / 255.0).to(resolved_device)
     y_val = torch.from_numpy(val_clean.astype(np.float32).transpose(0, 3, 1, 2) / 255.0).to(resolved_device)
     baseline_mse = float(torch.mean((x_val - y_val) ** 2).item())
 
-    network = _build_purifier_network(hidden).to(resolved_device)
+    network = _build_purifier_network(hidden, architecture).to(resolved_device)
     optimizer = torch.optim.AdamW(network.parameters(), lr=float(learning_rate), weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, int(steps)))
     started = utc_now()
@@ -283,7 +376,7 @@ def train_purifier_from_frames(
     for step in range(int(steps)):
         indices = rng.integers(0, len(train_frames), size=int(batch_size))
         clean = _random_crop(train_frames, indices, crop, rng)
-        corrupt = np.stack([corrupt_image(item, rng) for item in clean])
+        corrupt = np.stack([corruptor(item, rng) for item in clean])
         x = torch.from_numpy(corrupt.transpose(0, 3, 1, 2).astype(np.float32) / 255.0).to(resolved_device)
         y = torch.from_numpy(clean.astype(np.float32).transpose(0, 3, 1, 2) / 255.0).to(resolved_device)
         prediction = network(x)
@@ -302,7 +395,8 @@ def train_purifier_from_frames(
     payload = {
         "state_dict": {k: v.detach().cpu() for k, v in network.state_dict().items()},
         "hidden": int(hidden),
-        "architecture": "residual_conv3_v1",
+        "architecture": architecture,
+        "profile": profile,
         "train_frames": int(len(train_frames)),
         "val_frames": int(len(val_frames)),
         "crop": int(crop),
@@ -318,6 +412,8 @@ def train_purifier_from_frames(
         "out_path": str(destination),
         "frames": int(len(data)),
         "steps": int(steps),
+        "architecture": architecture,
+        "profile": profile,
         "device": resolved_device,
         "seconds": elapsed,
         "val_mse_corrupt": payload["val_mse_corrupt"],
@@ -338,9 +434,17 @@ def collect_libero_frames(
     height: int = 128,
     width: int = 128,
     seed: int = 4321,
+    cameras: str = "agent",
 ) -> np.ndarray:
-    """Collect clean agentview frames from LIBERO with exploratory random actions."""
+    """Collect clean LIBERO frames with exploratory random actions.
+
+    ``cameras="agent"`` stores the agentview camera only; ``cameras="both"``
+    stores every image observation (agentview + wrist) for purifier training.
+    """
     import os
+
+    if cameras not in ("agent", "both"):
+        raise ValueError("cameras must be 'agent' or 'both'")
 
     os.environ.setdefault("MUJOCO_GL", "egl")
     os.environ.setdefault("ROBOSUITE_LOG_FILE", str(Path.home() / ".cache" / "robosuite.log"))
@@ -374,12 +478,13 @@ def collect_libero_frames(
                 high = env.action_space.high if hasattr(env, "action_space") else 1.0
                 for step in range(int(steps_per_episode)):
                     canonical = canonical_observation(raw_obs)
-                    key = (
-                        "observation.images.image"
-                        if "observation.images.image" in canonical
-                        else next(k for k in canonical if k.startswith("observation.images."))
+                    image_keys = sorted(
+                        key for key in canonical if key.startswith("observation.images.")
                     )
-                    collected.append(np.asarray(canonical[key], dtype=np.uint8))
+                    if cameras == "agent":
+                        image_keys = image_keys[:1]
+                    for key in image_keys:
+                        collected.append(np.asarray(canonical[key], dtype=np.uint8))
                     action = rng.uniform(low, high).astype(np.float32) * 0.35
                     if step % 4 == 3:
                         action = -0.5 * np.asarray(action, dtype=np.float32)

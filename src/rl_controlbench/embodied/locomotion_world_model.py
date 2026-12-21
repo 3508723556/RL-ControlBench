@@ -60,6 +60,7 @@ LOCOMOTION_ENV_SPECS: dict[str, dict[str, Any]] = {
     "hopper": {"gym_id": "Hopper-v5", "obs_dim": 11, "action_dim": 3, "label": "Hopper"},
     "walker2d": {"gym_id": "Walker2d-v5", "obs_dim": 17, "action_dim": 6, "label": "Walker2d"},
     "ant": {"gym_id": "Ant-v5", "obs_dim": 105, "action_dim": 8, "label": "Ant"},
+    "humanoid": {"gym_id": "Humanoid-v5", "obs_dim": 348, "action_dim": 17, "label": "Humanoid"},
 }
 
 
