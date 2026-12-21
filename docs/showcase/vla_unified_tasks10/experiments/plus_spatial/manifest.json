@@ -1,0 +1,24 @@
+{
+  "experiment": "unified-tasks10-plus-spatial",
+  "description": "Full 10-task unified protocol on LIBERO spatial: tasks 0-9 x 8 initial states x 5 conditions, action_steps=10, seed=1000.",
+  "rl_controlbench_version": "1.8.0",
+  "created_utc": "2026-12-21T13:20:29+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "model_load_s": 0.0,
+  "n_episodes": 400,
+  "merged_from": [
+    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\unified_tasks6_plus_spatial",
+    "E:\\西安交通大学\\开源安全奖励计划\\RL-ControlBench\\runs\\tasks10_plus_spatial"
+  ],
+  "duplicates_removed": 0,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-21T13:20:36+00:00"
+}

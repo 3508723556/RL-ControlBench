@@ -1,0 +1,115 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLA task random-intercept mixed model</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1080px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.36rem;text-align:center}
+th{background:#f0f4f8}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>VLA 任务随机截距 Logistic 混合模型</h1>
+<p><a href="../report.html">← 返回总览</a> · <a href="../hierarchical/report.html">任务层级敏感性</a> · CSV：<a href="mixed_effects_model_effects.csv">模型效应</a> / <a href="mixed_effects_condition_effects.csv">条件效应</a> / <a href="mixed_effects_task_variance.csv">任务方差</a></p>
+<div class="note">每个套件单独拟合 Bernoulli-logit 混合模型：固定效应为 model + condition（参考分别为 SmolVLA base 与 clean），随机效应为 task_id 随机截距；采用 statsmodels <code>BinomialBayesMixedGLM</code> 变分贝叶斯近似。OR 与 95% 可信区间来自后验均值 ±1.96 后验 SD。每套件 10 个任务；方差参数本身仍有不确定性，该分析是对精确任务级符号翻转检验的参数化补充，不替代后者。</div>
+<h2>模型效应（相对 SmolVLA base，跨条件平均）</h2>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>task_suite</th>
+      <th>comparison</th>
+      <th>OR (95% credible interval)</th>
+      <th>P(OR&gt;1)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>libero_spatial</td>
+      <td>SmolVLA (Plus) vs SmolVLA (base)</td>
+      <td>1.52 [1.22, 1.90]</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>libero_spatial</td>
+      <td>pi0 (finetuned) vs SmolVLA (base)</td>
+      <td>2.59 [2.09, 3.22]</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>SmolVLA (Plus) vs SmolVLA (base)</td>
+      <td>1.53 [1.23, 1.91]</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>pi0 (finetuned) vs SmolVLA (base)</td>
+      <td>5.54 [4.48, 6.85]</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>SmolVLA (Plus) vs SmolVLA (base)</td>
+      <td>1.30 [0.97, 1.74]</td>
+      <td>0.960</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>pi0 (finetuned) vs SmolVLA (base)</td>
+      <td>4.46 [3.31, 5.99]</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>SmolVLA (Plus) vs SmolVLA (base)</td>
+      <td>1.25 [0.92, 1.70]</td>
+      <td>0.924</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>pi0 (finetuned) vs SmolVLA (base)</td>
+      <td>1.71 [1.27, 2.30]</td>
+      <td>1.000</td>
+    </tr>
+  </tbody>
+</table>
+<h2>任务随机截距标准差</h2>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>task_suite</th>
+      <th>n_tasks</th>
+      <th>task_random_intercept_sd</th>
+      <th>ci95_low</th>
+      <th>ci95_high</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>libero_spatial</td>
+      <td>10</td>
+      <td>0.508</td>
+      <td>0.326</td>
+      <td>0.790</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>10</td>
+      <td>0.454</td>
+      <td>0.291</td>
+      <td>0.708</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>10</td>
+      <td>0.333</td>
+      <td>0.212</td>
+      <td>0.523</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>10</td>
+      <td>0.673</td>
+      <td>0.435</td>
+      <td>1.041</td>
+    </tr>
+  </tbody>
+</table>
+<p>复现：<code>python scripts/analyze_vla_mixed_effects.py</code>（需 <code>statsmodels>=0.14</code>）。</p>
+</body></html>

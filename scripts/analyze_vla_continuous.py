@@ -7,6 +7,7 @@ from the existing six-task protocol without rerunning any model.
 """
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import numpy as np
@@ -49,6 +50,13 @@ def summarize(frame: pd.DataFrame, max_steps: int) -> dict[str, float | int]:
 
 
 def main() -> None:
+    global SHOW, OUT, EXPERIMENTS
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--showcase", default="vla_unified_tasks6")
+    args = parser.parse_args()
+    SHOW = ROOT / "docs" / "showcase" / args.showcase
+    OUT = SHOW / "extended"
+    EXPERIMENTS = SHOW / "experiments"
     OUT.mkdir(parents=True, exist_ok=True)
     condition_rows = []
     scope_rows = []
@@ -83,6 +91,12 @@ def main() -> None:
     table = display[
         ["model", "task_suite", "scope", "success", "success_steps", "timeout", "early_fail", "wall_time", "max_action"]
     ].to_html(index=False, border=0, escape=True)
+    max_tasks = 0
+    for suite_key in SUITES:
+        p = EXPERIMENTS / f"base_{suite_key}" / "vla_episodes.csv"
+        if p.exists():
+            max_tasks = max(max_tasks, int(pd.read_csv(p, usecols=["task_id"])["task_id"].nunique()))
+    title_tasks = f"{max_tasks} 任务" if max_tasks else "统一任务"
     html_text = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VLA continuous and operational metrics</title>
@@ -90,11 +104,11 @@ def main() -> None:
 table{{border-collapse:collapse;width:100%;font-size:.78rem;margin:.6rem 0}}th,td{{border-bottom:1px solid #e4e7eb;padding:.3rem;text-align:center}}
 th{{background:#f0f4f8}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 .note{{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}}</style>
-</head><body><h1>VLA 连续与运行指标（6 任务协议）</h1>
-<p><a href="../report.html">← 返回 6 任务总览</a> · <a href="mixed_effects_report.html">混合效应模型</a> · CSV：<a href="continuous_scope_summary.csv">clean/perturbed 汇总</a> / <a href="continuous_condition_summary.csv">逐条件</a></p>
+</head><body><h1>VLA 连续与运行指标（{title_tasks}协议）</h1>
+<p><a href="../report.html">← 返回总览</a> · <a href="mixed_effects_report.html">混合效应模型</a> · CSV：<a href="continuous_scope_summary.csv">clean/perturbed 汇总</a> / <a href="continuous_condition_summary.csv">逐条件</a></p>
 <div class="note">从已提交的逐回合 CSV 直接计算，无需重跑模型。指标包括：成功率、平均成功步数（time-to-success）、超时率（失败且跑满 max_steps）、早失败率（失败且未跑满）、平均回合 wall time（包含环境步进与策略推理，不能等同于纯推理延迟）和平均最大绝对动作。仍缺逐任务轨迹偏差、任务进度与约束违反等需要额外遥测的指标。</div>
 {table}
-<p>复现：<code>python scripts/analyze_vla_continuous.py</code>。</p>
+<p>复现：<code>python scripts/analyze_vla_continuous.py --showcase {SHOW.name}</code>。</p>
 </body></html>"""
     (OUT / "continuous_metrics_report.html").write_text(html_text, encoding="utf-8")
     print("wrote", OUT / "continuous_scope_summary.csv")

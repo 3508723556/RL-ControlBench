@@ -49,12 +49,17 @@ python scripts/build_showcase_compound_strength.py  # 复合扰动强度对照�
 python scripts/build_showcase_official_alignment.py # 官方 LeRobot clean 对齐（优先读 runs/ 日志，否则读已提交 JSON）
 python scripts/evaluate_world_model_uncertainty.py   # 4 环境深度集成不确定性 + h=1–100 长时域评测
 python scripts/analyze_vla_operational.py            # VLA 延迟/动作平滑度/饱和率/显存与运行描述符汇总
+python scripts/build_showcase_tasks10.py             # 合并 6 任务 + 新任务 2/3/6/9，生成完整 10 任务统一协议展示
+python scripts/analyze_vla_hierarchy.py --showcase vla_unified_tasks10       # 10 任务层级 bootstrap + 精确符号翻转
+python scripts/analyze_vla_mixed_effects.py --showcase vla_unified_tasks10  # 10 任务随机截距混合模型
+python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10     # 10 任务连续/运行指标
 ```
 
 `scripts/check_docs_numbers.py` 会检查：
 
 - 版本徽章与 `pyproject.toml` 一致；
 - 6 任务评分卡/配对差是否与 `docs/showcase/vla_unified_tasks6/*.csv` 一致；
+- 10 任务评分卡、单元级/任务级显著数（9/12、4/12）、Goal mixed-effects OR 与超时率是否与 `docs/showcase/vla_unified_tasks10/*.csv` 一致；
 - 任务层级、混合模型、连续指标、官方对齐、3 种子攻击、复合强度、运动多种子关键数值是否与 CSV 一致；
 - Walker2d / Ant / Hopper / Humanoid 多种子数值与 VLA lock 关键版本。
 

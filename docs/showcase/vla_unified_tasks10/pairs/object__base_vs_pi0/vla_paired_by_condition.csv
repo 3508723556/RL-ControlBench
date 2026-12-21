@@ -1,0 +1,6 @@
+model_a,model_b,condition,n,n_units,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,only_a,only_b,both_success,both_fail
+SmolVLA (base),pi0 (finetuned),action_delay_5,40,40,0.0,0.15,-0.15,-0.25,-0.05,0.02798600699650175,0,6,0,34
+SmolVLA (base),pi0 (finetuned),blur_r8,40,40,0.0,0.85,-0.85,-0.95,-0.725,0.0004997501249375312,0,34,0,6
+SmolVLA (base),pi0 (finetuned),both_cameras_blackout,40,40,0.0,0.8,-0.8,-0.9,-0.675,0.0004997501249375312,0,32,0,8
+SmolVLA (base),pi0 (finetuned),clean,40,40,0.875,0.875,0.0,-0.15,0.15,1.0,4,4,31,1
+SmolVLA (base),pi0 (finetuned),language_override,40,40,0.7,0.725,-0.025,-0.2,0.175,1.0,7,8,21,4

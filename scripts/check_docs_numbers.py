@@ -46,7 +46,8 @@ def check() -> list[str]:
     baseline = normalize((ROOT / "docs" / "benchmark_baseline.md").read_text(encoding="utf-8"))
     power = normalize((ROOT / "docs" / "statistical_power.md").read_text(encoding="utf-8"))
     release17 = normalize((ROOT / "docs" / "release_notes_v1.7.0.md").read_text(encoding="utf-8"))
-    combined = "\n".join([readme, report, baseline, power, release17])
+    release18 = normalize((ROOT / "docs" / "release_notes_v1.8.0.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power, release17, release18])
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     require(version is not None, "pyproject.toml version not found")
     if version:
@@ -96,6 +97,46 @@ def check() -> list[str]:
         require(int(official["official_n_success"].sum()) == 35 and int(official["ours_n_success"].sum()) == 34,
                 "official alignment success totals changed unexpectedly")
         require("35/36" in combined, "docs missing official alignment 35/36 result")
+
+    ten_dir = SHOW / "vla_unified_tasks10"
+    ten_score_path = ten_dir / "scorecard" / "vla_scorecard.csv"
+    ten_pairs_path = ten_dir / "paired_summary.csv"
+    ten_hier_path = ten_dir / "hierarchical" / "paired_hierarchical_summary.csv"
+    require(all(p.exists() for p in (ten_score_path, ten_pairs_path, ten_hier_path)),
+            "10-task VLA showcase outputs missing")
+    if all(p.exists() for p in (ten_score_path, ten_pairs_path, ten_hier_path)):
+        ten_score = pd.read_csv(ten_score_path)
+        ten_pairs = pd.read_csv(ten_pairs_path)
+        ten_hier = pd.read_csv(ten_hier_path)
+        require(len(ten_score) == 12 and int(ten_score["n_tasks"].min()) == 10,
+                "10-task scorecard should contain 12 model-suite rows with 10 tasks")
+        require(int((ten_pairs["p_holm"] < 0.05).sum()) == 9,
+                "10-task unit-level Holm significant count changed unexpectedly")
+        require(int((ten_hier["p_holm_task"] < 0.05).sum()) == 4,
+                "10-task task-level Holm significant count changed unexpectedly")
+        goal_pi0 = ten_pairs[(ten_pairs["suite"] == "goal") & (ten_pairs["model_a"] == "SmolVLA (base)") & (ten_pairs["model_b"] == "pi0 (finetuned)")].iloc[0]
+        require(abs(float(goal_pi0["mean_diff"]) + 0.365) < 0.002,
+                "10-task Goal base-pi0 paired difference changed unexpectedly")
+        task_pi0 = ten_hier[(ten_hier["suite_key"] == "goal") & (ten_hier["model_a"] == "SmolVLA (base)") & (ten_hier["model_b"] == "pi0 (finetuned)")].iloc[0]
+        require(abs(float(task_pi0["p_holm_task"]) - 0.0234375) < 0.002,
+                "10-task Goal base-pi0 task-level Holm p changed unexpectedly")
+        score_row = ten_score[(ten_score["task_suite"] == "libero_goal") & (ten_score["model"].str.startswith("pi0"))].iloc[0]
+        require(abs(float(score_row["nominal_success"]) - 0.8625) < 0.002,
+                "10-task Goal pi0 clean success changed unexpectedly")
+        require("vla_unified_tasks10/report.html" in combined,
+                "docs missing 10-task VLA showcase link")
+        require("9/12" in combined and "4/12" in combined,
+                "docs missing 10-task unit/task-level significance counts")
+        require("5.54" in combined and "-19.3" in combined,
+                "docs missing 10-task mixed-model or paired result")
+        ten_me = pd.read_csv(ten_dir / "extended" / "mixed_effects_model_effects.csv")
+        goal_or = ten_me[(ten_me["task_suite"] == "libero_goal") & (ten_me["comparison"].str.startswith("pi0"))].iloc[0]
+        require(abs(float(goal_or["odds_ratio"]) - 5.541) < 0.02,
+                "10-task Goal pi0 mixed-effects OR changed unexpectedly")
+        ten_cont = pd.read_csv(ten_dir / "extended" / "continuous_scope_summary.csv")
+        base_goal = ten_cont[(ten_cont["model"] == "SmolVLA (base)") & (ten_cont["task_suite"] == "libero_goal") & (ten_cont["scope"] == "overall")].iloc[0]
+        require(abs(float(base_goal["timeout_rate"]) - 0.7325) < 0.005,
+                "10-task Goal base timeout rate changed unexpectedly")
 
     attack = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "attack_summary.csv")
     for model in ("SmolVLA (base)", "SmolVLA (Plus)"):
@@ -181,7 +222,7 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-97%20passed" in readme, "README tests badge is not 97")
+    require("tests-98%20passed" in readme, "README tests badge is not 98")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
     require(template_count == 18, f"expected 18 bundled templates, found {template_count}")
 

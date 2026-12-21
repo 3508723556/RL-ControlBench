@@ -9,6 +9,7 @@ across tasks and conditions under a parametric random-effects assumption.
 """
 from __future__ import annotations
 
+import argparse
 import html
 from pathlib import Path
 
@@ -34,6 +35,13 @@ SUITES = {
 
 
 def main() -> None:
+    global SHOW, OUT, EXPERIMENTS
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--showcase", default="vla_unified_tasks6")
+    args = parser.parse_args()
+    SHOW = ROOT / "docs" / "showcase" / args.showcase
+    OUT = SHOW / "extended"
+    EXPERIMENTS = SHOW / "experiments"
     try:
         import statsmodels.api as sm
     except ImportError as exc:
@@ -129,6 +137,7 @@ def main() -> None:
     for column in ("task_random_intercept_sd", "ci95_low", "ci95_high"):
         var_table[column] = var_table[column].map(lambda v: f"{v:.3f}")
     var_html = var_table.to_html(index=False, border=0, escape=True)
+    n_tasks = int(variance_df["n_tasks"].max())
     html_text = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VLA task random-intercept mixed model</title>
@@ -137,8 +146,8 @@ table{{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0}}th,t
 th{{background:#f0f4f8}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 .note{{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}}</style>
 </head><body><h1>VLA 任务随机截距 Logistic 混合模型</h1>
-<p><a href="../report.html">← 返回 6 任务总览</a> · <a href="../hierarchical/report.html">任务层级敏感性</a> · CSV：<a href="mixed_effects_model_effects.csv">模型效应</a> / <a href="mixed_effects_condition_effects.csv">条件效应</a> / <a href="mixed_effects_task_variance.csv">任务方差</a></p>
-<div class="note">每个套件单独拟合 Bernoulli-logit 混合模型：固定效应为 model + condition（参考分别为 SmolVLA base 与 clean），随机效应为 task_id 随机截距；采用 statsmodels <code>BinomialBayesMixedGLM</code> 变分贝叶斯近似。OR 与 95% 可信区间来自后验均值 ±1.96 后验 SD。仅 6 个任务，方差参数本身不确定性较大；该分析是对精确任务级符号翻转（0/12 Holm 显著）的参数化补充，不替代后者。</div>
+<p><a href="../report.html">← 返回总览</a> · <a href="../hierarchical/report.html">任务层级敏感性</a> · CSV：<a href="mixed_effects_model_effects.csv">模型效应</a> / <a href="mixed_effects_condition_effects.csv">条件效应</a> / <a href="mixed_effects_task_variance.csv">任务方差</a></p>
+<div class="note">每个套件单独拟合 Bernoulli-logit 混合模型：固定效应为 model + condition（参考分别为 SmolVLA base 与 clean），随机效应为 task_id 随机截距；采用 statsmodels <code>BinomialBayesMixedGLM</code> 变分贝叶斯近似。OR 与 95% 可信区间来自后验均值 ±1.96 后验 SD。每套件 {n_tasks} 个任务；方差参数本身仍有不确定性，该分析是对精确任务级符号翻转检验的参数化补充，不替代后者。</div>
 <h2>模型效应（相对 SmolVLA base，跨条件平均）</h2>
 {table}
 <h2>任务随机截距标准差</h2>

@@ -8,6 +8,7 @@ unit-level analysis.
 """
 from __future__ import annotations
 
+import argparse
 import html
 from pathlib import Path
 
@@ -72,7 +73,8 @@ def write_report(model_df: pd.DataFrame, pair_df: pd.DataFrame) -> None:
     ax.set_yticklabels(labels, fontsize=8)
     ax.invert_yaxis()
     ax.set_xlabel("Paired success difference (A - B)")
-    ax.set_title("Unit-level vs task-hierarchical 95% CI (6 tasks per suite)")
+    n_tasks = int(pair_df["n_tasks"].max())
+    ax.set_title(f"Unit-level vs task-hierarchical 95% CI ({n_tasks} tasks per suite)")
     ax.grid(axis="x", alpha=0.25)
     plot_path = plot_dir / "hierarchical_paired_forest.png"
     fig.savefig(plot_path, dpi=220, bbox_inches="tight")
@@ -104,6 +106,13 @@ def write_report(model_df: pd.DataFrame, pair_df: pd.DataFrame) -> None:
         model_table[column] = (100 * model_table[column]).round(1)
     model_html = model_table.to_html(index=False, border=0, escape=True)
     significant = int((pair_df["p_holm_task"] < 0.05).sum())
+    n_patterns = 1 << n_tasks
+    min_p = 2.0 / n_patterns
+    paired_path = SHOW / "paired_summary.csv"
+    unit_sig_text = ""
+    if paired_path.exists():
+        paired = pd.read_csv(paired_path)
+        unit_sig_text = f"（原有单元级 Holm 显著为 {int((paired['p_holm'] < 0.05).sum())}/{len(paired)}）"
     html_text = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Task-hierarchical VLA sensitivity analysis</title>
@@ -112,20 +121,26 @@ table{{border-collapse:collapse;width:100%;font-size:.8rem;margin:.6rem 0}}th,td
 th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 .note{{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}}</style>
 </head><body><h1>Task-hierarchical sensitivity analysis</h1>
-<p><a href="../report.html">← 返回 6 任务总览</a> · 数据：<code>model_hierarchical_summary.csv</code> / <code>paired_hierarchical_summary.csv</code></p>
-<div class="note">Wilson 区间与原有配对检验按 <code>(task, episode)</code> 单元计算，回答的是“已测任务集”上的问题；本页先按任务重采样、再在任务内重采样初始状态，并对 6 个任务做精确任务级符号翻转检验（2^6=64 种符号模式），用于检验对“新任务”的外推。6 个任务时任务级最小双侧 p 为 0.03125，经 12 组 Holm 校正后任何单组都无法达到 0.05。</div>
+<p><a href="../report.html">← 返回总览</a> · 数据：<code>model_hierarchical_summary.csv</code> / <code>paired_hierarchical_summary.csv</code></p>
+<div class="note">Wilson 区间与原有配对检验按 <code>(task, episode)</code> 单元计算，回答的是“已测任务集”上的问题；本页先按任务重采样、再在任务内重采样初始状态，并对 {n_tasks} 个任务做精确任务级符号翻转检验（2^{n_tasks}={n_patterns} 种符号模式），用于检验对“新任务”的外推。{n_tasks} 个任务时任务级最小双侧 p 为 {min_p:.5f}；12 组 Holm 首门槛为 0.00417。</div>
 <h2>配对差异：单元级 vs 任务层级 95% CI</h2>
 <img src="plots/hierarchical_paired_forest.png" alt="Unit-level versus task-hierarchical paired confidence intervals">
-<p>任务级 Holm 显著：<b>{significant}/{len(pair_df)}</b>（原有单元级 Holm 显著为 6/12）。</p>
+<p>任务级 Holm 显著：<b>{significant}/{len(pair_df)}</b>{unit_sig_text}。</p>
 {pair_table}
 <h2>单模型总体成功率（全部 5 条件）</h2>
 {model_html}
-<p>报告生成命令：<code>python scripts/analyze_vla_hierarchy.py</code>。</p>
+<p>报告生成命令：<code>python scripts/analyze_vla_hierarchy.py --showcase {SHOW.name}</code>。</p>
 </body></html>"""
     (OUT / "report.html").write_text(html_text, encoding="utf-8")
 
 
 def main() -> None:
+    global SHOW, OUT
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--showcase", default="vla_unified_tasks6")
+    args = parser.parse_args()
+    SHOW = ROOT / "docs" / "showcase" / args.showcase
+    OUT = SHOW / "hierarchical"
     OUT.mkdir(parents=True, exist_ok=True)
     model_rows = []
     pair_rows = []

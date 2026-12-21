@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）；v1.6.0 新增任务随机截距混合模型、连续/运行指标、官方 LeRobot clean 流程对齐（35/36 逐回合一致）、梯度/防御感知攻击 3 种子重复与复合扰动三档强度对照，并新增 CLI `--seed` 覆盖与运行计时字段；v1.7.0 新增动作 L2、相邻动作变化 L2、饱和率、策略前向 P50/P95 延迟与峰值显存遥测，并完成 3 模型 × 6 条件 × n=12 的运行遥测审计。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）；v1.6.0 新增任务随机截距混合模型、连续/运行指标、官方 LeRobot clean 流程对齐（35/36 逐回合一致）、梯度/防御感知攻击 3 种子重复与复合扰动三档强度对照，并新增 CLI `--seed` 覆盖与运行计时字段；v1.7.0 新增动作 L2、相邻动作变化 L2、饱和率、策略前向 P50/P95 延迟与峰值显存遥测，并完成 3 模型 × 6 条件 × n=12 的运行遥测审计；v1.8.0 将统一协议扩展到四套件完整 10 个任务（3600 回合），单元级 9/12、任务层级精确检验 4/12 Holm 显著。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -784,3 +784,22 @@ strong vs mild 配对差为 base −41.7、Plus −50.0、pi0 −41.7 pts；12 �
 | pi0 微调 | 50.0% | 211.4 ms | 8617 MB | 0.106→0.543 | 30.6% |
 
 成功数/12（clean / blur / delay5 / language / strong / sensor+language）：base 12/0/8/1/1/0，Plus 12/9/8/3/6/0，pi0 10/7/6/7/2/4。所有失败均为超时，无 early termination；饱和率≥0.5 的回合为 0，饱和率在 clean 反而更高，因此不能区分这些失败。高动作变化（>2×clean 均值）在成功回合中仅占 9.1%/21.1%/5.6%。注意：共享 4090 的延迟受其他任务竞争影响，不是纯推理基准；这些描述符是启发式运行信号，不是因果/语义失败标签，仍缺任务进度与轨迹偏差遥测。完整见 [vla_operational_audit/report.html](showcase/vla_operational_audit/report.html)。
+
+## 15. v1.8.0：完整 10 任务统一协议（任务 0–9）
+
+在原有 6 任务（0/1/4/5/7/8）基础上，新增任务 2/3/6/9，覆盖四个 LIBERO 套件全部 10 个任务；三模型统一 `action_steps=10`、seed=1000、5 条件（clean / blur_r8 / both_cameras_blackout / action_delay_5 / language_override）。Spatial/Goal 每任务 8 初始状态（80 聚类、n=80/条件，400 回合/模型/套件）；Object/Long-10 每任务 4 初始状态（40 聚类、n=40/条件，200 回合/模型/套件）；每模型 1200 回合，共 3600 回合。构建命令：
+
+```bash
+python scripts/build_showcase_tasks10.py
+python scripts/analyze_vla_hierarchy.py --showcase vla_unified_tasks10
+python scripts/analyze_vla_mixed_effects.py --showcase vla_unified_tasks10
+python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10
+```
+
+结果摘要：
+
+- 单元级 12 组配对 **9/12 通过 Holm**：Spatial/Goal/Object 各 3 对全部显著，Long-10 0/3（base−pi0 −13.0 pts，Holm 0.129）。
+- 任务层级精确检验（2¹⁰=1024，最小双侧 p=0.001953）**4/12 通过 Holm**：Spatial base−pi0 −19.3 pts（Holm 0.039）、Goal base−pi0 −36.5（0.023）、Object base−pi0 −36.5（0.023）、Object Plus−pi0 −28.0（0.039）；其余 8 组未通过（如 Goal base−Plus p=0.039、Holm 0.125）。
+- 评分卡 clean / 平均扰动 / 保持率：Spatial base 90.0/16.6/0.184、Plus 97.5/25.6/0.263、pi0 67.5/46.3/0.685；Goal 90.0/10.9/0.122、96.3/21.3/0.221、86.3/57.5/0.667；Object 87.5/17.5/0.200、97.5/25.6/0.263、87.5/63.1/0.721；Long-10 70.0/12.5/0.179、77.5/18.8/0.242、42.5/35.6/0.838。
+- 10 任务混合模型 OR（vs base）：Goal pi0 5.54 [4.48, 6.85]、Plus 1.53 [1.23, 1.91]；Spatial pi0 2.59 [2.09, 3.22]；Object pi0 4.46 [3.31, 5.99]；Long-10 pi0 1.71 [1.27, 2.30]；任务随机截距 SD 0.333–0.673。
+- 完整结果见 [vla_unified_tasks10/report.html](showcase/vla_unified_tasks10/report.html)、[任务层级](showcase/vla_unified_tasks10/hierarchical/report.html)、[混合模型](showcase/vla_unified_tasks10/extended/mixed_effects_report.html) 与 [连续指标](showcase/vla_unified_tasks10/extended/continuous_metrics_report.html)。6 任务版本留在 `vla_unified_tasks6/` 作为历史对照。

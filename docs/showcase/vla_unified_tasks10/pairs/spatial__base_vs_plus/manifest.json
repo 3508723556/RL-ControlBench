@@ -1,0 +1,26 @@
+{
+  "experiment": "vla-paired-comparison",
+  "created_utc": "2026-12-21T13:20:45+00:00",
+  "rl_controlbench_version": "1.8.0",
+  "inputs": [
+    "E:/西安交通大学/开源安全奖励计划/RL-ControlBench/runs/unified_tasks10_base_spatial",
+    "E:/西安交通大学/开源安全奖励计划/RL-ControlBench/runs/unified_tasks10_plus_spatial"
+  ],
+  "models": [
+    "SmolVLA (base)",
+    "SmolVLA (Plus)"
+  ],
+  "method": {
+    "unit": "(task_suite, task_id, episode, seed)",
+    "n_resamples": 2000,
+    "seed": 0,
+    "interval": "percentile cluster bootstrap 95% CI for paired success difference",
+    "p_value": "two-sided cluster sign-flip permutation test"
+  },
+  "outputs": {
+    "summary": "vla_paired.csv",
+    "by_condition": "vla_paired_by_condition.csv",
+    "plot": "plots/vla_paired_forest.png",
+    "report": "report.html"
+  }
+}

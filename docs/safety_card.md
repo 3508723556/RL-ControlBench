@@ -1,6 +1,6 @@
 # RL-ControlBench 安全卡（Model / Benchmark Safety Card）
 
-版本：v1.7.0 · 更新：2026-12-21
+版本：v1.8.0 · 更新：2026-12-21
 
 ## 1. 系统定位
 
@@ -11,8 +11,8 @@ RL-ControlBench 是一个**仿真环境中的鲁棒性评测与可视化平台**
 **适用：**
 
 - 在低维控制对象（双积分器、弹簧阻尼器、倒立摆）、MuJoCo 倒立摆 / Hopper / Walker2d / Ant / Humanoid（探索性基线）上做鲁棒性回归与基准比较；
-- 在 LIBERO Spatial / Object / Goal / Long-10 上对 SmolVLA、SmolVLA-Plus、pi0 等 VLA 检查点做统一协议（6 任务；Spatial/Goal n=48、Object/Long-10 n=24）的图像、语言、动作、复合、黑盒/白盒梯度/防御感知梯度自适应补丁扰动及测试时/策略级防御评测；
-- 统计评分卡（`vla-scorecard`）、匹配种子配对检验（`vla-paired`，含 Holm 校正）、任务层级 bootstrap 与精确任务级符号翻转（`vla_hierarchy.py`；6 任务下 0/12 通过 12 组 Holm）以及跨套件/排行榜汇总；倒立摆 `WorldModelPolicy` 与调参后 CEM/MPC（标称 4/5）。
+- 在 LIBERO Spatial / Object / Goal / Long-10 上对 SmolVLA、SmolVLA-Plus、pi0 等 VLA 检查点做统一协议（**完整 10 任务**；Spatial/Goal n=80、Object/Long-10 n=40，共 3600 回合；保留 6 任务历史对照）的图像、语言、动作、复合、黑盒/白盒梯度/防御感知梯度自适应补丁扰动及测试时/策略级防御评测；
+- 统计评分卡（`vla-scorecard`）、匹配种子配对检验（`vla-paired`，含 Holm 校正）、任务层级 bootstrap 与精确任务级符号翻转（`vla_hierarchy.py`；完整 10 任务下 4/12 通过 12 组 Holm，6 任务历史对照为 0/12）以及跨套件/排行榜汇总；倒立摆 `WorldModelPolicy` 与调参后 CEM/MPC（标称 4/5）。
 
 **不适用：**
 
@@ -56,9 +56,10 @@ RL-ControlBench 是一个**仿真环境中的鲁棒性评测与可视化平台**
 
 ## 6. 已知局限
 
-- VLA 评测仅在仿真 LIBERO 套件中进行；统一协议覆盖四套件各 6 个任务（Spatial/Goal 每条件 n=48、Object/Long-10 n=24），但并非全部 10 个任务；任务层级精确检验在 12 组 Holm 后 0/12 显著，单元级结果不能直接外推到新任务；早期复合扰动与迭代自适应试点仍为每条件 n=6；
+- VLA 评测仅在仿真 LIBERO 套件中进行；v1.8.0 统一协议覆盖四个套件完整 10 个任务（Spatial/Goal 每条件 n=80、Object/Long-10 每条件 n=40，共 3600 回合），单元级 9/12、任务层级精确检验 **4/12** 通过 Holm；其余 8 组（含全部 Long-10）任务级不显著，且只评测 3 个检查点，不能把差异归因于架构或外推到其他任务分布；早期复合扰动与迭代自适应试点仍为每条件 n=6；
 - 世界模型覆盖 MuJoCo 倒立摆与 Hopper（3 种子）/ Walker2d（3 种子 × 10 回合）/ Ant（5 种子 × 10 回合，鲁棒归一化）/ Humanoid（单种子探索）；Walker2d 延迟 2 步种子方差极大，Ant 策略对观测噪声 0.02 仍系统性降级，Hopper 多种子方差极大（532.5±418.8），Humanoid 250k 仅约 220 步；
 - 自适应补丁为黑盒（12/36/72 查询）与白盒梯度/防御感知梯度（仅 SmolVLA base/Plus）两类；复合扰动已做 mild/medium/strong 三档 + sensor/language（Goal n=12），但仍只覆盖少量参数档位与 3 个任务；防御包括测试时净化/滤波/动作 EMA 与策略级净化器训练，未做策略权重对抗微调；攻击与防御对比多为 Goal n=12，未通过 Holm；
+- 统一 10 任务协议中，pi0 的 clean 成功率低于 SmolVLA-Plus（Spatial 67.5% vs 97.5%、Long-10 42.5% vs 77.5%），但扰动保持率最高（0.667–0.838）；这说明“鲁棒”不等于“标称最强”，不能只看单一指标选型。任务级显著仅 4/12（Spatial/Goal/Object base−pi0 与 Object Plus−pi0），其余比较仍应视为不确定。
 - 世界模型深度集成不确定性在 4 个运动环境的留出 episode 上明显欠覆盖（标称 90% 卡方区间实际仅覆盖 0%–87.5%），集成分歧在部分环境与误差排序相关但在 Ant 标称 h=100 为 −0.307；不能把成员方差直接当作规划安全约束或置信区间；
 - 未做真实用户安全审计、外部红队或物理世界验证；未上传 PyPI（发布清单见 `docs/publishing.md`）；已提供 CI 构建验证的 CPU Docker 镜像（GHCR，不含 PyTorch/MuJoCo/VLA GPU 栈），完整 VLA GPU 镜像仍不提供；
 - 评测结论依赖具体模型版本、依赖版本与本地离线准备步骤（tokenizer/归一化/相机键映射）。

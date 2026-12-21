@@ -1,0 +1,21 @@
+{
+  "experiment": "vla-model-comparison",
+  "created_utc": "2026-12-21T13:20:45+00:00",
+  "rl_controlbench_version": "1.8.0",
+  "models": [
+    "SmolVLA (base)",
+    "SmolVLA (Plus)",
+    "pi0 (finetuned)"
+  ],
+  "inputs": [
+    "E:/西安交通大学/开源安全奖励计划/RL-ControlBench/runs/unified_tasks10_base_long10",
+    "E:/西安交通大学/开源安全奖励计划/RL-ControlBench/runs/unified_tasks10_plus_long10",
+    "E:/西安交通大学/开源安全奖励计划/RL-ControlBench/runs/unified_tasks10_pi0_long10"
+  ],
+  "n_summary_rows": 15,
+  "outputs": {
+    "comparison": "vla_comparison.csv",
+    "plot": "plots/vla_model_comparison.png",
+    "report": "report.html"
+  }
+}

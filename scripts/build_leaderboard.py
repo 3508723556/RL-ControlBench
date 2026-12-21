@@ -343,7 +343,7 @@ def main() -> None:
             f"<td>{float(r['mean_peak_gpu_memory_mb']):.0f}</td></tr>"
         )
     v17_blocks = f"""
-<h2>0. v1.7.0 新增：世界模型深度集成不确定性与 VLA 运行遥测</h2>
+<h2>1. v1.7.0 新增：世界模型深度集成不确定性与 VLA 运行遥测</h2>
 <p class="lead"><b>世界模型长时域与校准：</b>5 成员集成逐成员独立滚动，7 条件 × 8 episode × 10 起点，horizon=1/5/10/20/50/100。标称条件下留出 episode 的 90% 卡方区间实际覆盖率 {cov_min:.1f}%–{cov_max:.1f}%（名义 90%），集成分歧与误差的秩相关在部分环境较强、在 Ant 标称 h=100 为 −0.307，不能直接作为规划安全约束。报告：<a href="showcase/world_model_uncertainty/report.html">world_model_uncertainty/report.html</a>。</p>
 <div class="scroll"><table>
 <tr><th>环境</th><th>标称 h=1 NMSE</th><th>h=20</th><th>h=50</th><th>h=100</th><th>obs0.02 h=100</th></tr>
@@ -353,6 +353,43 @@ def main() -> None:
 <div class="scroll"><table>
 <tr><th>模型</th><th>回合</th><th>成功率</th><th>策略 P95 (ms)</th><th>动作变化 L2</th><th>饱和率</th><th>峰值显存 (MB)</th></tr>
 {''.join(op_rows)}
+</table></div>
+"""
+    ten_score = pd.read_csv(SHOW / "vla_unified_tasks10" / "scorecard" / "vla_scorecard.csv")
+    ten_pairs = pd.read_csv(SHOW / "vla_unified_tasks10" / "paired_summary.csv").set_index(["suite", "tag"])
+    ten_hier = pd.read_csv(SHOW / "vla_unified_tasks10" / "hierarchical" / "paired_hierarchical_summary.csv").set_index(["suite_key", "model_a", "model_b"])
+    ten_pairs_simple = pd.read_csv(SHOW / "vla_unified_tasks10" / "paired_summary.csv")
+    ten_score_rows = []
+    for _, r in ten_score.iterrows():
+        ten_score_rows.append(
+            f"<tr><td>{html.escape(str(r['model']))}</td>"
+            f"<td>{pct(r['nominal_success'])} / {pct(r['mean_perturbed_success'])} / {float(r['robustness_retention']):.3f}</td>"
+            f"<td>{html.escape(str(r['worst_condition']))} ({pct(r['worst_condition_success'])})</td>"
+            f"<td>{int(r['n_episodes'])}</td></tr>"
+        )
+    ten_pair_rows = []
+    for _, r in ten_pairs_simple.iterrows():
+        hr = ten_hier.loc[(r["suite"], r["model_a"], r["model_b"])]
+        ten_pair_rows.append(
+            f"<tr><td>{html.escape(str(r['suite']))}</td>"
+            f"<td>{html.escape(str(r['model_a']))} − {html.escape(str(r['model_b']))}</td>"
+            f"<td>{int(r['n_units'])}</td><td>{signed_pts(r['mean_diff'])}</td>"
+            f"<td>{float(r['p_holm']):.3f}</td>"
+            f"<td>{float(hr['task_perm_p_two_sided']):.4f}</td>"
+            f"<td>{float(hr['p_holm_task']):.3f}</td></tr>"
+        )
+    ten_unit_sig = int((ten_pairs_simple["p_holm"] < 0.05).sum())
+    ten_task_sig = int((ten_hier["p_holm_task"] < 0.05).sum())
+    v18_blocks = f"""
+<h2>0. v1.8.0 新增：完整 10 任务统一 VLA 协议（3600 回合）</h2>
+<p class="lead">四个 LIBERO 套件全部任务 0–9 × 5 条件 × 3 模型，统一 <code>action_steps=10</code>、seed=1000：Spatial/Goal 80 聚类（n=80/条件，400 回合/模型/套件），Object/Long-10 40 聚类（n=40/条件，200 回合/模型/套件），每模型 1200 回合。单元级 <b>{ten_unit_sig}/12</b> 通过 Holm；10 任务精确任务级符号翻转（2¹⁰=1024，最小 p=0.001953）<b>{ten_task_sig}/12</b> 通过 Holm。报告：<a href="showcase/vla_unified_tasks10/report.html">vla_unified_tasks10/report.html</a> · <a href="showcase/vla_unified_tasks10/hierarchical/report.html">任务层级</a> · <a href="showcase/vla_unified_tasks10/extended/mixed_effects_report.html">混合模型</a>。</p>
+<div class="scroll"><table>
+<tr><th>模型 · 套件</th><th>clean / 平均扰动 / 保持率</th><th>最差条件</th><th>总回合</th></tr>
+{''.join(ten_score_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.8rem"><table>
+<tr><th>套件</th><th>对比</th><th>聚类</th><th>配对差</th><th>单元级 Holm</th><th>任务级精确 p</th><th>任务级 Holm</th></tr>
+{''.join(ten_pair_rows)}
 </table></div>
 """
     html_text = f"""<!doctype html>
@@ -372,9 +409,10 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </style></head><body><main>
 <h1>RL-ControlBench Leaderboard</h1>
 <p class="lead">当前仓库可验证结果的静态排行榜。不同实验协议分开展示，所有数字可追溯到各运行目录的逐回合 CSV 与配置。</p>
-<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务，早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 任务最小 p=0.03125 大于首门槛 0.00417，单元级结果不能直接外推到新任务。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）与复合扰动强度对照（mild/medium/strong + sensor/language）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件），共 3600 回合。单元级 12 组配对中 <b>9/12 通过 Holm</b>，10 任务任务级精确检验（2¹⁰=1024，最小 p=0.001953）<b>4/12 通过 Holm</b>（Spatial/Goal/Object base−pi0 与 Object Plus−pi0）；其余 8 组（含全部 Long-10）任务级不显著，需结合任务层级 CI。6 任务（0/1/4/5/7/8）历史对照保留（单元级 6/12、任务级 0/12）。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）与复合扰动强度对照（mild/medium/strong + sensor/language）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+{v18_blocks}
 {v17_blocks}
-<h2>1. 统一动作分块 + 四套件 6 任务协议与任务层级分析（v1.5.0，action_steps=10）</h2>
+<h2>2. 统一动作分块 + 四套件 6 任务协议与任务层级分析（v1.5.0 历史对照，action_steps=10）</h2>
 <p class="lead"><b>任务层级敏感性：</b>按任务有放回重采样、再在任务内重采样初始状态，并对 6 个任务均值差做精确符号翻转；12 组 Holm 后 <b>0/12 显著</b>。例如 Goal base−pi0 单元级 Holm 0.006，但任务级 p=0.03125、Holm 0.375；Goal Plus−pi0 任务级 p=0.1875、Holm 0.875。完整结果：<a href="showcase/vla_unified_tasks6/hierarchical/report.html">任务层级报告</a> · <a href="showcase/vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv">任务层级配对 CSV</a> · <a href="statistical_power.md">功效分析</a>。参数化补充：<a href="showcase/vla_unified_tasks6/extended/mixed_effects_report.html">任务随机截距 Logistic 混合模型</a>（Goal pi0 vs base OR 3.73 [2.86, 4.87]）与 <a href="showcase/vla_unified_tasks6/extended/continuous_metrics_report.html">连续指标</a>（Goal 超时率 base 68.3% / Plus 56.3% / pi0 37.1%）；官方 <code>lerobot-eval</code> clean Goal 对齐 <a href="showcase/vla_official_alignment/report.html">35/36 逐回合一致</a>。</p>
 <p class="lead"><b>Spatial / Goal</b>：6 任务 × 8 初始状态（episode 0–7）× 5 条件 = 240 回合/模型/套件，n=48/条件，48 聚类。评分卡与 12 组 family 内 Holm 校正配对检验（单元级）：</p>
 {unified_blocks_24}
@@ -382,7 +420,7 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 {unified_blocks_12}
 <p class="lead">完整报告：<a href="showcase/vla_unified_tasks6/report.html">6 任务总览</a> · <a href="showcase/vla_unified_tasks6/scorecard/report.html">6 任务评分卡</a> · <a href="showcase/vla_unified_tasks6/paired_summary.csv">配对 CSV</a> · 历史 3 任务对照：<a href="showcase/vla_unified24/report.html">Spatial/Goal 24 聚类</a> · <a href="showcase/vla_unified12_other/report.html">Object/Long-10 12 聚类</a>。</p>
 
-<h2>2. 白盒梯度补丁与策略级防御 v3（v1.4.0，Goal，n=12/条件）</h2>
+<h2>3. 白盒梯度补丁与策略级防御 v3（v1.4.0，Goal，n=12/条件）</h2>
 <p class="lead">攻击：冻结 SmolVLA，经 <code>_get_action_chunk</code> 反传到 128×128 图像，24×24 补丁 30 步 sign-PGD（lr 0.08；base 9 候选，Plus 7 候选）；pi0 未做梯度反传。防御 v3：<code>resunet_v2</code> 用冻结 SmolVLA 动作块 MSE 训练（120 帧，验证动作 MSE 0.3447→0.1671），策略权重保持冻结。</p>
 <div class="scroll"><table>
 <tr><th>模型</th><th>clean</th><th>梯度</th><th>黑盒 12q</th><th>黑盒 36q</th><th>黑盒 72q</th><th>黑盒 36q/32px</th><th>梯度平均动作偏移</th></tr>
@@ -418,7 +456,7 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 <h3 style="margin-top:1rem">2.2 复合扰动强度对照（v1.6.0，Goal，n=12/条件）</h3>
 <p class="lead">三档视觉+动作（mild/medium/strong）+ sensor/language 成功数/12：base 6/5/1/0、Plus 12/5/6/0、pi0 7/6/2/4。strong vs mild 为 −41.7 / −50.0 / −41.7 pts，12 组 Holm 后均不显著（最小 0.352）；Plus 上 medium 5/12 &lt; strong 6/12，强度并非严格单调。完整报告：<a href="showcase/vla_compound_strength/report.html">复合扰动强度对照</a>。</p>
 
-<h2>3. 迭代式黑盒补丁与攻击缩放/防御 v1/v2（历史对照）</h2>
+<h2>4. 迭代式黑盒补丁与攻击缩放/防御 v1/v2（历史对照）</h2>
 <p class="lead">3.1 迭代式黑盒自适应视觉补丁：12 vs 36 次查询（Goal，n=6/条件）。</p>
 <div class="scroll"><table>
 <tr><th>模型</th><th>条件</th><th>成功</th><th>平均查询数</th><th>平均动作偏移 L2</th><th>平均步数</th></tr>
@@ -439,7 +477,7 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </table></div>
 <p class="lead">完整报告：<a href="showcase/vla_adaptive_iterative/report.html">迭代自适应补丁</a> · <a href="showcase/vla_attack_defense_v2/report.html">攻击缩放与防御 v2</a> · <a href="showcase/vla_defense/report.html">防御 v1</a>。</p>
 
-<h2>4. 运动控制：多随机种子 × 10 回合、Ant 鲁棒归一化与倒立摆 MPC</h2>
+<h2>5. 运动控制：多随机种子 × 10 回合、Ant 鲁棒归一化与倒立摆 MPC</h2>
 <p class="lead">Walker2d（300k，3 种子）、Ant（80k，5 种子）、Hopper（120k，3 种子）与 Humanoid（250k，单种子探索）每条件策略 <b>10 回合</b> × 最多 1000 步；表中为 mean±std（样本标准差 ddof=1）；世界模型为 5 模型集成，rollout 每条件 8 回合 × 10 起点（每步长 n=80）。Ant 使用 <code>--state-std-floor 0.05</code> 鲁棒归一化世界模型（保护 24 维近常量接触力特征）。</p>
 <div class="scroll"><table>
 <tr><th>环境</th><th>条件</th><th>种子数</th><th>生存步数</th><th>fall rate</th><th>前进速度</th><th>回报</th><th>WM h=1 NMSE</th><th>WM h=20 NMSE</th></tr>
@@ -457,25 +495,25 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </table></div>
 <p class="lead">报告：<a href="showcase/locomotion_multiseed/report.html">Walker2d 3 / Ant 5 / Hopper 3 / Humanoid 1 种子 × 10 回合</a> · <a href="showcase/ant_world_model/robust_normalization_report.html">Ant 鲁棒归一化消融</a> · <a href="showcase/ant_world_model/noise_augmentation_ablation.csv">Ant 状态噪声增广（负结果）</a> · <a href="showcase/hopper_world_model/report.html">Hopper</a> · <a href="showcase/humanoid_world_model/report.html">Humanoid</a> · <a href="showcase/walker2d_world_model/report.html">Walker2d seed 0</a> · <a href="showcase/ant_world_model/report.html">Ant seed 0</a> · <a href="showcase/mujoco_world_model_mpc/report.html">MPC</a>。</p>
 
-<h2>5. 跨 LIBERO 四套件矩阵（每条件 n=6，原生动作分块，历史探索）</h2>
+<h2>6. 跨 LIBERO 四套件矩阵（每条件 n=6，原生动作分块，历史探索）</h2>
 <p class="lead">每格为 <b>clean / 平均扰动 / 保持率</b>；动作分块：SmolVLA base 10、SmolVLA-Plus 50、pi0 50。完整定义见 <a href="showcase/vla_crosssuite/scorecard/report.html">跨套件评分卡</a>。</p>
 <div class="scroll"><table>
 <tr><th>模型</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th></tr>
 {''.join(cross_rows)}
 </table></div>
 
-<h2>6. 复合扰动与 12 查询自适应补丁早期试点（Goal，n=6/条件，action_steps=10）</h2>
+<h2>7. 复合扰动与 12 查询自适应补丁早期试点（Goal，n=6/条件，action_steps=10）</h2>
 <div class="scroll"><table>
 <tr><th>模型</th><th>clean</th><th>复合：模糊+偏移+亮度+延迟+噪声</th><th>复合：30% 遮挡+腕部黑屏+指令劫持</th><th>自适应视觉补丁（12 查询）</th></tr>
 {''.join(comp_rows)}
 </table></div>
 <p class="lead">完整报告：<a href="showcase/vla_compound_adaptive/report.html">复合扰动与自适应补丁试点</a>。</p>
 
-<h2>7. 协议说明与局限</h2>
+<h2>8. 协议说明与局限</h2>
 <ul>
 <li>“平均扰动成功率”是 4 个非 clean 条件成功率的等权平均；“保持率”= 平均扰动 / clean；clean 为 0 时无定义。</li>
-<li>统一 VLA 协议：四套件各 6 个任务（0/1/4/5/7/8）；Spatial/Goal 为 8 个初始状态（48 聚类，n=48/条件），Object/Long-10 为 4 个初始状态（24 聚类，n=24/条件）。仍非全部 10 个任务；早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。</li>
-<li>统计：单元级 12 组配对中 6 组通过 Holm，但任务层级精确符号翻转（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 个任务最小 p=0.03125 已大于首门槛 0.00417，至少需 10 任务。单元级结果只适用于已测任务集。</li>
+<li>统一 VLA 协议（v1.8.0）：四套件全部 10 个任务（0–9）；Spatial/Goal 为 8 个初始状态（80 聚类，n=80/条件），Object/Long-10 为 4 个初始状态（40 聚类，n=40/条件），共 3600 回合。单元级 9/12、任务级精确 4/12 Holm 显著；Long-10 三组及另外 5 组任务级不显著。6 任务（0/1/4/5/7/8）结果保留为历史对照（单元级 6/12、任务级 0/12）；早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。</li>
+<li>统计（v1.8.0）：10 任务精确任务级符号翻转（2¹⁰=1024，最小双侧 p=0.001953 &lt; 12 组 Holm 首门槛 0.00417）实际 4/12 显著：Spatial/Goal/Object base−pi0 与 Object Plus−pi0；其余 8 组未过校正，跨任务结论应结合任务层级 CI。</li>
 <li>攻击：黑盒（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）均非最强攻击；pi0 未反传；3 种子防御感知梯度为 base 6.33±0.58、Plus 6.67±0.58（/12），仍远低于同防御 clean 11/12；复合扰动已对照 mild/medium/strong 三档 + sensor/language，但 12 组 Holm 后均不显著，且未做多补丁联合优化/迁移攻击。</li>
 <li>防御：v1/v2 为测试时图像净化，v3 为策略动作损失训练的输入净化器（策略权重冻结）；v3 在复合扰动上点估计优于 v1/v2，但相对无防御仍无显著收益（全部 21 组防御配对 Holm 后均不显著，p≥0.518）；尚未实现策略权重对抗微调/LoRA。</li>
 <li>运动控制：Walker2d（3 种子）延迟 2 步种子方差极大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），<code>state_std_floor=0.05</code> 使世界模型 h=20 obs0.02 NMSE 为 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子方差极大），延迟 2 步 72.3±56.1；Humanoid 单种子 10 回合标称 220.2 步；状态噪声增广仍为负结果；无运动模型内策略或 locomotion MPC。</li>

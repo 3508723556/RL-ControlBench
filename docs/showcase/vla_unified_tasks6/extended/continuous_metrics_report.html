@@ -6,7 +6,7 @@ table{border-collapse:collapse;width:100%;font-size:.78rem;margin:.6rem 0}th,td{
 th{background:#f0f4f8}code{background:#f7f9fb;padding:.1rem .3rem}
 .note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
 </head><body><h1>VLA 连续与运行指标（6 任务协议）</h1>
-<p><a href="../report.html">← 返回 6 任务总览</a> · <a href="mixed_effects_report.html">混合效应模型</a> · CSV：<a href="continuous_scope_summary.csv">clean/perturbed 汇总</a> / <a href="continuous_condition_summary.csv">逐条件</a></p>
+<p><a href="../report.html">← 返回总览</a> · <a href="mixed_effects_report.html">混合效应模型</a> · CSV：<a href="continuous_scope_summary.csv">clean/perturbed 汇总</a> / <a href="continuous_condition_summary.csv">逐条件</a></p>
 <div class="note">从已提交的逐回合 CSV 直接计算，无需重跑模型。指标包括：成功率、平均成功步数（time-to-success）、超时率（失败且跑满 max_steps）、早失败率（失败且未跑满）、平均回合 wall time（包含环境步进与策略推理，不能等同于纯推理延迟）和平均最大绝对动作。仍缺逐任务轨迹偏差、任务进度与约束违反等需要额外遥测的指标。</div>
 <table class="dataframe">
   <thead>
@@ -289,5 +289,5 @@ th{background:#f0f4f8}code{background:#f7f9fb;padding:.1rem .3rem}
     </tr>
   </tbody>
 </table>
-<p>复现：<code>python scripts/analyze_vla_continuous.py</code>。</p>
+<p>复现：<code>python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks6</code>。</p>
 </body></html>

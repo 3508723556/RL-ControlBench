@@ -1,0 +1,13 @@
+suite,tag,model_a,model_b,n_matched_episodes,n_units,n_tasks,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,p_holm,only_a,only_b,both_success,both_fail
+spatial,spatial__base_vs_plus,SmolVLA (base),SmolVLA (Plus),400,80,10,0.3125,0.4,-0.0875,-0.1225,-0.05,0.0004997501249375312,0.005997001499250375,18,53,107,222
+spatial,spatial__base_vs_pi0,SmolVLA (base),pi0 (finetuned),400,80,10,0.3125,0.505,-0.1925,-0.2575,-0.1275,0.0004997501249375312,0.005997001499250375,42,119,83,156
+spatial,spatial__plus_vs_pi0,SmolVLA (Plus),pi0 (finetuned),400,80,10,0.4,0.505,-0.105,-0.1725,-0.0375,0.004497751124437781,0.022488755622188904,66,108,94,132
+goal,goal__base_vs_plus,SmolVLA (base),SmolVLA (Plus),400,80,10,0.2675,0.3625,-0.095,-0.1325,-0.0575,0.0004997501249375312,0.005997001499250375,19,57,88,236
+goal,goal__base_vs_pi0,SmolVLA (base),pi0 (finetuned),400,80,10,0.2675,0.6325,-0.365,-0.4175,-0.3075,0.0004997501249375312,0.005997001499250375,25,171,82,122
+goal,goal__plus_vs_pi0,SmolVLA (Plus),pi0 (finetuned),400,80,10,0.3625,0.6325,-0.27,-0.3375,-0.19743750000000035,0.0004997501249375312,0.005997001499250375,37,145,108,110
+object,object__base_vs_plus,SmolVLA (base),SmolVLA (Plus),200,40,10,0.315,0.4,-0.085,-0.135,-0.03,0.0079960019990005,0.031984007996002,19,36,44,101
+object,object__base_vs_pi0,SmolVLA (base),pi0 (finetuned),200,40,10,0.315,0.68,-0.365,-0.45,-0.275,0.0004997501249375312,0.005997001499250375,11,84,52,53
+object,object__plus_vs_pi0,SmolVLA (Plus),pi0 (finetuned),200,40,10,0.4,0.68,-0.28,-0.365,-0.195,0.0004997501249375312,0.005997001499250375,25,81,55,39
+long10,long10__base_vs_plus,SmolVLA (base),SmolVLA (Plus),200,40,10,0.24,0.305,-0.065,-0.135,0.005,0.09195402298850575,0.1839080459770115,19,32,29,120
+long10,long10__base_vs_pi0,SmolVLA (base),pi0 (finetuned),200,40,10,0.24,0.37,-0.13,-0.245,-0.015,0.04297851074462768,0.12893553223388304,26,52,22,100
+long10,long10__plus_vs_pi0,SmolVLA (Plus),pi0 (finetuned),200,40,10,0.305,0.37,-0.065,-0.165,0.04,0.2563718140929535,0.2563718140929535,34,47,27,92

@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v1.7.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
+本文档汇总截至 v1.8.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件完整 10 个任务（Spatial/Goal 80 聚类、Object/Long-10 40 聚类，共 3600 回合；6 任务结果保留为历史对照）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
 
 ## 1. 运行环境
 
@@ -128,6 +128,8 @@
 **官方 LeRobot/LIBERO 流程对齐（v1.6.0）**：用官方 `lerobot-eval` 在 Goal 任务 0/4/7 × 4 初始状态（n=12，clean，`n_action_steps=10`，seed=1000）重跑：base 12/12、Plus 12/12、pi0 11/12，与本平台 12/12、12/12、10/12 相比，36 个逐回合结果中 35/36 一致（pi0 仅任务 4 episode 2 不同）。官方流程仅验证 clean，不含扰动；配置与结果见 [vla_official_alignment/report.html](showcase/vla_official_alignment/report.html)。
 
 此前 3 任务结果（v1.2.0 Spatial/Goal n=24；v1.3.0 Object/Long-10 n=12）保留在 [vla_unified24/report.html](showcase/vla_unified24/report.html) 与 [vla_unified12_other/report.html](showcase/vla_unified12_other/report.html)。6 任务完整结果见 [vla_unified_tasks6/report.html](showcase/vla_unified_tasks6/report.html)、[paired_summary.csv](showcase/vla_unified_tasks6/paired_summary.csv)；样本量与功效讨论见 [statistical_power.md](statistical_power.md)。
+
+**完整 10 任务统一协议（v1.8.0，3600 回合）**：四套件全部任务 0–9 × 5 条件 × 3 模型，统一 `action_steps=10`、seed=1000。Spatial/Goal 为 10 任务 × 8 初始状态 = **80 聚类、n=80/条件**（400 回合/模型/套件）；Object/Long-10 为 10 任务 × 4 初始状态 = **40 聚类、n=40/条件**（200 回合/模型/套件）；每模型 1200 回合。评分卡（clean / 平均扰动 / 保持率）：Spatial base 90.0%/16.6%/0.184、Plus 97.5%/25.6%/0.263、pi0 67.5%/46.3%/0.685；Goal 90.0/10.9/0.122、96.3/21.3/0.221、86.3/57.5/0.667；Object 87.5/17.5/0.200、97.5/25.6/0.263、87.5/63.1/0.721；Long-10 70.0/12.5/0.179、77.5/18.8/0.242、42.5/35.6/0.838。单元级 12 组配对 **9/12 通过 Holm**：Spatial/Goal/Object 各 3 对全部显著，Long-10 三组均不显著（base−pi0 −13.0 pts，Holm 0.129 最接近）。任务层级精确检验（10 任务，2¹⁰=1024，最小 p=0.001953）为 **4/12 Holm 显著**：Spatial base−pi0 −19.3 pts（Holm 0.039）、Goal base−pi0 −36.5（0.023）、Object base−pi0 −36.5（0.023）、Object Plus−pi0 −28.0（0.039）；其余 8 组未过校正。10 任务混合模型 OR（vs base）：Goal pi0 5.54 [4.48, 6.85]、Plus 1.53 [1.23, 1.91]；Spatial pi0 2.59 [2.09, 3.22]；Object pi0 4.46 [3.31, 5.99]；Long-10 pi0 1.71 [1.27, 2.30]；任务随机截距 SD 0.333–0.673。连续指标全条件超时率（base/Plus/pi0）：Spatial 68.8/60.0/49.5%，Goal 73.3/63.8/36.8%，Object 68.5/60.0/32.0%，Long-10 76.0/69.5/63.0%。完整结果见 [vla_unified_tasks10/report.html](showcase/vla_unified_tasks10/report.html)、[hierarchical/report.html](showcase/vla_unified_tasks10/hierarchical/report.html)、[mixed_effects_report.html](showcase/vla_unified_tasks10/extended/mixed_effects_report.html) 与 [continuous_metrics_report.html](showcase/vla_unified_tasks10/extended/continuous_metrics_report.html)。
 
 ### 6.2 迭代式黑盒自适应视觉补丁（v1.2.0，Goal，n=6/条件）
 
@@ -288,7 +290,7 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 
 ## 8. 基线使用限制
 
-- VLA 统一协议已覆盖四个 LIBERO 套件各 **6 个任务**（任务 0/1/4/5/7/8）：Spatial/Goal 为 8 个初始状态（n=48 聚类/条件），Object/Long-10 为 4 个初始状态（n=24 聚类/条件）；仍非全部 10 个任务，早期复合扰动试点与迭代自适应补丁试点仍为 n=6。任务层级精确检验在 12 组 Holm 后 **0/12 显著**，单元级 6/12 仅适用于已测任务集。
+- VLA 统一协议已覆盖四个 LIBERO 套件的完整 **10 个任务**（0–9）：Spatial/Goal 为 10 任务 × 8 初始状态（80 聚类，n=80/条件），Object/Long-10 为 10 任务 × 4 初始状态（40 聚类，n=40/条件）。单元级 **9/12**、任务层级精确检验 **4/12** 通过 Holm 校正；其余 8 组与全部 Long-10 组合未通过，仍需结合任务层级 CI 与效应量阅读。6 任务结果作为历史对照保留。
 - 不同模型的训练数据、规模与本地推理配置不同；统一 `action_steps=10` 覆盖四套件 6 任务协议，v0.8–0.9 跨套件矩阵保留原生 10/50 动作分块，仅作历史探索；旧的 3 任务统一协议结果（24/12 聚类）保留作对照。
 - 攻击：黑盒方法为无梯度动作偏移最大化（12/36/72 查询，24/32px 单一补丁）；白盒梯度方法为 24px sign-PGD，覆盖 SmolVLA base（9 候选）与 Plus（7 候选，受 empty_camera 显存限制），pi0（3B）未做梯度反传；防御感知梯度补丁经可微 v3 净化器后单种子 base/Plus 均 7/12；3 种子（1000/1001/1002）成功数/12：无防御梯度 base 4.33±1.15、Plus 9.00±1.00，防御感知梯度 base 6.33±0.58、Plus 6.67±0.58，仍远低于同防御 clean 11/12，n=12 配对未通过 Holm。复合扰动已做 mild/medium/strong 三档 + sensor/language 对照（Goal n=12/条件；strong vs mild 为 −41.7/−50.0/−41.7 pts，12 组 Holm 后均不显著），但无多补丁联合优化或迁移攻击。
 - 防御：v1/v2/v3 均已评估；v3 在验证动作 MSE 与固定/防御感知梯度补丁下优于 v1/v2，但相对同防御 clean 11/12 仍差 4 个回合，且全部防御配对无显著净收益（Holm 校正后均不显著，v3 组最小 p=0.518）；尚未做策略权重级对抗微调/LoRA 或对抗训练数据混合。

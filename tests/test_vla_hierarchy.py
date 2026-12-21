@@ -41,6 +41,15 @@ def test_hierarchical_bootstrap_and_exact_task_signflip():
     assert pvalue["p_two_sided"] == pytest.approx(2 / 64)
 
 
+def test_exact_task_signflip_resolution_at_ten_tasks():
+    frame = _frame([[[1, 1], [1, 1]]] * 10)
+    pvalue = task_signflip_pvalue(frame, value_col="success", seed=0)
+    assert pvalue["exact"] is True
+    assert pvalue["n_tasks"] == 10
+    assert pvalue["p_two_sided"] == pytest.approx(2 / 1024)
+    assert pvalue["p_two_sided"] < 0.05 / 12
+
+
 def test_hierarchical_summary_exposes_clean_and_perturbed_cis():
     task_success = [
         [[1, 1], [1, 0]],

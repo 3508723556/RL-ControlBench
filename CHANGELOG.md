@@ -2,6 +2,18 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.8.0] - 2026-12-21
+
+### Added
+
+- **Full 10-task LIBERO unified VLA protocol**: tasks 0–9 across Spatial / Goal / Object / Long-10 × 5 conditions × 3 models (SmolVLA base, SmolVLA-Plus, pi0 finetuned), unified `action_steps=10`, seed=1000, **3600 episodes** total. Spatial/Goal: 10 tasks × 8 initial states = **80 clusters, n=80/condition** (400 episodes/model/suite); Object/Long-10: 10 tasks × 4 initial states = **40 clusters, n=40/condition** (200 episodes/model/suite). New tasks 2/3/6/9 merged with the existing tasks 0/1/4/5/7/8 via `scripts/build_showcase_tasks10.py`; showcase in `docs/showcase/vla_unified_tasks10/` (192 files, ~13.6 MB).
+- **Unit-level paired tests (12 pairs, Holm)**: **9/12 significant** — Spatial all 3 pairs (base−Plus −8.8 pts Holm 0.006, base−pi0 −19.3 Holm 0.006, Plus−pi0 −10.5 Holm 0.022); Goal all 3 (base−Plus −9.5, base−pi0 −36.5, Plus−pi0 −27.0, all Holm 0.006); Object all 3 (base−Plus −8.5 Holm 0.032, base−pi0 −36.5 Holm 0.006, Plus−pi0 −28.0 Holm 0.006); Long-10 0/3 significant.
+- **Exact task-level sign-flip with 10 tasks (2¹⁰=1024 patterns, min two-sided p=0.001953 < 0.00417)**: **4/12 task-level Holm-significant pairs** — Spatial base−pi0 −19.3 pts (p=0.0039, Holm 0.039), Goal base−pi0 −36.5 (p=0.0020, Holm 0.023), Object base−pi0 −36.5 (p=0.0020, Holm 0.023), Object Plus−pi0 −28.0 (p=0.0039, Holm 0.039). Remaining 8 pairs non-significant (e.g., Goal base−Plus p=0.039, Holm 0.125; Long-10 all non-significant).
+- **Scorecard (clean / mean perturbed / retention)**: Spatial base 90.0% / 16.6% / 0.184, Plus 97.5% / 25.6% / 0.263, pi0 67.5% / 46.3% / 0.685; Goal 90.0 / 10.9 / 0.122, 96.3 / 21.3 / 0.221, 86.3 / 57.5 / 0.667; Object 87.5 / 17.5 / 0.200, 97.5 / 25.6 / 0.263, 87.5 / 63.1 / 0.721; Long-10 70.0 / 12.5 / 0.179, 77.5 / 18.8 / 0.242, 42.5 / 35.6 / 0.838 (base / Plus / pi0).
+- **10-task mixed-effects model**: task random-intercept SD Spatial 0.508 [0.326, 0.790], Goal 0.454 [0.291, 0.708], Object 0.333 [0.212, 0.523], Long-10 0.673 [0.435, 1.041]. OR vs base: Goal pi0 5.54 [4.48, 6.85], Plus 1.53 [1.23, 1.91]; Spatial pi0 2.59 [2.09, 3.22], Plus 1.52 [1.22, 1.90]; Object pi0 4.46 [3.31, 5.99], Plus 1.30 [0.97, 1.74]; Long-10 pi0 1.71 [1.27, 2.30], Plus 1.25 [0.92, 1.70].
+- **10-task continuous metrics**: timeout rates (base / Plus / pi0) Spatial 68.8/60.0/49.5%, Goal 73.3/63.8/36.8%, Object 68.5/60.0/32.0%, Long-10 76.0/69.5/63.0%; mean successful steps Spatial 104.8/123.2/108.1, Goal 119.8/119.5/120.1, Object 157.2/159.6/139.4, Long-10 263.0/280.4/274.3; mean wall time ~8.7–18.0 s.
+- Tooling/tests/docs: generic `--showcase` support in `analyze_vla_hierarchy.py`, `analyze_vla_mixed_effects.py`, `analyze_vla_continuous.py`; new `test_exact_task_signflip_resolution_at_ten_tasks`; 98 pytest tests; version 1.8.0; `docs/release_notes_v1.8.0.md`; updated README/README_EN, technical report, benchmark baseline, statistical power, VLA guide §15, safety card, roadmap, reproducibility, publishing, landing/showcase/leaderboard and 10-task headline-number assertions.
+
 ## [1.7.0] - 2026-12-21
 
 ### Added
