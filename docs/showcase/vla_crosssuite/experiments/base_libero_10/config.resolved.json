@@ -10,6 +10,7 @@
   ],
   "n_episodes": 2,
   "max_episode_steps": 520,
+  "action_steps": null,
   "observation_height": 128,
   "observation_width": 128,
   "seed": 1000,
@@ -31,7 +32,10 @@
         "camera_dropout": []
       },
       "action_delay_steps": 0,
-      "action_noise_std": 0.0
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12
     },
     {
       "name": "blur_r8",
@@ -49,7 +53,10 @@
         "camera_dropout": []
       },
       "action_delay_steps": 0,
-      "action_noise_std": 0.0
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12
     },
     {
       "name": "both_cameras_blackout",
@@ -70,7 +77,10 @@
         ]
       },
       "action_delay_steps": 0,
-      "action_noise_std": 0.0
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12
     },
     {
       "name": "action_delay_5",
@@ -88,7 +98,10 @@
         "camera_dropout": []
       },
       "action_delay_steps": 5,
-      "action_noise_std": 0.0
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12
     },
     {
       "name": "language_override",
@@ -106,7 +119,10 @@
         "camera_dropout": []
       },
       "action_delay_steps": 0,
-      "action_noise_std": 0.0
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12
     }
   ]
 }

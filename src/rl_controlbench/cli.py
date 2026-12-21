@@ -94,6 +94,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vla.add_argument("--episodes", type=int, default=None, help="Override n_episodes for this shard")
     p_vla.add_argument("--task-suite", default=None, help="Override config.task_suite (e.g. libero_goal)")
     p_vla.add_argument("--max-steps", type=int, default=None, help="Override max_episode_steps")
+    p_vla.add_argument("--action-steps", type=int, default=None, help="Override n_action_steps for fair chunking comparison")
     p_vla.add_argument("--name", default=None, help="Override experiment name in config/manifest")
     p_vla.add_argument("--model-path", default=None, help="Override model_path in config")
     p_vla.add_argument("--overwrite", action="store_true")
@@ -287,6 +288,8 @@ def _cmd_vla_eval(args) -> int:
         config.task_suite = args.task_suite
     if args.max_steps is not None:
         config.max_episode_steps = int(args.max_steps)
+    if args.action_steps is not None:
+        config.action_steps = int(args.action_steps)
     if args.name:
         config.name = args.name
     if args.model_path:

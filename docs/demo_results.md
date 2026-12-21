@@ -221,3 +221,31 @@ CEM 在训练阶段见过延迟 2 步，因此在测试延迟 2 步时仍保持�
 | Long-10 | SmolVLA base vs Plus | 16.7% | 23.3% | -6.7 pts | [-13.3, 0.0] | 0.491 |
 
 每套件仅 6 个聚类单元，聚类符号翻转检验最小双侧 p 值约为 `2/2^6 ≈ 0.031`；p 值未做多重比较校正，13 组若做 Bonferroni/Holm 校正均不显著，因此这些结果只能作为探索性证据。完整 13 组结果见 [showcase/vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 与 [summary.csv](showcase/vla_paired_stats/summary.csv)。
+
+## v1.0.0 统一动作分块、扩展样本与复合/自适应试点
+
+### 统一 action_steps=10 + 4 个初始状态（每条件 n=12）
+
+Spatial / Goal 每模型 60 回合；3 模型 × 2 套件共 360 回合。分数为 clean / 平均扰动 / 保持率：
+
+| 模型 | Spatial | Goal |
+|---|---|---|
+| SmolVLA (base) | 100.0% / 18.8% / 0.188 | 100.0% / 18.8% / 0.188 |
+| SmolVLA (Plus) | 91.7% / 27.1% / 0.295 | 100.0% / 41.7% / 0.417 |
+| pi0 (finetuned) | 66.7% / 47.9% / 0.719 | 83.3% / 47.9% / 0.575 |
+
+配对检验（12 个聚类单元）：Goal 上 base vs Plus 配对差 -18.3 pts（p=0.0075），base vs pi0 -20.0 pts（p=0.014），Plus vs pi0 -1.7 pts（p=1.000）；Spatial 三组 p=0.545 / 0.079 / 0.283。报告见 [vla_unified/scorecard/report.html](showcase/vla_unified/scorecard/report.html)、[paired_summary.csv](showcase/vla_unified/paired_summary.csv)。
+
+### 复合扰动与黑盒自适应视觉补丁试点（Goal，n=6/条件）
+
+| 模型 | clean | 复合视觉+动作 | 复合传感器+语言 | 自适应视觉补丁 |
+|---|---:|---:|---:|---:|
+| SmolVLA (base) | 6/6 | 3/6 | 0/6 | 3/6 |
+| SmolVLA (Plus) | 6/6 | 3/6 | 0/6 | 6/6 |
+| pi0 (finetuned) | 5/6 | 4/6 | 2/6 | 5/6 |
+
+复合视觉+动作 = blur 4 + shift_x 16 + brightness -0.15 + delay 3 + action noise 0.1；复合传感器+语言 = 30% 遮挡 + 腕部相机黑屏 + 指令劫持；自适应补丁 = 每回合 12 次黑盒查询选择动作偏移最大的 24×24 补丁（试点，不代表最强攻击）。报告见 [vla_compound_adaptive/report.html](showcase/vla_compound_adaptive/report.html)。
+
+### CEM/MPC 规划器调参结果（仍为实验性）
+
+`configs/mujoco_pendulum_world_model_mpc.yaml` 在 MuJoCo 倒立摆 13 工况 × 5 种子下评估调参后的 MPC：标称成功率为 0/5、控制能耗明显偏高；因此 MPC 不纳入正式基线，世界模型目前仍只覆盖 MuJoCo 倒立摆。

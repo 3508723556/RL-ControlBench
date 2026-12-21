@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL-ControlBench Leaderboard</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#17212b;--muted:#556575;--line:#dce4ec;--accent:#0067b1;--warn:#a85a05}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1220px;margin:0 auto;padding:2.2rem 1rem 3rem}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:2rem;margin:.2rem 0}h2{font-size:1.25rem;margin:2rem 0 .7rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}
+h3{font-size:1.05rem;margin:1.2rem 0 .55rem}.lead{color:var(--muted)}.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.84rem}th,td{border-bottom:1px solid var(--line);padding:.5rem .6rem;text-align:center;vertical-align:top}
+th{background:#eef3f8;font-weight:650;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+.note{background:#fff9e9;border-left:4px solid var(--warn);border-radius:6px;padding:.8rem 1rem;color:#5d4314;margin:1rem 0;font-size:.9rem}
+code{background:#eef3f8;padding:.08rem .3rem;border-radius:5px}
+footer{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;color:var(--muted);font-size:.84rem}
+</style></head><body><main>
+<h1>RL-ControlBench Leaderboard</h1>
+<p class="lead">当前仓库可验证结果的静态排行榜。不同实验协议分开展示，所有数字可追溯到各运行目录的逐回合 CSV 与配置。</p>
+<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。VLA 样本量仍有限（每条件 n=6 或 n=12），配对 p 值未做多重比较校正；不同模型的训练数据、规模与动作分块设置不同。请结合置信区间与方法学说明阅读，不要把名次当作绝对结论。</div>
+
+<h2>1. 统一动作分块 + 扩展样本：Spatial & Goal（n=12/条件）</h2>
+<p class="lead">为消除动作分块长度差异，三个模型统一设置 <code>action_steps=10</code>；每个套件取任务 0/4/7 × 4 个初始状态（episode 0–3）× 5 条件 = 60 回合/模型，每条件 n=12。按“平均扰动成功率”排序，同时给出聚类配对检验（12 个聚类单元，2000 次 bootstrap / 符号翻转置换）。</p>
+<h3>Spatial（60 回合/模型，n=12/条件，action_steps=10）</h3><div class="scroll"><table><tr><th>排名</th><th>模型</th><th>clean</th><th>平均扰动</th><th>最差扰动条件</th><th>保持率</th><th>性能下降</th><th>总回合</th></tr><tr><td>1</td><td>pi0 (finetuned)</td><td>66.7%</td><td>47.9%</td><td>action_delay_5 (0.0%)</td><td>0.719</td><td>+18.8 pts</td><td>60</td></tr><tr><td>2</td><td>SmolVLA (Plus)</td><td>91.7%</td><td>27.1%</td><td>blur_r8 (0.0%)</td><td>0.295</td><td>+64.6 pts</td><td>60</td></tr><tr><td>3</td><td>SmolVLA (base)</td><td>100.0%</td><td>18.8%</td><td>blur_r8 (0.0%)</td><td>0.188</td><td>+81.2 pts</td><td>60</td></tr></table></div><div class="scroll" style="margin-top:.6rem"><table><tr><th>配对对比（A−B）</th><th>A 成功</th><th>B 成功</th><th>配对差</th><th>95% bootstrap CI</th><th>置换 p</th></tr></table></div><h3>Goal（60 回合/模型，n=12/条件，action_steps=10）</h3><div class="scroll"><table><tr><th>排名</th><th>模型</th><th>clean</th><th>平均扰动</th><th>最差扰动条件</th><th>保持率</th><th>性能下降</th><th>总回合</th></tr><tr><td>1</td><td>pi0 (finetuned)</td><td>83.3%</td><td>47.9%</td><td>both_cameras_blackout (25.0%)</td><td>0.575</td><td>+35.4 pts</td><td>60</td></tr><tr><td>2</td><td>SmolVLA (Plus)</td><td>100.0%</td><td>41.7%</td><td>both_cameras_blackout (0.0%)</td><td>0.417</td><td>+58.3 pts</td><td>60</td></tr><tr><td>3</td><td>SmolVLA (base)</td><td>100.0%</td><td>18.8%</td><td>blur_r8 (0.0%)</td><td>0.188</td><td>+81.2 pts</td><td>60</td></tr></table></div><div class="scroll" style="margin-top:.6rem"><table><tr><th>配对对比（A−B）</th><th>A 成功</th><th>B 成功</th><th>配对差</th><th>95% bootstrap CI</th><th>置换 p</th></tr></table></div>
+<p class="lead">完整报告：<a href="showcase/vla_unified/scorecard/report.html">统一协议评分卡</a> · <a href="showcase/vla_unified/comparisons/spatial/report.html">Spatial 对比</a> · <a href="showcase/vla_unified/comparisons/goal/report.html">Goal 对比</a> · <a href="showcase/vla_unified/paired_summary.csv">配对统计 CSV</a>。</p>
+
+<h2>2. 跨 LIBERO 四套件矩阵（每条件 n=6，各模型原生动作分块）</h2>
+<p class="lead">下面是原有四套件 × 3 模型的小样本探索性矩阵，每格为 <b>clean / 平均扰动 / 保持率</b>；动作分块：SmolVLA base 10、SmolVLA-Plus 50、π0 50。完整定义见 <a href="showcase/vla_crosssuite/scorecard/report.html">跨套件评分卡</a>。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th></tr>
+<tr><td>SmolVLA (lerobot)</td><td>100.0% / 25.0% / 0.250</td><td>100.0% / 8.3% / 0.083</td><td>100.0% / 20.8% / 0.208</td><td>66.7% / 4.2% / 0.062</td></tr><tr><td>SmolVLA (Plus)</td><td>100.0% / 16.7% / 0.167</td><td>66.7% / 12.5% / 0.188</td><td>100.0% / 45.8% / 0.458</td><td>83.3% / 8.3% / 0.100</td></tr><tr><td>pi0 (finetuned)</td><td>50.0% / 41.7% / 0.833</td><td>66.7% / 70.8% / 1.062</td><td>100.0% / 75.0% / 0.750</td><td>16.7% / 8.3% / 0.500</td></tr>
+</table></div>
+
+<h2>3. 复合扰动与自适应视觉补丁试点（Goal，n=6/条件，action_steps=10）</h2>
+<p class="lead">复合条件与 clean 使用相同任务 0/4/7、episode 0/1、相同种子；自适应补丁为黑盒 12 查询试点（每回合从 5 个位置 × 颜色候选中选使首个动作偏移最大者）。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>复合：模糊+偏移+亮度+延迟+噪声</th><th>复合：30% 遮挡+腕部黑屏+指令劫持</th><th>自适应视觉补丁（12 次黑盒查询）</th></tr>
+<tr><td>SmolVLA (base)</td><td>6/6 (100.0%)</td><td>3/6 (50.0%)</td><td>0/6 (0.0%)</td><td>3/6 (50.0%)</td></tr><tr><td>SmolVLA (Plus)</td><td>6/6 (100.0%)</td><td>3/6 (50.0%)</td><td>0/6 (0.0%)</td><td>6/6 (100.0%)</td></tr><tr><td>pi0 (finetuned)</td><td>5/6 (83.3%)</td><td>4/6 (66.7%)</td><td>2/6 (33.3%)</td><td>5/6 (83.3%)</td></tr>
+</table></div>
+<p class="lead">完整报告：<a href="showcase/vla_compound_adaptive/report.html">复合扰动与自适应补丁试点</a>。</p>
+
+<h2>4. 协议说明与局限</h2>
+<ul>
+<li>“平均扰动成功率”是 4 个非 clean 条件成功率的等权平均；“保持率”= 平均扰动 / clean；clean 为 0 时无定义。</li>
+<li>统一协议（Spatial/Goal，n=12）降低了动作分块混杂，但仍只有 3 个任务 × 4 个初始状态；Object/Long-10 仍为 3 任务 × 2 初始状态（n=6）。</li>
+<li>配对检验的聚类单元为 (suite, task, episode, seed)：n=12 时最小可达双侧 p 约 0.0005，n=6 时约 0.031；均未做多重比较校正。</li>
+<li>复合扰动与自适应补丁每个设置只跑了一次试点，参数未做搜索；不能代表最强攻击。</li>
+<li>完整可复现基线与命令见 <a href="benchmark_baseline.md">docs/benchmark_baseline.md</a>（GitHub 渲染版：<a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">benchmark_baseline.md</a>）。</li>
+</ul>
+<p><a href="index.html">← 返回项目主页</a> · <a href="showcase/index.html">完整成果展示</a></p>
+<footer>RL-ControlBench Contributors · MIT License · 静态离线页面，无外部脚本/字体依赖</footer>
+</main></body></html>

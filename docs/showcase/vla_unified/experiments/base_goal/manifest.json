@@ -1,0 +1,20 @@
+{
+  "experiment": "unified-base-goal",
+  "description": "Base LIBERO-finetuned SmolVLA (lerobot/smolvla_libero) used for cross-suite robustness evaluation on LIBERO Object, Goal and Long-10 tasks 0/4/7 with two initial states per task and five conditions. The same config is reused with --task-suite and --max-steps overrides.",
+  "rl_controlbench_version": "1.0.0",
+  "created_utc": "2026-12-21T02:21:17+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "action_steps": 10,
+  "model_load_s": 5.16,
+  "n_episodes": 60,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-21T02:29:10+00:00"
+}

@@ -134,6 +134,7 @@ def test_vla_config_and_summary(tmp_path):
         "task_ids": [0, 1],
         "n_episodes": 2,
         "max_episode_steps": 120,
+        "action_steps": 10,
         "observation_height": 128,
         "observation_width": 128,
         "conditions": [
@@ -148,6 +149,8 @@ def test_vla_config_and_summary(tmp_path):
     assert len(config.conditions) == 3
     assert config.conditions[1].image.blur_radius == 3
     assert config.task_ids == [0, 1]
+    assert config.action_steps == 10
+    assert vla_config_from_dict(config.to_dict()).action_steps == 10
     rows = [
         {"condition": "clean", "success": True, "steps": 20, "wall_time_s": 1.0},
         {"condition": "clean", "success": True, "steps": 30, "wall_time_s": 1.5},
@@ -165,6 +168,10 @@ def test_vla_config_and_summary(tmp_path):
     assert 0.0 < blurred["success_ci95_low"] < 0.5 < blurred["success_ci95_high"] < 1.0
     bad = dict(payload, conditions=[{"name": "x"}, {"name": "x"}])
     path.write_text(yaml.safe_dump(bad), encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_vla_config(path)
+    bad_steps = dict(payload, action_steps=0)
+    path.write_text(yaml.safe_dump(bad_steps), encoding="utf-8")
     with pytest.raises(ValueError):
         load_vla_config(path)
     with pytest.raises(ValueError):
@@ -250,6 +257,40 @@ def test_compare_vla_runs_writes_comparison(tmp_path):
         compare_vla_runs([model_a, model_b], tmp_path / "compare2", labels=["same", "same"])
     with pytest.raises(FileExistsError):
         compare_vla_runs([model_a, model_b], tmp_path / "compare", labels=["A", "B"], overwrite=False)
+
+
+def test_adaptive_patch_candidates_and_condition_roundtrip():
+    from rl_controlbench.embodied.vla_eval import _adaptive_patch_candidates, _apply_adaptive_patch
+
+    candidates = _adaptive_patch_candidates(128, 128, 24, 12)
+    assert len(candidates) == 12
+    assert candidates[0] == {"x": 0, "y": 0, "size": 24, "color": [0, 0, 0]}
+    assert all(0 <= c["x"] <= 104 and 0 <= c["y"] <= 104 and c["size"] == 24 for c in candidates)
+    observation = {
+        "observation.images.image": np.zeros((128, 128, 3), dtype=np.uint8),
+        "observation.images.image2": np.zeros((128, 128, 3), dtype=np.uint8),
+        "observation.state": np.zeros(8, dtype=np.float32),
+    }
+    patch = {"x": 32, "y": 40, "size": 16, "color": [255, 0, 0]}
+    patched = _apply_adaptive_patch(observation, patch)
+    assert int(patched["observation.images.image"][40:56, 32:48, 0].min()) == 255
+    assert int(patched["observation.images.image2"][40:56, 32:48, 1].max()) == 0
+    assert int(observation["observation.images.image"].max()) == 0  # original untouched
+
+    condition = VLACondition(
+        name="adaptive", image=ImagePerturbation(blur_radius=2),
+        adaptive_patch=True, adaptive_patch_size=16, adaptive_patch_budget=8,
+    )
+    config = VLARunConfig(name="adaptive-test", model_path="dummy", conditions=[condition])
+    roundtrip = vla_config_from_dict(config.to_dict())
+    restored = roundtrip.conditions[0]
+    assert restored.adaptive_patch is True
+    assert restored.adaptive_patch_size == 16
+    assert restored.adaptive_patch_budget == 8
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch_budget=0)
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch_size=0)
 
 
 def test_policy_frame_normalizes_uint8_images_to_unit_float():

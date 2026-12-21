@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v0.9.0 Showcase</title>
+<title>RL-ControlBench v1.0.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -23,8 +23,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v0.9.0</span></h1>
-<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 从低维控制对象到 MuJoCo、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件、配对统计与世界模型策略 · <a href="../index.html">返回项目主页</a></p>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.0.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 从低维控制对象到 MuJoCo、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件、统一动作分块、配对统计、复合/自适应攻击与世界模型策略 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
 <div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。小样本结果仅用于展示评测能力，不作为显著性结论。</div>
 
 <h2>1. 控制基准：3 个对象 × PID/LQR × 28 工况（840 回合）</h2>
@@ -92,7 +92,27 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
   <a class="btn" href="vla_paired_stats/plots/vla_paired_overview.png">总览图</a>
 </div>
 
-<h2>5. 世界模型：多步预测误差与模型内策略优化</h2>
+<h2>5. v1.0.0：统一动作分块、扩展样本、复合扰动与自适应补丁</h2>
+<p class="lead">Spatial / Goal 扩展到 4 个初始状态、每模型每套件 60 回合（每条件 n=12），三个模型统一 <code>action_steps=10</code>。Goal 上 base vs Plus 配对差 -18.3 pts（p=0.0075），base vs π0 -20.0 pts（p=0.014）；Spatial 上差异不显著。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>套件</th><th>clean</th><th>平均扰动</th><th>最差扰动条件</th><th>保持率</th></tr>
+<tr><td>SmolVLA (base)</td><td>Spatial</td><td>100.0%</td><td>18.8%</td><td>blur_r8 (0.0%)</td><td>0.188</td></tr>
+<tr><td>SmolVLA (Plus)</td><td>Spatial</td><td>91.7%</td><td>27.1%</td><td>blur_r8 (0.0%)</td><td>0.295</td></tr>
+<tr><td>pi0 (finetuned)</td><td>Spatial</td><td>66.7%</td><td>47.9%</td><td>action_delay_5 (0.0%)</td><td>0.719</td></tr>
+<tr><td>SmolVLA (base)</td><td>Goal</td><td>100.0%</td><td>18.8%</td><td>blur_r8 (0.0%)</td><td>0.188</td></tr>
+<tr><td>SmolVLA (Plus)</td><td>Goal</td><td>100.0%</td><td>41.7%</td><td>both_cameras_blackout (0.0%)</td><td>0.417</td></tr>
+<tr><td>pi0 (finetuned)</td><td>Goal</td><td>83.3%</td><td>47.9%</td><td>both_cameras_blackout (25.0%)</td><td>0.575</td></tr>
+</table></div>
+<p class="lead">LIBERO Goal 复合扰动与黑盒自适应视觉补丁试点（每条件 n=6）：复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6；自适应补丁 base 3/6、Plus 6/6、π0 5/6。自适应补丁为 12 次查询的动作偏移最大化黑盒试点，不代表最强攻击。</p>
+<div class="links" style="margin-top:.5rem">
+  <a class="btn" href="vla_unified/scorecard/report.html">统一协议评分卡</a>
+  <a class="btn" href="vla_unified/comparisons/spatial/report.html">Spatial 对比</a>
+  <a class="btn" href="vla_unified/comparisons/goal/report.html">Goal 对比</a>
+  <a class="btn" href="vla_compound_adaptive/report.html">复合/自适应试点</a>
+  <a class="btn" href="../leaderboard.html">总排行榜</a>
+</div>
+
+<h2>6. 世界模型：多步预测误差与模型内策略优化</h2>
 <div class="grid">
   <div class="card"><h3>动力学集成</h3><div class="metric">0.00139</div><p>7680 条转移，5 个 MLP 集成，4090 训练约 3.5 秒；标称 1 步 NMSE 4.9e-5。</p>
     <div class="links"><a class="btn" href="world_model_eval/report.html">rollout 误差报告</a><a class="btn" href="world_model_eval/world_model_summary.csv">summary.csv</a></div></div>
@@ -108,8 +128,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </table></div>
 <p class="lead">世界模型训练、rollout 指标与实验性 CEM/MPC 规划器说明见 <a href="../world_model_guide.md">docs/world_model_guide.md</a>。</p>
 
-<h2>6. 复现入口</h2>
+<h2>7. 复现入口</h2>
 <p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 安装 <code>[vla]</code> 后运行 <code>rlcb vla-eval --config configs/vla_libero_full.yaml ...</code>，分片用 <code>rlcb vla-merge</code> 合并、跨模型用 <code>rlcb vla-compare</code> 对比、评分卡用 <code>rlcb vla-scorecard</code> 生成、配对检验用 <code>rlcb vla-paired</code>；跨套件可用 <code>--task-suite libero_goal --max-steps 300 --name ...</code> 覆盖；世界模型策略运行 <code>rlcb run --config configs/mujoco_pendulum_world_model.yaml ...</code>。</p>
-<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v0.9.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code>。</p>
+<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v1.0.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code>。</p>
 <footer>RL-ControlBench Contributors · MIT License · 本页及所有报告均为离线自包含文件，不加载外部脚本、样式或字体。</footer>
 </main></body></html>

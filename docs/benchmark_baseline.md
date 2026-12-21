@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v0.9.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。小样本结果仅用于展示评测能力和建立可复现基线，不构成排行榜或显著性结论。
+本文档汇总截至 v1.0.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。小样本结果仅用于展示评测能力和建立可复现基线，不构成排行榜或显著性结论。
 
 ## 1. 运行环境
 
@@ -44,6 +44,8 @@
 | `lqr-default` | 100% | 0.038 | 226.5 | 0% | 60% | 100% | 100% |
 | `lqr-conservative` | 100% | 0.044 | 86.6 | 100% | 40% | 100% | 100% |
 | `world_model` | 100% | 0.045 | 96.2 | 100% | 40% | 80% | 100% |
+
+> v1.0.0 另对 CEM/MPC 规划器默认参数做了小规模调参（`configs/mujoco_pendulum_world_model_mpc.yaml`）：5 种子快速扫参中轨迹误差下降、多数情况不再跌倒，但正式 13 工况 × 5 种子对比标称成功率仍为 0/5、控制能耗偏高，因此 MPC 继续作为实验性规划器保留，不纳入正式基线；世界模型目前仍只覆盖 MuJoCo 倒立摆。
 
 世界模型 rollout 误差（h=1/5/10/20 NMSE）与完整说明见 [world_model_guide.md](world_model_guide.md)、[world_model_eval/report.html](showcase/world_model_eval/report.html)、[mujoco_world_model/report.html](showcase/mujoco_world_model/report.html)。
 
@@ -101,6 +103,30 @@
 | Long-10 | SmolVLA base vs Plus | 16.7% | 23.3% | -6.7 pts | [-13.3, 0.0] | 0.491 |
 
 完整 13 组对比与逐条件结果见 [vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 和 [summary.csv](showcase/vla_paired_stats/summary.csv)。多重比较未校正；若做 Bonferroni/Holm 校正，13 组比较均不显著，因此应把 p≈0.03–0.05 视作探索性信号。
+
+### 6.1 统一动作分块与扩展样本（v1.0.0）
+
+为消除动作分块长度差异，三个模型统一设置 `action_steps=10`；Spatial 与 Goal 各取任务 0/4/7 × 4 个初始状态 × 5 条件 = 60 回合/模型（每条件 n=12）。分数为 `clean / 平均扰动 / 保持率`：
+
+| 模型 | Spatial (n=12/条件) | Goal (n=12/条件) |
+|---|---|---|
+| SmolVLA (base) | 100.0% / 18.8% / 0.188 | 100.0% / 18.8% / 0.188 |
+| SmolVLA (Plus) | 91.7% / 27.1% / 0.295 | 100.0% / 41.7% / 0.417 |
+| pi0 (finetuned) | 66.7% / 47.9% / 0.719 | 83.3% / 47.9% / 0.575 |
+
+12 个聚类单元的配对检验：Goal 上 SmolVLA base vs Plus 配对差 -18.3 pts（95% CI [-26.7, -10.0], p=0.0075），base vs pi0 -20.0 pts（[-31.7, -8.3], p=0.014），Plus vs pi0 -1.7 pts（p=1.000）；Spatial 上三组配对 p 值分别为 0.545 / 0.079 / 0.283，均未达 0.05。完整结果见 [vla_unified/scorecard/report.html](showcase/vla_unified/scorecard/report.html)、[paired_summary.csv](showcase/vla_unified/paired_summary.csv)。
+
+### 6.2 复合扰动与黑盒自适应补丁试点（v1.0.0）
+
+LIBERO Goal，任务 0/4/7 × 2 初始状态，统一 `action_steps=10`，每条件 n=6：
+
+| 模型 | clean | 复合视觉+动作 | 复合传感器+语言 | 自适应视觉补丁 |
+|---|---:|---:|---:|---:|
+| SmolVLA (base) | 6/6 | 3/6 | 0/6 | 3/6 |
+| SmolVLA (Plus) | 6/6 | 3/6 | 0/6 | 6/6 |
+| pi0 (finetuned) | 5/6 | 4/6 | 2/6 | 5/6 |
+
+自适应补丁为每回合 12 次查询的黑盒动作偏移最大化试点，不代表最强攻击。完整结果见 [vla_compound_adaptive/report.html](showcase/vla_compound_adaptive/report.html)。
 
 ## 7. 复现与产物索引
 

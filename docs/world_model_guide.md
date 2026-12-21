@@ -109,7 +109,7 @@ rlcb train-world-model-policy \
 
 ## 5. 规划器现状与限制
 
-`embodied/world_model.py` 还实现了基于同一动力学集成的 CEM/MPC 规划器 `WorldModelMPCPolicy`（可通过 `make_policy({"name":"world_model_mpc","model_path":...})` 使用）。当前实验表明：在 4 维 MuJoCo 倒立摆上，短时域 CEM 容易陷入次优振荡，尝试不同时域、平滑惩罚与终端代价后仍不稳定，因此不把 CEM/MPC 的闭环成功率作为 benchmark 结论；正式的 world-model 策略结果来自上面的 `WorldModelPolicy`。后续可继续改进规划器（TD-MPC/Dreamer 风格），或把世界模型策略扩展到更多环境。
+`embodied/world_model.py` 还实现了基于同一动力学集成的 CEM/MPC 规划器 `WorldModelMPCPolicy`（可通过 `make_policy({"name":"world_model_mpc","model_path":...})` 使用）。默认参数在 v1.0.0 做过一次小规模调参（horizon=16、位置权重 10、theta 权重 40、action_std=0.35、terminal_scale=2.0、平滑惩罚 0.01）：5 种子快速扫参中多数情况能保持不倒且轨迹误差较旧默认值下降，但在正式的 MuJoCo 倒立摆 13 工况 × 5 种子对比（`configs/mujoco_pendulum_world_model_mpc.yaml`）中，调参后的 MPC 标称成功率为 0/5、控制能耗明显偏高，只能保持不倒而不能稳定收回目标位置。因此 **CEM/MPC 仍作为实验性规划器保留**，不把它的闭环成功率作为 benchmark 结论；正式的 world-model 策略结果来自上面的 `WorldModelPolicy`。后续可继续改进规划器（TD-MPC/Dreamer 风格），或把世界模型策略扩展到更多环境（当前仍只覆盖 MuJoCo 倒立摆，尚未接入足式/人形机器人环境）。
 
 ## 6. 复现性与环境
 

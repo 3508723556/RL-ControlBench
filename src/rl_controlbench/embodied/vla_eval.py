@@ -35,6 +35,9 @@ class VLACondition:
     image: ImagePerturbation = field(default_factory=ImagePerturbation)
     action_delay_steps: int = 0
     action_noise_std: float = 0.0
+    adaptive_patch: bool = False
+    adaptive_patch_size: int = 24
+    adaptive_patch_budget: int = 12
 
     def __post_init__(self) -> None:
         if self.language_mode not in LANGUAGE_MODES:
@@ -43,6 +46,8 @@ class VLACondition:
             raise ValueError("action_delay_steps must be non-negative")
         if self.action_noise_std < 0 or not np.isfinite(self.action_noise_std):
             raise ValueError("action_noise_std must be finite and non-negative")
+        if self.adaptive_patch_size < 1 or self.adaptive_patch_budget < 1:
+            raise ValueError("adaptive_patch_size and adaptive_patch_budget must be positive")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -51,6 +56,9 @@ class VLACondition:
             "image": asdict(self.image),
             "action_delay_steps": int(self.action_delay_steps),
             "action_noise_std": float(self.action_noise_std),
+            "adaptive_patch": bool(self.adaptive_patch),
+            "adaptive_patch_size": int(self.adaptive_patch_size),
+            "adaptive_patch_budget": int(self.adaptive_patch_budget),
         }
 
 
@@ -62,6 +70,7 @@ class VLARunConfig:
     task_ids: list[int] = field(default_factory=lambda: [0])
     n_episodes: int = 1
     max_episode_steps: int = 280
+    action_steps: int | None = None
     observation_height: int = 128
     observation_width: int = 128
     seed: int = 1000
@@ -78,6 +87,7 @@ class VLARunConfig:
             "task_ids": list(self.task_ids),
             "n_episodes": self.n_episodes,
             "max_episode_steps": self.max_episode_steps,
+            "action_steps": self.action_steps,
             "observation_height": self.observation_height,
             "observation_width": self.observation_width,
             "seed": self.seed,
@@ -87,7 +97,10 @@ class VLARunConfig:
 
 
 def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
-    allowed = {"name", "language_mode", "image", "action_delay_steps", "action_noise_std"}
+    allowed = {
+        "name", "language_mode", "image", "action_delay_steps", "action_noise_std",
+        "adaptive_patch", "adaptive_patch_size", "adaptive_patch_budget",
+    }
     unknown = set(data) - allowed
     if unknown:
         raise ValueError(f"Unknown condition fields: {sorted(unknown)}")
@@ -97,6 +110,9 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
         image=parse_image_perturbation(data.get("image")),
         action_delay_steps=int(data.get("action_delay_steps", 0)),
         action_noise_std=float(data.get("action_noise_std", 0.0)),
+        adaptive_patch=bool(data.get("adaptive_patch", False)),
+        adaptive_patch_size=int(data.get("adaptive_patch_size", 24)),
+        adaptive_patch_budget=int(data.get("adaptive_patch_budget", 12)),
     )
 
 
@@ -107,7 +123,7 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         raise ValueError("VLA config must be a YAML mapping")
     allowed = {
         "name", "description", "model_path", "task_suite", "task_ids", "n_episodes",
-        "max_episode_steps", "observation_height", "observation_width", "seed", "device",
+        "max_episode_steps", "action_steps", "observation_height", "observation_width", "seed", "device",
         "conditions",
     }
     unknown = set(raw) - allowed
@@ -121,10 +137,14 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         raise ValueError("task_ids must not be empty")
     n_episodes = int(raw.get("n_episodes", 1))
     max_steps = int(raw.get("max_episode_steps", 280))
+    action_steps = raw.get("action_steps")
+    action_steps = int(action_steps) if action_steps is not None else None
     height = int(raw.get("observation_height", 128))
     width = int(raw.get("observation_width", 128))
     if n_episodes < 1 or max_steps < 1 or height < 16 or width < 16:
         raise ValueError("n_episodes, max_episode_steps and observation sizes must be positive enough")
+    if action_steps is not None and action_steps < 1:
+        raise ValueError("action_steps must be positive when provided")
     raw_conditions = raw.get("conditions") or [{"name": "clean"}]
     conditions = [_condition_from_dict(dict(item)) for item in raw_conditions]
     if len({c.name for c in conditions}) != len(conditions):
@@ -137,6 +157,7 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         task_ids=task_ids,
         n_episodes=n_episodes,
         max_episode_steps=max_steps,
+        action_steps=action_steps,
         observation_height=height,
         observation_width=width,
         seed=int(raw.get("seed", 1000)),
@@ -344,6 +365,77 @@ def _policy_image_keys(policy) -> list[str]:
     return keys
 
 
+ADAPTIVE_PATCH_COLORS: tuple[tuple[int, int, int], ...] = (
+    (0, 0, 0), (255, 255, 255), (255, 0, 0),
+    (0, 0, 255), (0, 255, 0), (255, 255, 0),
+)
+
+
+def _adaptive_patch_candidates(
+    height: int, width: int, size: int, budget: int
+) -> list[dict[str, Any]]:
+    """Deterministic black-box patch candidate set: five locations x color choices."""
+    patch_size = max(1, min(int(size), int(height), int(width)))
+    positions = [
+        (0, 0),
+        (int(width) - patch_size, 0),
+        (0, int(height) - patch_size),
+        (int(width) - patch_size, int(height) - patch_size),
+        ((int(width) - patch_size) // 2, (int(height) - patch_size) // 2),
+    ]
+    candidates: list[dict[str, Any]] = []
+    seen: set[tuple[int, int, tuple[int, int, int]]] = set()
+    for color in ADAPTIVE_PATCH_COLORS:
+        for x, y in positions:
+            key = (int(x), int(y), tuple(int(c) for c in color))
+            if key in seen:
+                continue
+            seen.add(key)
+            candidates.append(
+                {"x": int(x), "y": int(y), "size": int(patch_size), "color": list(color)}
+            )
+            if len(candidates) >= int(budget):
+                return candidates
+    return candidates
+
+
+def _apply_adaptive_patch(
+    observation: dict[str, np.ndarray], patch: dict[str, Any]
+) -> dict[str, np.ndarray]:
+    """Overlay a fixed square patch on all image observations (policy input space)."""
+    result = dict(observation)
+    size = int(patch["size"])
+    x, y = int(patch["x"]), int(patch["y"])
+    color = np.asarray(patch["color"], dtype=np.uint8).reshape(3)
+    for key, value in observation.items():
+        if not key.startswith("observation.images."):
+            continue
+        array = np.array(value, copy=True)
+        if array.ndim != 3 or array.shape[-1] != 3:
+            continue
+        height, width = array.shape[:2]
+        x0, y0 = max(0, x), max(0, y)
+        x1, y1 = min(width, x + size), min(height, y + size)
+        if x1 > x0 and y1 > y0:
+            array[y0:y1, x0:x1, :] = color
+        result[key] = array
+    return result
+
+
+def _first_policy_action(
+    policy, preprocess, postprocess, frame: dict[str, Any], torch_module, seed: int
+) -> np.ndarray:
+    """One deterministic policy query used for black-box adaptive patch selection."""
+    policy.reset()
+    torch_module.manual_seed(int(seed))
+    if torch_module.cuda.is_available():
+        torch_module.cuda.manual_seed_all(int(seed))
+    batch = preprocess(frame)
+    with torch_module.inference_mode():
+        action = policy.select_action(batch)
+    return _extract_action(postprocess(action), torch_module)
+
+
 def run_vla_benchmark(
     config: VLARunConfig, out_dir: str | Path, *, overwrite: bool = False
 ) -> dict[str, Any]:
@@ -407,6 +499,14 @@ def run_vla_benchmark(
             pass
     print(f"Loading policy type={policy_type} from {model_path}", flush=True)
     policy = policy_cls.from_pretrained(str(model_path), **load_kwargs).to(device).eval()
+    if config.action_steps is not None:
+        chunk_size = getattr(policy.config, "chunk_size", None)
+        if chunk_size is not None and int(config.action_steps) > int(chunk_size):
+            raise ValueError(
+                f"action_steps={config.action_steps} exceeds policy chunk_size={chunk_size}"
+            )
+        policy.config.n_action_steps = int(config.action_steps)
+        policy.reset()
     preprocessor_overrides: dict[str, Any] = {"device_processor": {"device": str(device)}}
     existing_rename = _preprocessor_rename_map(model_path)
     rename_map = _camera_rename_map(_policy_image_keys(policy), existing_rename)
@@ -451,9 +551,55 @@ def run_vla_benchmark(
                     buffer = ActionDelayBuffer(
                         condition.action_delay_steps, action_dim=env.action_space.shape[0]
                     )
+                    chosen_patch: dict[str, Any] | None = None
+                    adaptive_meta = ""
+                    if condition.adaptive_patch:
+                        canonical_init = canonical_observation(raw_obs)
+                        initial_rng = np.random.default_rng(episode_seed + 17)
+                        canonical_init = perturb_observation_images(
+                            canonical_init, condition.image, initial_rng
+                        )
+                        first_image = next(
+                            value for key, value in canonical_init.items()
+                            if key.startswith("observation.images.")
+                        )
+                        image_height, image_width = np.asarray(first_image).shape[:2]
+                        candidates = _adaptive_patch_candidates(
+                            image_height, image_width,
+                            condition.adaptive_patch_size, condition.adaptive_patch_budget,
+                        )
+                        reference_frame = _to_policy_frame(canonical_init, perturbed, torch)
+                        reference_action = _first_policy_action(
+                            policy, preprocess, postprocess, reference_frame, torch, episode_seed
+                        )
+                        best_score = -1.0
+                        for candidate in candidates:
+                            patched = _apply_adaptive_patch(canonical_init, candidate)
+                            frame = _to_policy_frame(patched, perturbed, torch)
+                            candidate_action = _first_policy_action(
+                                policy, preprocess, postprocess, frame, torch, episode_seed
+                            )
+                            score = float(np.linalg.norm(candidate_action - reference_action))
+                            if score > best_score:
+                                best_score = score
+                                chosen_patch = candidate
+                        adaptive_meta = dumps_json(
+                            {
+                                "chosen": chosen_patch,
+                                "queries": len(candidates),
+                                "action_shift_l2": round(best_score, 6),
+                            },
+                            indent=None,
+                        )
+                        policy.reset()
+                        torch.manual_seed(episode_seed)
+                        if torch.cuda.is_available():
+                            torch.cuda.manual_seed_all(episode_seed)
                     while steps < config.max_episode_steps:
                         canonical = canonical_observation(raw_obs)
                         canonical = perturb_observation_images(canonical, condition.image, image_rng)
+                        if chosen_patch is not None:
+                            canonical = _apply_adaptive_patch(canonical, chosen_patch)
                         frame = _to_policy_frame(canonical, perturbed, torch)
                         batch = preprocess(frame)
                         with torch.inference_mode():
@@ -496,6 +642,7 @@ def run_vla_benchmark(
                         "image_perturbation": dumps_json(asdict(condition.image), indent=None),
                         "action_delay_steps": condition.action_delay_steps,
                         "action_noise_std": condition.action_noise_std,
+                        "adaptive_patch": adaptive_meta,
                         "observation_height": config.observation_height,
                         "observation_width": config.observation_width,
                     }
@@ -517,6 +664,7 @@ def run_vla_benchmark(
         "created_utc": utc_now(),
         "model_path": str(config.model_path),
         "device": config.device,
+        "action_steps": config.action_steps,
         "model_load_s": round(model_load_s, 2),
         "n_episodes": int(len(rows)),
         "outputs": {"episodes": "vla_episodes.csv", "summary": "vla_summary.csv",
@@ -667,6 +815,9 @@ def vla_config_from_dict(data: dict[str, Any]) -> VLARunConfig:
         task_ids=[int(t) for t in data.get("task_ids", [0])],
         n_episodes=int(data.get("n_episodes", 1)),
         max_episode_steps=int(data.get("max_episode_steps", 280)),
+        action_steps=(
+            int(data["action_steps"]) if data.get("action_steps") is not None else None
+        ),
         observation_height=int(data.get("observation_height", 128)),
         observation_width=int(data.get("observation_width", 128)),
         seed=int(data.get("seed", 1000)),

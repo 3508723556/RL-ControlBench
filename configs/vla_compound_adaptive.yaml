@@ -1,0 +1,30 @@
+name: vla-compound-adaptive-goal
+description: >-
+  Compound multi-perturbation and black-box adaptive visual patch pilot on
+  LIBERO Goal tasks 0/4/7 with two initial states per task. Adaptive patch uses
+  a policy-action-shift objective over a deterministic candidate set (5
+  locations x colors, default budget 12 queries per episode).
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 2
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: compound_visual_action
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+  - name: compound_sensor_language
+    image: {occlusion_fraction: 0.3, camera_dropout: [camera2]}
+    language_mode: instruction_override
+  - name: adaptive_visual_patch
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 12

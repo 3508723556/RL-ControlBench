@@ -2,6 +2,17 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.0.0] - 2026-12-21
+
+### Added
+
+- `action_steps` override (`VLARunConfig.action_steps`, `rlcb vla-eval --action-steps`) for fair cross-model action-chunking comparisons; scorecard records `action_steps`.
+- Expanded Spatial/Goal cross-suite runs: 3 models × 2 suites × 3 tasks × 4 initial states × 5 conditions = 360 model-episodes (n=12 per condition), all with `action_steps=10`; unified scorecard/comparisons/paired reports under `docs/showcase/vla_unified/`.
+- Compound perturbations and black-box adaptive visual patch pilot (`VLACondition.adaptive_patch*`, `configs/vla_compound_adaptive.yaml`) with 12-query action-shift patch selection and per-episode metadata logging; showcase under `docs/showcase/vla_compound_adaptive/`.
+- Static leaderboard page `docs/leaderboard.html` combining unified protocol results, cross-suite matrix, compound/adaptive pilot, protocol notes and limitations.
+- Tuned default CEM/MPC planner hyperparameters and `configs/mujoco_pendulum_world_model_mpc.yaml`; honest negative result (0/5 formal nominal success) keeps MPC experimental.
+- Packaging metadata (`[project.urls]`), release wheel/sdist artifacts, `docs/publishing.md`; 77 pytest tests.
+
 ## [0.9.0] - 2026-12-21
 
 ### Added

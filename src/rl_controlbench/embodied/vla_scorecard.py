@@ -24,7 +24,7 @@ from .vla_eval import _as_bool_series, _wilson_interval, summarize_vla_by_task, 
 
 SCORECARD_COLUMNS = [
     "model", "task_suite", "clean_condition", "n_episodes", "n_tasks", "n_conditions",
-    "max_episode_steps", "nominal_n", "nominal_success", "nominal_ci95_low", "nominal_ci95_high",
+    "max_episode_steps", "action_steps", "nominal_n", "nominal_success", "nominal_ci95_low", "nominal_ci95_high",
     "mean_perturbed_success", "worst_condition", "worst_condition_success",
     "worst_condition_ci95_low", "performance_drop", "robustness_retention",
     "worst_task_id", "worst_task_nominal_success", "mean_task_nominal_success",
@@ -73,6 +73,7 @@ def _score_subset(
     clean_condition: str,
     run_dir: str,
     max_episode_steps: int | None,
+    action_steps: int | None,
 ) -> dict[str, Any]:
     summary = summarize_vla_rows(frame.to_dict("records"))
     by_condition = summary.set_index("condition")
@@ -124,6 +125,7 @@ def _score_subset(
         "n_tasks": int(frame["task_id"].nunique()) if "task_id" in frame.columns else 0,
         "n_conditions": int(len(summary)),
         "max_episode_steps": int(max_episode_steps) if max_episode_steps is not None else None,
+        "action_steps": int(action_steps) if action_steps is not None else None,
         "nominal_n": int(nominal["n"]),
         "nominal_success": nominal_success,
         "nominal_ci95_low": float(nominal["success_ci95_low"]),
@@ -170,6 +172,7 @@ def build_vla_scorecard(
         suite = _suite_for_run(path, frame)
         resolved_doc = _resolved_config(path)
         max_steps = resolved_doc.get("max_episode_steps")
+        action_steps = resolved_doc.get("action_steps")
         suite_groups = (
             [(suite, frame)]
             if "," not in suite
@@ -186,6 +189,7 @@ def build_vla_scorecard(
                     clean_condition=clean_condition,
                     run_dir=str(path),
                     max_episode_steps=int(max_steps) if max_steps is not None else None,
+                    action_steps=int(action_steps) if action_steps is not None else None,
                 )
             )
     scorecard = pd.DataFrame(rows, columns=SCORECARD_COLUMNS)

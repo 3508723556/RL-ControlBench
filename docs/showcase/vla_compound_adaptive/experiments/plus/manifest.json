@@ -1,0 +1,20 @@
+{
+  "experiment": "compound-plus",
+  "description": "Compound multi-perturbation and black-box adaptive visual patch pilot on LIBERO Goal tasks 0/4/7 with two initial states per task. Adaptive patch uses a policy-action-shift objective over a deterministic candidate set (5 locations x colors, default budget 12 queries per episode).",
+  "rl_controlbench_version": "1.0.0",
+  "created_utc": "2026-12-21T02:18:53+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "action_steps": 10,
+  "model_load_s": 5.03,
+  "n_episodes": 18,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-21T02:29:16+00:00"
+}

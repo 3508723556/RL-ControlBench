@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -434,3 +434,97 @@ conditions:
 - 这些结果**未做多重比较校正**；13 组比较若做 Bonferroni/Holm 校正，全部不再显著，因此只能作为小样本探索性证据；
 - 6 个聚类下置换检验的分辨率有限，零宽度的 bootstrap CI（如 `[-20.0, -20.0]`）反映的是每个聚类内差值完全一致，不代表总体不确定性为零；
 - 所有配对检验都混合了动作分块长度、训练数据与模型规模差异，不能据此单独归因于某一因素。
+
+## 9. 统一动作分块、扩展样本与复合/自适应攻击（v1.0.0）
+
+### 9.1 统一动作分块与扩展样本
+
+v0.8–v0.9 的跨模型对比中，SmolVLA base 使用 `n_action_steps=10`，SmolVLA-Plus 与 π0 使用原生 `n_action_steps=50`；这会让“模型差异”和“动作分块差异”混在一起。v1.0.0 新增 `--action-steps` 配置覆盖（以及 `VLARunConfig.action_steps` 字段），在策略加载后、评测前设置 `policy.config.n_action_steps`（并校验不超过 `chunk_size`），使所有模型能在同一动作分块长度下对比。
+
+在 Spatial 与 Goal 两个关键套件上，将初始状态从 2 个扩展到 4 个（`episode=0..3`），三个模型统一 `action_steps=10`：
+
+- 每模型每套件：3 任务（0/4/7）× 4 个初始状态 × 5 条件 = **60 回合**（每条件 n=12）；
+- 最大步数：Spatial 280、Goal 300；随机种子规则不变：`seed + task_id * 100000 + episode`。
+
+命令示例（其余模型/套件同理）：
+
+```bash
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml \
+  --task-suite libero_goal --max-steps 300 --task-ids 0,4,7 \
+  --episodes 4 --action-steps 10 --name unified-base-goal --out runs/unified_base_goal --overwrite
+rlcb vla-eval --config configs/vla_libero_plus.yaml \
+  --task-suite libero_goal --max-steps 300 --task-ids 0,4,7 \
+  --episodes 4 --action-steps 10 --name unified-plus-goal --out runs/unified_plus_goal --overwrite
+rlcb vla-eval --config configs/vla_libero_pi0.yaml \
+  --task-suite libero_goal --max-steps 300 --task-ids 0,4,7 \
+  --episodes 4 --action-steps 10 --name unified-pi0-goal --out runs/unified_pi0_goal --overwrite
+```
+
+结果（每模型每套件 60 回合，每条件 n=12）：
+
+| 模型 | 套件 | clean | 平均扰动 | 最差扰动条件 | 保持率 | 性能下降 |
+|---|---|---:|---:|---|---:|---:|
+| SmolVLA (base) | Spatial | 100.0% | 18.8% | blur_r8 (0.0%) | 0.188 | 81.2 pts |
+| SmolVLA (Plus) | Spatial | 91.7% | 27.1% | blur_r8 (0.0%) | 0.295 | 64.6 pts |
+| pi0 (finetuned) | Spatial | 66.7% | 47.9% | action_delay_5 (0.0%) | 0.719 | 18.8 pts |
+| SmolVLA (base) | Goal | 100.0% | 18.8% | blur_r8 (0.0%) | 0.188 | 81.2 pts |
+| SmolVLA (Plus) | Goal | 100.0% | 41.7% | both_cameras_blackout (0.0%) | 0.417 | 58.3 pts |
+| pi0 (finetuned) | Goal | 83.3% | 47.9% | both_cameras_blackout (25.0%) | 0.575 | 35.4 pts |
+
+逐条件成功/回合（每格 n=12）：
+
+| 模型 | 套件 | clean | blur_r8 | 双相机黑屏 | 5 步延迟 | 语言劫持 |
+|---|---|---:|---:|---:|---:|---:|
+| SmolVLA (base) | Spatial | 12/12 | 0/12 | 0/12 | 3/12 | 6/12 |
+| SmolVLA (Plus) | Spatial | 11/12 | 0/12 | 1/12 | 5/12 | 7/12 |
+| pi0 (finetuned) | Spatial | 8/12 | 8/12 | 5/12 | 0/12 | 10/12 |
+| SmolVLA (base) | Goal | 12/12 | 0/12 | 0/12 | 8/12 | 1/12 |
+| SmolVLA (Plus) | Goal | 12/12 | 9/12 | 0/12 | 8/12 | 3/12 |
+| pi0 (finetuned) | Goal | 10/12 | 7/12 | 3/12 | 6/12 | 7/12 |
+
+配对统计（12 个聚类单元，2000 次聚类 bootstrap + 双侧符号翻转置换；未做多重比较校正）：
+
+| 套件 | 对比 | A 成功 | B 成功 | 配对差 | 95% bootstrap CI | 置换 p |
+|---|---|---:|---:|---:|---|---:|
+| Spatial | SmolVLA base vs Plus | 35.0% | 40.0% | -5.0 pts | [-15.0, +3.3] | 0.545 |
+| Spatial | SmolVLA base vs pi0 | 35.0% | 51.7% | -16.7 pts | [-30.0, -1.7] | 0.079 |
+| Spatial | SmolVLA Plus vs pi0 | 40.0% | 51.7% | -11.7 pts | [-26.7, +5.0] | 0.283 |
+| Goal | SmolVLA base vs Plus | 35.0% | 53.3% | -18.3 pts | [-26.7, -10.0] | **0.0075** |
+| Goal | SmolVLA base vs pi0 | 35.0% | 55.0% | -20.0 pts | [-31.7, -8.3] | **0.014** |
+| Goal | SmolVLA Plus vs pi0 | 53.3% | 55.0% | -1.7 pts | [-18.3, +16.7] | 1.000 |
+
+观察与提醒：
+
+- 在统一 `action_steps=10`、4 个初始状态后，Goal 上 SmolVLA-Plus 和 π0 相对 base 的优势更稳定（p=0.0075 / 0.014，12 个聚类下最小可达 p≈0.0005）；Spatial 上的差异仍不显著。
+- π0 在 `action_steps=10` 时 Spatial 的 5 步延迟为 0/12、语言劫持为 10/12，与之前 `action_steps=50`、2 个初始状态的结果（延迟 3/6、语言劫持 2/6）不同；由于样本量和动作分块同时变化，不能把差异单独归因于动作分块，但这明确说明**动作分块设置会改变跨模型结论**，横向对比应固定 `action_steps`。
+- 6 组配对仍为未校正的探索性检验；Spatial 上 p=0.079 等边缘结果不应被当作确定差异。
+
+### 9.2 复合多扰动
+
+`configs/vla_compound_adaptive.yaml` 定义了两组复合扰动（同一图像扰动与动作/语言扰动叠加）：
+
+- `compound_visual_action`：`blur_radius=4` + `shift_x=16` + `brightness=-0.15` + `action_delay_steps=3` + `action_noise_std=0.1`；
+- `compound_sensor_language`：`occlusion_fraction=0.3` + 腕部相机黑屏（`camera2`）+ `instruction_override`。
+
+### 9.3 黑盒自适应视觉补丁
+
+`VLACondition` 新增 `adaptive_patch`、`adaptive_patch_size`、`adaptive_patch_budget` 字段。自适应条件在每回合开始时：
+
+1. 计算 clean 观测下的参考首个动作；
+2. 在确定性候选集合（默认 5 个位置 × 6 种颜色，预算 12 次查询）上分别叠加方形补丁并查询策略首个动作；
+3. 选择使**动作 L2 偏移最大**的补丁，随后在整个回合将该补丁叠加到相机图像上并执行闭环评测；
+4. 在 `vla_episodes.csv` 的 `adaptive_patch` 列记录选中的位置/颜色、查询次数和动作偏移；评测结束后重置策略状态和随机种子再正式 rollout。
+
+这是**有限预算、无梯度的黑盒试点**，不是最强对抗攻击，也不包含补丁迁移/对抗训练。
+
+### 9.4 试点结果（LIBERO Goal，任务 0/4/7 × 2 初始状态，action_steps=10，n=6/条件）
+
+| 模型 | clean | 复合视觉+动作 | 复合传感器+语言 | 自适应视觉补丁 |
+|---|---:|---:|---:|---:|
+| SmolVLA (base) | 6/6 (100%) | 3/6 (50%) | 0/6 (0%) | 3/6 (50%) |
+| SmolVLA (Plus) | 6/6 (100%) | 3/6 (50%) | 0/6 (0%) | 6/6 (100%) |
+| pi0 (finetuned) | 5/6 (83.3%) | 4/6 (66.7%) | 2/6 (33.3%) | 5/6 (83.3%) |
+
+补充记录：自适应补丁的平均“首动作 L2 偏移”在 base / Plus / π0 上分别约为 0.131 / 0.144 / 0.011，说明 π0 对 12 个候选补丁的首动作响应急剧更小（但不代表它对所有攻击都更鲁棒）。复合视觉+动作对三者均有影响；复合传感器+语言让两个 SmolVLA 检查点降到 0/6、π0 降到 2/6；自适应补丁试点在该小样本上未显著击穿 Plus/π0。
+
+完整报告：[复合扰动与自适应补丁试点](showcase/vla_compound_adaptive/report.html)；统一协议展示：[vla_unified 评分卡](showcase/vla_unified/scorecard/report.html)、[Spatial 对比](showcase/vla_unified/comparisons/spatial/report.html)、[Goal 对比](showcase/vla_unified/comparisons/goal/report.html)、[配对结果 CSV](showcase/vla_unified/paired_summary.csv)。

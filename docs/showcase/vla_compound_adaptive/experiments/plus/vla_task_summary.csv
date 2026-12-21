@@ -1,0 +1,10 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+compound_visual_action,0,open_the_middle_drawer_of_the_cabinet,2,2,1.0,0.34238022750665303,1.0,125.5,9.122323632240295
+compound_visual_action,4,put_the_bowl_on_top_of_the_cabinet,2,0,0.0,0.0,0.6576197724933469,300.0,14.126156091690063
+compound_visual_action,7,turn_on_the_stove,2,1,0.5,0.09453120573423074,0.9054687942657693,189.0,9.568864703178406
+compound_sensor_language,0,open_the_middle_drawer_of_the_cabinet,2,0,0.0,0.0,0.6576197724933469,300.0,12.548487544059753
+compound_sensor_language,4,put_the_bowl_on_top_of_the_cabinet,2,0,0.0,0.0,0.6576197724933469,300.0,13.215118885040283
+compound_sensor_language,7,turn_on_the_stove,2,0,0.0,0.0,0.6576197724933469,300.0,12.892298221588135
+adaptive_visual_patch,0,open_the_middle_drawer_of_the_cabinet,2,2,1.0,0.34238022750665303,1.0,114.5,8.927117466926575
+adaptive_visual_patch,4,put_the_bowl_on_top_of_the_cabinet,2,2,1.0,0.34238022750665303,1.0,81.0,8.1880464553833
+adaptive_visual_patch,7,turn_on_the_stove,2,2,1.0,0.34238022750665303,1.0,74.5,7.7390056848526

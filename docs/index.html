@@ -42,13 +42,14 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <p class="sub">强化学习、经典控制、世界模型与具身 VLA 策略的鲁棒性评测与可视化平台。用统一的配置、扰动注入、指标与报告，回答一个具体问题：<b>策略在标称条件下表现良好，并不代表它在延迟、噪声、参数摄动和外界扰动下仍然可靠。</b></p>
   <div class="actions">
     <a class="btn primary" href="showcase/index.html">打开完整成果展示</a>
-    <a class="btn" href="showcase/vla_crosssuite/scorecard/report.html">VLA 跨套件评分卡</a>
+    <a class="btn" href="leaderboard.html">查看排行榜</a>
+    <a class="btn" href="showcase/vla_unified/scorecard/report.html">统一协议 VLA 评分卡</a>
     <a class="btn" href="showcase/vla_paired_stats/report.html">配对统计检验</a>
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v0.9.0</span>
-    <span class="badge">76 pytest tests</span>
+    <span class="badge">version v1.0.0</span>
+    <span class="badge">77 pytest tests</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
     <span class="badge">Linux + RTX 4090 verified</span>
@@ -60,11 +61,27 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="stat"><b>4</b><span>LIBERO 套件（Spatial / Object / Goal / Long-10）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
   <div class="stat"><b>2240</b><span>世界模型多步 rollout 评测样本</span></div>
-  <div class="stat"><b>76</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>77</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
 <div class="grid2">
+  <article class="card">
+    <a href="showcase/vla_unified/scorecard/report.html"><img src="showcase/vla_unified/comparisons/goal/plots/vla_model_comparison.png" alt="统一动作分块的 VLA 对比"></a>
+    <div class="body">
+      <h3>统一动作分块 + 扩展样本 <span class="pill orange">v1.0.0 new</span></h3>
+      <p>Spatial / Goal 每模型 60 回合（4 个初始状态、n=12/条件），三模型统一 action_steps=10；Goal 上 Plus 相对 base 配对差 -18.3 pts（p=0.0075），π0 -20.0 pts（p=0.014）。</p>
+      <div class="links"><a href="showcase/vla_unified/scorecard/report.html">评分卡</a><a href="showcase/vla_unified/comparisons/goal/report.html">Goal 对比</a><a href="leaderboard.html">排行榜</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_compound_adaptive/report.html"><img src="showcase/vla_compound_adaptive/plots/compound_adaptive_summary.png" alt="复合扰动与自适应补丁试点"></a>
+    <div class="body">
+      <h3>复合扰动与黑盒自适应补丁 <span class="pill orange">v1.0.0 pilot</span></h3>
+      <p>复合视觉+动作、复合传感器+语言，以及 12 次查询的黑盒自适应视觉补丁试点。复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6；自适应补丁 base 3/6、Plus 6/6、π0 5/6。</p>
+      <div class="links"><a href="showcase/vla_compound_adaptive/report.html">试点报告</a><a href="showcase/vla_compound_adaptive/summary.csv">CSV</a></div>
+    </div>
+  </article>
   <article class="card">
     <a href="showcase/vla_crosssuite/scorecard/report.html"><img src="showcase/vla_crosssuite/scorecard/plots/vla_scorecard.png" alt="跨 LIBERO 套件鲁棒性评分卡"></a>
     <div class="body">
@@ -139,11 +156,12 @@ rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite<
 <h2>文档与展示</h2>
 <div class="table-wrap"><table>
   <tr><th>资源</th><th>链接</th></tr>
+  <tr><td>排行榜（统一协议 + 跨套件 + 复合/自适应试点）</td><td><a href="leaderboard.html">leaderboard.html</a></td></tr>
   <tr><td>完整成果展示（控制 / VLA / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
   <tr><td>可复现基线汇总</td><td><a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">GitHub 渲染版</a></td></tr>
-  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、局限）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
+  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、自适应补丁）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
   <tr><td>世界模型指南</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a></td></tr>
-  <tr><td>v0.9.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v0.9.0">GitHub Release</a></td></tr>
+  <tr><td>v1.0.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.0.0">GitHub Release</a></td></tr>
 </table></div>
 
 <footer>

@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rl-controlbench"
-version = "0.9.0"
+version = "1.0.0"
 description = "Reproducible robustness evaluation and visualization for reinforcement learning and classical control policies."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "RL-ControlBench Contributors" }]
-keywords = ["reinforcement-learning", "control", "robustness", "benchmark", "gymnasium"]
+keywords = ["reinforcement-learning", "control", "robustness", "benchmark", "gymnasium", "vla", "world-model"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -26,6 +26,14 @@ dependencies = [
   "gymnasium>=1.0",
   "openpyxl>=3.1",
 ]
+
+[project.urls]
+Homepage = "https://3508723556.github.io/RL-ControlBench/"
+Repository = "https://github.com/3508723556/RL-ControlBench"
+Issues = "https://github.com/3508723556/RL-ControlBench/issues"
+Changelog = "https://github.com/3508723556/RL-ControlBench/blob/main/CHANGELOG.md"
+Documentation = "https://3508723556.github.io/RL-ControlBench/showcase/index.html"
+Releases = "https://github.com/3508723556/RL-ControlBench/releases"
 
 [project.optional-dependencies]
 rl = ["torch>=2.2", "stable-baselines3>=2.3"]
