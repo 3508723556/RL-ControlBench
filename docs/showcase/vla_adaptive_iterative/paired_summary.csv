@@ -1,0 +1,4 @@
+model,tag,n_matched_episodes,n_units,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,p_holm,only_a,only_b
+SmolVLA (base),base,6,6,1.0,0.8333333333333334,0.16666666666666666,0.0,0.5,1.0,1.0,1,0
+SmolVLA (Plus),plus,6,6,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),pi0,6,6,0.8333333333333334,0.8333333333333334,0.0,0.0,0.0,1.0,1.0,0,0

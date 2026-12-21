@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -152,6 +152,19 @@ conditions:
   - name: language_override
     language_mode: instruction_override
 ```
+
+v1.2.0 新增字段：
+
+| 位置 | 字段 | 含义 |
+|---|---|---|
+| 顶层 | `episode_start` | 起始初始状态编号（默认 0）；配合 `n_episodes` 可对已有 run 做增量扩样，再用 `rlcb vla-merge` 合并去重 |
+| 顶层 | `action_steps` | 覆盖策略 `n_action_steps`（需 ≤ `chunk_size`），用于统一动作分块长度 |
+| 条件 | `adaptive_patch` / `adaptive_patch_size` / `adaptive_patch_budget` | 黑盒自适应方形补丁：查询预算 > 12 时在粗搜索最优补丁上做局部变异细化（位置 ±12px、颜色 ±80） |
+| 条件 | `image_defense` | 测试时图像防御：`none`（默认）、`median3`（3×3 中值滤波）、`boxblur1`（3×3 盒式平滑）、`cnn_purify`（训练好的残差卷积净化网络） |
+| 条件 | `defense_model_path` | `image_defense: cnn_purify` 时的净化器检查点路径（所有 `cnn_purify` 条件需指向同一文件） |
+| 条件 | `action_ema` | `[0, 1)` 的动作指数滑动平均系数；0 表示关闭，`0.5` 表示新动作 = 0.5×上一动作 + 0.5×当前动作 |
+
+当条件启用防御时，自适应补丁选择也在“先叠加补丁、再过防御”的管线上计算参考动作与候选动作，即攻击是**防御感知**的；`vla_episodes.csv` 增加 `image_defense`、`defense_model_path`、`action_ema` 列，`adaptive_patch` JSON 中记录 `image_defense` 与 `action_ema`。
 
 ## 4. 扰动定义
 
@@ -529,3 +542,72 @@ rlcb vla-eval --config configs/vla_libero_pi0.yaml \
 补充记录：自适应补丁的平均“首动作 L2 偏移”在 base / Plus / π0 上分别约为 0.131 / 0.144 / 0.011，说明 π0 对 12 个候选补丁的首动作响应急剧更小（但不代表它对所有攻击都更鲁棒）。复合视觉+动作对三者均有影响；复合传感器+语言让两个 SmolVLA 检查点降到 0/6、π0 降到 2/6；自适应补丁试点在该小样本上未显著击穿 Plus/π0。
 
 完整报告：[复合扰动与自适应补丁试点](showcase/vla_compound_adaptive/report.html)；统一协议展示：[vla_unified 评分卡](showcase/vla_unified/scorecard/report.html)、[Spatial 对比](showcase/vla_unified/comparisons/spatial/report.html)、[Goal 对比](showcase/vla_unified/comparisons/goal/report.html)、[配对结果 CSV](showcase/vla_unified/paired_summary.csv)。
+
+## 10. v1.2.0：24 聚类、迭代自适应补丁与防御（2026-12-21）
+
+### 10.1 增量扩样与 24 聚类统一协议
+
+```bash
+# 在已有 episodes 0..3 的结果上，从 episode 4 起再跑 4 个初始状态
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_goal --max-steps 300 \
+  --task-ids 0,4,7 --episodes 4 --episode-start 4 --action-steps 10 --out runs/ext24_base_goal --overwrite
+# 与旧结果合并去重，得到 8 个初始状态 × 3 任务 = 24 个聚类（每条件 n=24）
+rlcb vla-merge --inputs runs/unified_base_goal runs/ext24_base_goal --out runs/unified24_base_goal --overwrite
+```
+
+`configs/vla_adaptive_iterative.yaml`、`configs/vla_defense.yaml` 也随仓库提供。Spatial/Goal 24 聚类（3 模型，统一 `action_steps=10`）的评分卡与 Holm 校正配对结果：
+
+| 模型 | Spatial（clean / 平均扰动 / 保持率） | Goal（clean / 平均扰动 / 保持率） |
+|---|---|---|
+| SmolVLA base | 95.8% / 18.8% / 0.196 | 100.0% / 18.8% / 0.188 |
+| SmolVLA-Plus | 95.8% / 22.9% / 0.239 | 100.0% / 41.7% / 0.417 |
+| pi0 微调 | 70.8% / 51.0% / 0.721 | 87.5% / 47.9% / 0.548 |
+
+| 套件 | 配对（A − B） | 配对差 | 95% CI | 原始 p | Holm p（6 组内） |
+|---|---|---:|---|---:|---:|
+| Spatial | base − Plus | -3.3 pts | [-10.0, +2.5] | 0.481 | 0.962 |
+| Spatial | base − pi0 | -20.8 pts | [-30.8, -10.0] | 0.0025 | **0.010** |
+| Spatial | Plus − pi0 | -17.5 pts | [-29.2, -5.0] | 0.0275 | 0.082 |
+| Goal | base − Plus | -18.3 pts | [-22.5, -13.3] | 0.0005 | **0.003** |
+| Goal | base − pi0 | -20.8 pts | [-28.3, -12.5] | 0.0005 | **0.003** |
+| Goal | Plus − pi0 | -2.5 pts | [-12.5, +7.5] | 0.774 | 0.962 |
+
+完整见 [vla_unified24/report.html](showcase/vla_unified24/report.html)。
+
+### 10.2 迭代式自适应补丁（12 vs 36 查询）
+
+`adaptive_patch_budget > 12` 时，在 12 个粗搜索候选选出的最优补丁上做 `budget - 12` 次局部变异（位置 ±12px、颜色 ±80），每回合最多 `budget` 次查询。Goal 任务 0/4/7 × 2 初始状态（n=6/条件）：
+
+| 模型 | 12q 偏移 L2 | 36q 偏移 L2 | 12q 成功 | 36q 成功 | Holm p（12q−36q） |
+|---|---:|---:|---:|---:|---:|
+| SmolVLA base | 0.165 | 0.274 | 6/6 | 5/6 | 1.000 |
+| SmolVLA-Plus | 0.127 | 0.227 | 6/6 | 6/6 | 1.000 |
+| pi0 微调 | 0.0108 | 0.0140 | 5/6 | 5/6 | 1.000 |
+
+报告：[vla_adaptive_iterative/report.html](showcase/vla_adaptive_iterative/report.html)。
+
+### 10.3 防御基线与防御感知评估
+
+```bash
+rlcb train-vla-purifier --task-suite libero_goal --task-ids 0,4,7 --episodes-per-task 6 --steps-per-episode 12 \
+  --steps 1200 --batch-size 48 --crop 64 --hidden 24 --seed 0 --out models/vla_purifier.pt --device cuda
+rlcb vla-eval --config configs/vla_defense.yaml --model-path ~/vla_env/models/smolvla_libero --out runs/defense_base --overwrite
+```
+
+- purifier 为 3 层残差卷积网络（隐藏宽度 24），在 216 帧 LIBERO Goal 干净画面的 64×64 随机裁剪上，以在线随机合成扰动（高斯噪声、亮度/对比度、盒式模糊、平移、遮挡、彩色方块及 1–3 种组合）训练 1200 步；本次验证 MSE 0.0351→0.0194。
+- 评测协议：Goal 任务 0/4/7 × 4 个初始状态（n=12/条件）；自适应补丁选择在“先叠补丁、再过防御”的管线上进行。
+- 结果（成功/12）：
+
+| 条件 | SmolVLA base | SmolVLA-Plus | pi0 微调 |
+|---|---:|---:|---:|
+| clean（参考） | 12/12 | 12/12 | 10/12 |
+| clean + purify | 10/12 | 12/12 | 9/12 |
+| 复合扰动（无防御） | 5/12 | 5/12 | 6/12 |
+| 复合 + purify | 1/12 | 3/12 | 5/12 |
+| 复合 + median3 + EMA | 4/12 | 4/12 | 5/12 |
+| 自适应 12q | 7/12 | 12/12 | 11/12 |
+| 自适应 12q + purify | 5/12 | 12/12 | 10/12 |
+| 自适应 36q | 7/12 | 8/12 | 11/12 |
+| 36q + purify | 5/12 | 9/12 | 10/12 |
+
+结论：36 查询补丁使 Plus 从 12/12 降到 8/12（原始 p=0.125，Holm p=0.875）；所有“防御 vs 无防御”配对经单模型 7 组 family 的 Holm 校正后 p=1.0——简单 CNN 净化与 median3+EMA 没有带来稳定收益，base 在复合扰动下甚至由 5/12 降到 1/12；在 clean 输入上 purify 也有代价（base 12→10、pi0 10→9）。这一负结果说明测试时净化不能替代匹配攻击分布的防御训练/策略级对抗微调。完整见 [vla_defense/report.html](showcase/vla_defense/report.html)。

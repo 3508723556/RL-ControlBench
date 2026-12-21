@@ -10,5 +10,7 @@ htmlcov/
 runs/
 models/*.zip
 !models/sac_hopper.zip
+!models/sac_walker2d.zip
+!models/sac_ant.zip
 *.log
 .DS_Store

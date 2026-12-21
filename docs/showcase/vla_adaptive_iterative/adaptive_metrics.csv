@@ -1,0 +1,7 @@
+model,condition,n,n_success,success_rate,mean_steps,mean_queries,mean_action_shift_l2
+SmolVLA (base),adaptive_patch_12,6,6,1.0,122.33333333333333,12.0,0.164604
+SmolVLA (base),adaptive_patch_36,6,5,0.8333333333333334,130.66666666666666,36.0,0.2735528333333333
+SmolVLA (Plus),adaptive_patch_12,6,6,1.0,97.33333333333333,12.0,0.1270545
+SmolVLA (Plus),adaptive_patch_36,6,6,1.0,92.16666666666667,36.0,0.22701383333333336
+pi0 (finetuned),adaptive_patch_12,6,5,0.8333333333333334,129.5,12.0,0.010761666666666668
+pi0 (finetuned),adaptive_patch_36,6,5,0.8333333333333334,128.16666666666666,36.0,0.0139895

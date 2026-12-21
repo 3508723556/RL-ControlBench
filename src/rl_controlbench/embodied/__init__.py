@@ -21,19 +21,34 @@ from .vla_eval import (
     summarize_vla_rows,
     vla_config_from_dict,
 )
+from .vla_defense import (
+    IMAGE_DEFENSES,
+    ActionSmoother,
+    apply_image_defense,
+    collect_libero_frames,
+    corrupt_image,
+    load_purifier,
+    train_purifier_from_frames,
+)
 from .vla_scorecard import build_vla_scorecard, run_vla_scorecard
 from .vla_stats import adjust_pvalues_holm, build_paired_vla_tables, run_paired_vla_comparison
 
 __all__ = [
+    "IMAGE_DEFENSES",
     "LANGUAGE_MODES",
     "ActionDelayBuffer",
+    "ActionSmoother",
     "ImagePerturbation",
     "VLACondition",
     "VLARunConfig",
     "adjust_pvalues_holm",
+    "apply_image_defense",
     "build_paired_vla_tables",
     "build_vla_scorecard",
+    "collect_libero_frames",
     "compare_vla_runs",
+    "corrupt_image",
+    "load_purifier",
     "load_vla_config",
     "merge_vla_runs",
     "parse_image_perturbation",
@@ -47,5 +62,6 @@ __all__ = [
     "run_vla_scorecard",
     "summarize_vla_by_task",
     "summarize_vla_rows",
+    "train_purifier_from_frames",
     "vla_config_from_dict",
 ]

@@ -1,0 +1,69 @@
+{
+  "name": "adaptive-iter-pi0",
+  "description": "Stronger black-box iterative visual patch pilot on LIBERO Goal tasks 0/4/7 with two initial states. Compares 12-query coarse selection against a 36-query iterative refinement (24 local mutation queries around the best coarse patch). All models use action_steps=10 for fair comparison.",
+  "model_path": "~/vla_env/models/pi0_libero_finetuned",
+  "task_suite": "libero_goal",
+  "task_ids": [
+    0,
+    4,
+    7
+  ],
+  "n_episodes": 2,
+  "episode_start": 0,
+  "max_episode_steps": 300,
+  "action_steps": 10,
+  "observation_height": 128,
+  "observation_width": 128,
+  "seed": 1000,
+  "device": "cuda",
+  "conditions": [
+    {
+      "name": "adaptive_patch_12",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": true,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    },
+    {
+      "name": "adaptive_patch_36",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": true,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 36,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    }
+  ]
+}

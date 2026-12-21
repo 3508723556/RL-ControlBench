@@ -1,0 +1,73 @@
+name: vla-defense-goal
+description: >-
+  Attack vs. defense comparison on LIBERO Goal tasks 0/4/7 with four initial
+  states per task (n=12 per condition). Compares no defense, analytic input
+  filters and a trained residual-CNN image purifier (plus action EMA) under
+  compound visual/action perturbations and 12/36-query adaptive patches.
+  Adaptive patch selection is defense-aware: it optimizes action shift after
+  the defense is applied.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean_purify
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier.pt
+
+  - name: compound_visual_action
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+    image_defense: none
+
+  - name: compound_visual_action_purify
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier.pt
+
+  - name: compound_visual_action_ema
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+    image_defense: median3
+    action_ema: 0.5
+
+  - name: adaptive_patch_12
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 12
+    image_defense: none
+
+  - name: adaptive_patch_12_purify
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 12
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier.pt
+
+  - name: adaptive_patch_36
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 36
+    image_defense: none
+
+  - name: adaptive_patch_36_purify
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 36
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier.pt

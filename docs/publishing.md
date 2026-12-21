@@ -15,15 +15,15 @@ python -m twine check dist/*
 
 产物应为：
 
-- `dist/rl_controlbench-1.1.0-py3-none-any.whl`
-- `dist/rl_controlbench-1.1.0.tar.gz`
+- `dist/rl_controlbench-1.2.0-py3-none-any.whl`
+- `dist/rl_controlbench-1.2.0.tar.gz`
 
 在干净虚拟环境中验证 wheel：
 
 ```bash
 python -m venv /tmp/rlcb-check
 source /tmp/rlcb-check/bin/activate     # Windows: .venv\Scripts\activate
-pip install dist/rl_controlbench-1.1.0-py3-none-any.whl
+pip install dist/rl_controlbench-1.2.0-py3-none-any.whl
 rlcb --version
 rlcb list
 ```
@@ -33,7 +33,7 @@ rlcb list
 ## 从 GitHub Release 安装
 
 ```bash
-pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.1.0/rl_controlbench-1.1.0-py3-none-any.whl
+pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.2.0/rl_controlbench-1.2.0-py3-none-any.whl
 ```
 
 ## 发布到 TestPyPI（推荐先做）
@@ -49,7 +49,7 @@ python -m twine upload --repository testpypi dist/*
 2. 在隔离环境中验证：
 
 ```bash
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ rl-controlbench==1.1.0
+pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ rl-controlbench==1.2.0
 rlcb --version
 ```
 

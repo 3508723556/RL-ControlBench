@@ -1,4 +1,4 @@
-# RL-ControlBench 技术报告（v1.1.0）
+# RL-ControlBench 技术报告（v1.2.0）
 
 **可复现的强化学习、经典控制、世界模型与具身 VLA 鲁棒性评测平台**
 
@@ -6,14 +6,15 @@
 
 ## 摘要
 
-RL-ControlBench 是一个面向控制科学与工程、强化学习与具身智能研究的开源鲁棒性评测平台。它把低维经典控制对象、MuJoCo 倒立摆 / Hopper 足式运动、学习动力学世界模型和 LIBERO 仿真中的视觉-语言-动作（VLA）策略放进同一套“配置—扰动注入—指标—批量实验—统计—报告”流程。平台强调三件事：**可复现**（配置、随机种子、manifest、逐回合 CSV）、**可审计**（评分卡、Wilson 区间、聚类 bootstrap、符号翻转置换检验与 Holm 校正）以及**可比较**（统一动作分块、跨模型/跨套件/跨任务分析）。本文总结平台设计、评测协议、截至 v1.1.0 的实测结果与局限。
+RL-ControlBench 是一个面向控制科学与工程、强化学习与具身智能研究的开源鲁棒性评测平台。它把低维经典控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant 运动环境、学习动力学世界模型和 LIBERO 仿真中的视觉-语言-动作（VLA）策略放进同一套“配置—扰动注入—指标—批量实验—统计—报告”流程。平台强调三件事：**可复现**（配置、随机种子、manifest、逐回合 CSV）、**可审计**（评分卡、Wilson 区间、聚类 bootstrap、符号翻转置换检验与 Holm 校正）以及**可比较**（统一动作分块、跨模型/跨套件/跨任务分析）。v1.2.0 将 VLA 确认性样本从 12 扩到 **24 个聚类单元**（Spatial/Goal，n=24/条件），新增迭代式黑盒自适应补丁、CNN 图像净化/中值滤波/动作 EMA 防御基线，并把运动世界模型从 Hopper 扩展到 Walker2d 与 Ant。本文总结平台设计、评测协议、截至 v1.2.0 的实测结果与局限。
 
 ## 1. 问题与定位
 
 一个控制策略或 VLA 策略在标称条件下表现良好，不代表它在延迟、噪声、参数摄动、传感器退化或语言冲突下仍然可靠。已有工作分别覆盖控制基准、LIBERO 任务评测和 VLA 模型发布，但研究者仍需要自己拼接环境、扰动、统计与报告脚本。RL-ControlBench 的贡献是工程化评测基础设施与可复现基线：
 
 - 统一的策略接口与扰动封装，覆盖 PID/LQR/CEM/SB3 与 LeRobot VLA 检查点；
-- 面向安全/可靠性的扰动集合：动作延迟/噪声、观测噪声、参数摄动、图像模糊/遮挡/黑屏/平移/旋转/亮度、语言劫持/无关指令、复合扰动与黑盒自适应视觉补丁试点；
+- 面向安全/可靠性的扰动集合：动作延迟/噪声、观测噪声、参数摄动、图像模糊/遮挡/黑屏/平移/旋转/亮度、语言劫持/无关指令、复合扰动、防御感知的迭代黑盒自适应视觉补丁；
+- 防御基线：训练式 CNN 图像净化（`cnn_purify`）、3×3 中值/盒式滤波与动作 EMA 平滑；
 - 统计与可视化：逐条件/逐任务成功率、Wilson 区间、鲁棒性评分卡、匹配种子配对检验（聚类 bootstrap + 置换检验 + Holm 校正）、功效/样本量说明；
 - 论文级图与 PDF/Excel/LaTeX/HTML 报告，以及静态展示页和排行榜。
 
@@ -22,18 +23,19 @@ RL-ControlBench 是一个面向控制科学与工程、强化学习与具身智�
 ## 2. 架构与实现
 
 - **控制层**：`envs/` 提供双积分器、弹簧阻尼器、非线性倒立摆与 MuJoCo 倒立摆适配器；`controllers/` 提供 PID、任意维 LQR、CEM 训练的小型 tanh 策略与 Stable-Baselines3 适配器；`robustness/` 负责延迟、噪声、参数与扰动注入。
-- **VLA 层**：`embodied/vla_eval.py` 通过 LeRobot 策略工厂加载本地检查点（SmolVLA base / HuggingFaceVLA / LIBERO-Plus 微调 Plus，以及 pi0 微调），自动将图像转为 `[0,1]` 浮点、重映射相机键、裁剪动作到动作空间，并在每回合重置策略与随机种子。支持 `--task-ids`、`--episodes`、`--task-suite`、`--max-steps`、`--action-steps` 覆盖配置、分片合并（`vla-merge`）和跨模型对比（`vla-compare`）。
+- **VLA 层**：`embodied/vla_eval.py` 通过 LeRobot 策略工厂加载本地检查点（SmolVLA base / HuggingFaceVLA / LIBERO-Plus 微调 Plus，以及 pi0 微调），自动将图像转为 `[0,1]` 浮点、重映射相机键、裁剪动作到动作空间，并在每回合重置策略与随机种子。支持 `--task-ids`、`--episodes`、`--episode-start`（增量扩样）、`--task-suite`、`--max-steps`、`--action-steps` 覆盖配置、分片合并（`vla-merge`）和跨模型对比（`vla-compare`）。
+- **攻击与防御**：`VLACondition` 支持 `image_defense`（`none`/`median3`/`boxblur1`/`cnn_purify`）、`defense_model_path` 与 `action_ema`；启用防御时，自适应补丁在“先叠加补丁、再过防御”的管线上优化动作偏移（防御感知）。`embodied/vla_defense.py` 实现 `PurifierCNN`（3 层残差卷积，隐藏宽度 24）、`TorchPurifier`、`ActionSmoother`、`corrupt_image`、`collect_libero_frames` 与 `train_purifier_from_frames`，对应 CLI `rlcb train-vla-purifier`。
 - **评分卡与统计**：`embodied/vla_scorecard.py` 汇总标称成功率、平均扰动成功率、最差条件、性能下降、保持率和最差任务；`embodied/vla_stats.py` 严格匹配任务/回合/种子/条件键，执行聚类 bootstrap 与符号翻转置换检验，并提供 `adjust_pvalues_holm` 做 family 内多重比较校正。
-- **世界模型层**：`embodied/world_model.py` 训练 5 模型 MLP 动力学集成，支持多步 rollout 误差与可微模型内策略优化（`WorldModelPolicy`）；`embodied/locomotion_world_model.py` 将链路扩展到 MuJoCo Hopper 足式运动（SAC 行为策略、11→3 动力学集成、rollout 误差与 survival/velocity/return/energy 指标）。
+- **世界模型层**：`embodied/world_model.py` 训练 5 模型 MLP 动力学集成，支持多步 rollout 误差与可微模型内策略优化（`WorldModelPolicy`）；`embodied/locomotion_world_model.py` 泛化为 `Hopper-v5`、`Walker2d-v5`、`Ant-v5`（`resolve_locomotion_env`、mass 摄动封装、SAC 行为策略、动力学集成、rollout 误差与 survival/fall-rate/velocity/return/energy 指标）。
 - **报告与发布**：`reporting/` 生成 PDF/Excel/LaTeX/HTML；`plotting/` 生成论文级 PNG/PDF 与 Plotly 页面；`web/` 提供 FastAPI 仪表盘；CLI 提供 `rlcb demo/run/vla-*/train-*/eval-*/init-config` 等命令。
 
 ## 3. 评测协议与统计方法
 
 - **公共随机数**：同一 `(env, condition, seed)` 下不同策略共享参数摄动、观测/动作噪声与扰动序列；VLA 每回合种子为 `seed + task_id * 100000 + episode`。
-- **VLA 条件**：`clean`、`blur_r8`、`occlusion_50pct`、`both_cameras_blackout`、`action_delay_5`、`action_noise`、`language_override`、`irrelevant_instruction`；复合条件叠加视觉+动作或传感器+语言扰动；自适应补丁在每个初始状态上用 12 次黑盒查询选动作偏移最大的 24×24 补丁。
+- **VLA 条件**：`clean`、`blur_r8`、`occlusion_50pct`、`both_cameras_blackout`、`action_delay_5`、`action_noise`、`language_override`、`irrelevant_instruction`；复合条件叠加视觉+动作或传感器+语言扰动；自适应补丁在每个初始状态上用黑盒查询选使首个动作偏移 L2 最大的 24×24 补丁，预算 > 12 时在粗搜索最优补丁上做局部变异迭代（`configs/vla_adaptive_iterative.yaml`）；防御条件在同一管线上先过防御再查询/执行（`configs/vla_defense.yaml`）。
 - **评分卡**：`mean_perturbed_success` 为非 clean 条件成功率的等权平均；`performance_drop = nominal − mean_perturbed`；`robustness_retention = mean_perturbed / nominal`（标称成功率为 0 时无定义）；同时保留每条件 Wilson 区间。
 - **配对检验**：以 `(task_suite, task_id, episode, seed)` 为聚类单元；2000 次 percentile cluster bootstrap 给出配对差 95% CI；同层级双侧符号翻转置换检验给出 p 值；多组比较使用 Holm-Bonferroni 校正。
-- **统计功效**：`docs/statistical_power.md` 给出最小可达 p（k 个聚类为 `2/2^k`）及近似功效模拟。在保守独立回合假设下，6 个聚类几乎无法检出 25 个百分点内差异，12 个聚类对 20–25 个百分点差异有中等功效，24–48 个聚类才能以约 80% 功效稳定检出 15–20 个百分点差异。
+- **统计功效**：`docs/statistical_power.md` 给出最小可达 p（k 个聚类为 `2/2^k`）及近似功效模拟。在保守独立回合假设下，6 个聚类几乎无法检出 25 个百分点内差异，12 个聚类对 20–25 个百分点差异有中等功效，24 个聚类对 15/20/25 个百分点差异的功效约为 57%/80%/95%，48 个聚类才足以稳定检出 10 个百分点差异。
 
 ## 4. 实测结果摘要
 
@@ -41,51 +43,103 @@ RL-ControlBench 是一个面向控制科学与工程、强化学习与具身智�
 
 3 个对象 × PID/LQR × 28 工况 × 5 种子，纯 CPU 可复现。标称工况全部成功；50–100 ms 动作延迟即可使默认整定失效（例如双积分器 PID/LQR 1 步延迟 100%，2 步延迟 0%）。完整见 `docs/showcase/control_demo/`。
 
-### 4.2 世界模型：MuJoCo 倒立摆与 Hopper
+### 4.2 世界模型：MuJoCo 倒立摆与 Hopper / Walker2d / Ant
 
-- 倒立摆：5 模型动力学集成（7680 条转移，val_loss 0.00139）；`WorldModelPolicy` 在学到的动力学模型内用 32 步可微 rollout 训练，标称 5/5 成功（RMSE 0.045、能耗 96.2），1 步延迟与质量 0.9–1.1 倍均 100%，但观测/动作噪声下不如 LQR。CEM/MPC 调参后正式 13 工况对比仍为 0/5 标称成功，保留为实验性。
-- Hopper：SAC 策略（120k 步，约 709 秒训练）；12,000 条转移训练 5 模型集成（val_loss 0.00139867，8.65 秒）。世界模型标称 NMSE 从 h=1 的 0.0015 增至 h=20 的 0.1222；2 步动作延迟下 h=20 达 1.4052。策略平均生存步数由标称 191.8 降至延迟 2 步的 151.2，平均回报由 544.1 降至 431.4；质量 0.9/1.1 倍影响较小。当前策略均在 1000 步内因健康条件终止（fall_rate=1.0），因此 survival steps 更有区分度。
+- **倒立摆**：5 模型动力学集成（7680 条转移，val_loss 0.00139）；`WorldModelPolicy` 在学到的动力学模型内用 32 步可微 rollout 训练，标称 5/5 成功（RMSE 0.045、能耗 96.2），1 步延迟与质量 0.9–1.1 倍均 100%，但观测/动作噪声下不如 LQR。CEM/MPC 调参后正式 13 工况对比仍为 0/5 标称成功，保留为实验性。
+- **Hopper**：SAC 策略（120k 步）；12,000 条转移训练 5 模型集成（val_loss 0.00139867）。世界模型标称 NMSE 从 h=1 的 0.0015 增至 h=20 的 0.1222；2 步动作延迟下 h=20 达 1.4052。策略平均生存步数由标称 191.8 降至延迟 2 步的 151.2，平均回报由 544.1 降至 431.4。
+- **Walker2d**（双足，v1.2.0）：SAC 80k 步（单种子），世界模型 val_loss 0.036811；标称 h=1/h=20 NMSE 0.0261/0.3007，延迟 2 步升至 0.3618/1.0064。策略标称平均生存 401.0 步（5/5 在 1000 步前终止），延迟 2 步降至 163.6 步、前进速度接近 0；`obs_noise_0.02` 生存 699.2 步，属单种子 5 回合的随机波动。
+- **Ant**（四足，v1.2.0）：SAC 80k 步（单种子），世界模型 val_loss 0.524865；标称生存 869.8 步（4/5 达 1000 步），观测噪声 0.02 降至 193.4 步、延迟 2 步降至 330.0 步。但 105 维世界模型标称 h=1 NMSE 0.6157、观测噪声 0.02 下骤增至 96.13，明显拟合不足，只作为**探索性基线**。
 
 ### 4.3 VLA 全量 Spatial（SmolVLA，210 回合）
 
 LIBERO Spatial 全部 10 任务 × 3 初始状态 × 7 条件：clean 24/30（80.0%）；blur/双相机黑屏/无关指令均 0/30；50% 遮挡 1/30；5 步延迟 4/30；语言劫持 14/30。逐任务差异显著（clean 下任务 2/3/4/6/7 为 3/3，任务 9 为 1/3）。
 
-### 4.4 统一动作分块 + 扩展样本（Spatial/Goal，每条件 n=12）
+### 4.4 统一动作分块 + 24 聚类（Spatial/Goal，n=24/条件，v1.2.0）
 
-三个模型统一 `action_steps=10`，每套件 3 任务 × 4 初始状态 × 5 条件 = 60 回合/模型：
+三个模型统一 `action_steps=10`；每个套件取任务 0/4/7 × 8 个初始状态（episode 0–7）× 5 条件 = 120 回合/模型/套件（每条件 n=24，24 个聚类）。评分卡：
 
 | 模型 | Spatial（clean / 平均扰动 / 保持率） | Goal（clean / 平均扰动 / 保持率） |
 |---|---|---|
-| SmolVLA base | 100.0% / 18.8% / 0.188 | 100.0% / 18.8% / 0.188 |
-| SmolVLA-Plus | 91.7% / 27.1% / 0.295 | 100.0% / 41.7% / 0.417 |
-| pi0 微调 | 66.7% / 47.9% / 0.719 | 83.3% / 47.9% / 0.575 |
+| SmolVLA base | 95.8% / 18.8% / 0.196 | 100.0% / 18.8% / 0.188 |
+| SmolVLA-Plus | 95.8% / 22.9% / 0.239 | 100.0% / 41.7% / 0.417 |
+| pi0 微调 | 70.8% / 51.0% / 0.721 | 87.5% / 47.9% / 0.548 |
 
-12 聚类配对检验（6 组 family，含 Holm 校正）：Goal base vs Plus −18.3 pts（原始 p=0.0075，Holm p=0.045）；base vs pi0 −20.0 pts（p=0.014，Holm p=0.070）；Plus vs pi0 −1.7 pts（p=1.000）。Spatial 三组原始 p=0.545/0.079/0.283，校正后均不显著。结果说明统一动作分块与扩大样本后 Goal 信号更稳定，但 Spatial 与 Object/Long-10 仍不足以支撑普适结论。
+24 聚类配对检验（6 组 family，含 Holm 校正）：
 
-### 4.5 复合扰动与黑盒自适应补丁试点（Goal，n=6/条件）
+| 套件 | 配对（A − B） | 配对差 | 95% CI | 原始 p | Holm p |
+|---|---|---:|---|---:|---:|
+| Spatial | base − Plus | -3.3 pts | [-10.0, +2.5] | 0.481 | 0.962 |
+| Spatial | base − pi0 | -20.8 pts | [-30.8, -10.0] | 0.0025 | **0.010** |
+| Spatial | Plus − pi0 | -17.5 pts | [-29.2, -5.0] | 0.0275 | 0.082 |
+| Goal | base − Plus | -18.3 pts | [-22.5, -13.3] | 0.0005 | **0.003** |
+| Goal | base − pi0 | -20.8 pts | [-28.3, -12.5] | 0.0005 | **0.003** |
+| Goal | Plus − pi0 | -2.5 pts | [-12.5, +7.5] | 0.774 | 0.962 |
 
-| 模型 | clean | 复合视觉+动作 | 复合传感器+语言 | 自适应视觉补丁 |
-|---|---:|---:|---:|---:|
-| SmolVLA base | 6/6 | 3/6 | 0/6 | 3/6 |
-| SmolVLA-Plus | 6/6 | 3/6 | 0/6 | 6/6 |
-| pi0 微调 | 5/6 | 4/6 | 2/6 | 5/6 |
+结果说明：Goal 上 base 明显弱于 Plus/pi0，Spatial 上 pi0 综合鲁棒性高于 base，均通过 Holm 校正；Plus 与 pi0 在两个套件上无法区分；Spatial 的 Plus vs pi0 为边界证据（Holm p=0.082）。pi0 在 Spatial 的标称成功率较低（70.8%），但其扰动保持率（0.72）远高于两个 SmolVLA 检查点（0.20/0.24），体现“标称性能”和“鲁棒性”并不等价。完整结果见 `docs/showcase/vla_unified24/`。
 
-复合传感器+语言对两个 SmolVLA 检查点造成 0/6；12 查询黑盒自适应补丁在 base 上降到 3/6，但 Plus 6/6、π0 5/6，说明有限预算攻击效果依模型而异。
+### 4.5 迭代式黑盒自适应补丁（Goal，n=6/条件）
+
+`configs/vla_adaptive_iterative.yaml`：12 次查询为 5 位置 × 颜色粗搜索；36 次查询在最优粗搜索补丁上再做 24 次局部变异（位置 ±12px、颜色 ±80），目标为首个动作偏移 L2：
+
+| 模型 | 12q 动作偏移 L2 | 36q 动作偏移 L2 | 12q 成功 | 36q 成功 | 配对差（12q−36q） | Holm p |
+|---|---:|---:|---:|---:|---:|---:|
+| SmolVLA base | 0.165 | 0.274 | 6/6 | 5/6 | +16.7 pts | 1.000 |
+| SmolVLA-Plus | 0.127 | 0.227 | 6/6 | 6/6 | 0.0 pts | 1.000 |
+| pi0 微调 | 0.0108 | 0.0140 | 5/6 | 5/6 | 0.0 pts | 1.000 |
+
+迭代预算把 base/Plus 的动作级偏移提高约 65–80%，但在 n=6 的聚类样本下未转化为成功率显著下降；pi0 对补丁的首动作响应比两个 SmolVLA 小一个量级。在 v1.2.0 的 n=12 防御实验中，36 查询补丁使 Plus 由 12/12 降至 8/12（原始 p=0.125，Holm p=0.875），提示更强预算确实可能影响任务成功率，但需要更大样本确认。报告见 `docs/showcase/vla_adaptive_iterative/` 与 `docs/showcase/vla_defense/`。
+
+### 4.6 攻击 vs 防御（Goal，n=12/条件，v1.2.0）
+
+协议：任务 0/4/7 × 4 个初始状态（episode 0–3，n=12，12 个聚类），三个模型统一 `action_steps=10`。防御包括：CNN 图像净化（3 层残差卷积，隐藏宽度 24；216 帧干净画面 + 在线合成扰动训练 1200 步，验证 MSE 0.0351→0.0194）、median3 + 动作 EMA（0.5）；自适应补丁为防御感知攻击（先叠加补丁、再过防御）。`clean` 参考来自同一协议、同一 episodes 0–3 的 unified24 Goal 结果。
+
+| 条件 | SmolVLA base | SmolVLA-Plus | pi0 微调 |
+|---|---:|---:|---:|
+| clean（参考） | 12/12 | 12/12 | 10/12 |
+| clean + purify | 10/12 | 12/12 | 9/12 |
+| 复合扰动（无防御） | 5/12 | 5/12 | 6/12 |
+| 复合 + purify | 1/12 | 3/12 | 5/12 |
+| 复合 + median3 + EMA | 4/12 | 4/12 | 5/12 |
+| 自适应 12q（无防御） | 7/12 | 12/12 | 11/12 |
+| 自适应 12q + purify | 5/12 | 12/12 | 10/12 |
+| 自适应 36q（无防御） | 7/12 | 8/12 | 11/12 |
+| 自适应 36q + purify | 5/12 | 9/12 | 10/12 |
+
+主要发现：
+
+- **36 查询迭代攻击在 n=12 下显示出更强效果**：Plus 由 12/12 降至 8/12（−33.3 pts；bootstrap 95% CI [−58.3, −8.3]；仅 4 个不一致聚类，原始符号翻转 p=0.125，Holm p=0.875），base 与 pi0 的 12q→36q 成功率持平（7/12、11/12）。
+- **简单测试时防御未带来稳定收益**：CNN purify 在复合扰动下让 base 由 5/12 降至 1/12（−33.3 pts；bootstrap CI [−58.3, −8.3]，原始 p=0.122，Holm p=0.857）、Plus 5/12→3/12、pi0 6/12→5/12；在自适应补丁下 base 7/12→5/12、Plus 12/12→12/12、pi0 11/12→10/12。median3+EMA 也略降（base 5→4、Plus 5→4、pi0 6→5）。所有“防御 vs 无防御”配对经单模型 7 组 family 的 Holm 校正后 p=1.0。
+- **在 clean 输入上 purify 也有代价**：base 12/12→10/12、pi0 10/12→9/12、Plus 保持 12/12。
+- **原因分析**：purifier 仅在 216 帧上用随机合成扰动训练，且对全部观测图像做统一残差净化，会平滑掉 LIBERO 任务相关细节；评估扰动（`blur4+shift16+brightness−0.15`、24px 固定补丁）与其训练分布不完全匹配。防御感知补丁还把 base 的平均动作偏移从 0.123 提高到 0.172（12q）、从 0.172 提高到 0.254（36q），即净化器本身改变了最优补丁。
+- **结论**：该负结果说明“加一个净化器就能提升鲁棒性”并不成立；真正有效的防御需要与攻击分布匹配的训练、策略级对抗微调/防御训练或检测—修复流程。当前仓库将防御定位为可复现的基线组件，而非已解决问题的方案。
+
+报告见 `docs/showcase/vla_defense/`。
+
+### 4.7 足式/四足运动：Hopper / Walker2d / Ant 汇总
+
+| 环境 | 世界模型 标称 h=1 / h=20 NMSE | 世界模型 延迟 2 步 h=20 NMSE | 策略标称生存步数 | 策略延迟 2 步生存步数 | 策略标称回报 |
+|---|---:|---:|---:|---:|---:|
+| Hopper | 0.0015 / 0.1222 | 1.4052 | 191.8 | 151.2 | 544.1 |
+| Walker2d | 0.0261 / 0.3007 | 1.0064 | 401.0 | 163.6 | 597.2 |
+| Ant | 0.6157 / 0.7714 | 0.9045 | 869.8 | 330.0 | 738.5 |
+
+完整 7 条件表见 `docs/locomotion_guide.md` 与 `docs/showcase/{hopper,walker2d,ant}_world_model/`。
 
 ## 5. 可复现性与产物
 
-- 代码：`src/rl_controlbench/`；测试：81 项 pytest；CI 覆盖 Python 3.10/3.12 核心测试、可选 RL/Web/MuJoCo 测试，以及文档链接/JSON/泄漏检查。
-- 配置：`configs/` 与包内 `templates/`（`rlcb init-config` 导出）；模型检查点：`models/`；所有展示结果在 `docs/showcase/`，含逐回合 CSV、配置和自包含 HTML。
-- 版本发布：v1.1.0 GitHub Release 附 wheel/sdist；在线页面由 GitHub Pages 托管。PyPI 尚未上传（见 `docs/publishing.md`）。
+- 代码：`src/rl_controlbench/`；测试：86 项 pytest；CI 覆盖 Python 3.10/3.12 核心测试、可选 RL/Web/MuJoCo 测试，以及文档链接/JSON/泄漏检查。
+- 配置：`configs/` 与包内 `templates/`（`rlcb init-config` 导出，含 `vla_adaptive_iterative.yaml` 与 `vla_defense.yaml`）；模型检查点：`models/`（`sac_hopper.zip`、`sac_walker2d.zip`、`sac_ant.zip`、`world_model_mujoco_{hopper,walker2d,ant}.pt`、`vla_purifier.pt` 等）；所有展示结果在 `docs/showcase/`，含逐回合 CSV、配置和自包含 HTML。
+- 版本发布：v1.2.0 GitHub Release 附 wheel/sdist；在线页面由 GitHub Pages 托管。PyPI 尚未上传（见 `docs/publishing.md`）。
 
 ## 6. 局限与安全声明
 
-- VLA 结果限于仿真 LIBERO，主要覆盖 3 个任务 × 2–4 个初始状态；Object/Long-10 仍 n=6；不同检查点的训练数据、规模与动作分块不同。
-- 自适应补丁与复合扰动为有限预算/参数试点，不构成最强对抗攻击；未做防御训练对比。
-- 世界模型覆盖倒立摆与 Hopper 预测，但 Hopper 尚无模型内策略/MPC，未接入人形或四足控制策略；CEM/MPC 仍为实验性。
+- VLA 确认性结果限于仿真 LIBERO、每套件 3 个任务 × 8 个初始状态；Object/Long-10 仍为 n=6，未做交叉仿真器或真实机器人验证。
+- 攻击为无梯度、动作偏移最大化的黑盒方法（12/36 查询、单一 24×24 补丁尺寸），不是梯度攻击或自适应最强攻击；复合扰动只有一种固定参数组合。
+- 防御只覆盖测试时图像净化/中值滤波/动作 EMA，尚未做策略对抗微调或防御训练；CNN purifier 仅用 216 帧干净画面训练，存在分布偏移风险，实测在复合扰动与自适应补丁下未带来稳定收益，甚至降低部分条件成功率。
+- 运动世界模型覆盖倒立摆与 Hopper/Walker2d/Ant，但 Walker2d/Ant 策略为单种子 80k 步，Ant 世界模型误差高、对观测噪声极敏感；尚无人类/人形机器人任务，CEM/MPC 仍为实验性（0/5 标称成功）。
 - 平台只是评测基础设施，不是安全认证；不应直接用于真实机器人/安全关键系统上线决策。详见 `docs/safety_card.md`。
 - 尚无外部真实用户/PR、未正式上传 PyPI；这两项与更大样本确认实验是后续提高可信度和采用率的关键。
 
 ## 7. 结论
 
-RL-ControlBench v1.1.0 已形成一个覆盖经典控制、RL、世界模型与具身 VLA 的可运行鲁棒性评测平台，并通过评分卡、聚类配对统计、Holm 校正、功效分析与多套件评测把“模型是否鲁棒”转化为可审计的证据。下一阶段应优先扩大确认性样本、补充更强自适应攻击/防御与足式控制策略，同时获取真实用户反馈并完成 PyPI/社区发布。
+RL-ControlBench v1.2.0 已形成一个覆盖经典控制、RL、世界模型（含 Hopper / Walker2d / Ant 运动）与具身 VLA 的可运行鲁棒性评测平台，并通过 24 聚类确认性样本、Holm 校正、迭代自适应补丁、防御基线、评分卡与功效分析把“模型是否鲁棒”转化为可审计的证据。下一阶段应优先补充防御训练/梯度攻击、更多人形与任务覆盖、外部用户反馈以及 PyPI/社区发布。

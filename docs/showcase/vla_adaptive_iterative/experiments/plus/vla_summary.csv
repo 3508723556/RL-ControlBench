@@ -1,0 +1,3 @@
+condition,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+adaptive_patch_12,6,6,1.0,0.6096657120978346,1.0,97.33333333333333,8.722869714101156
+adaptive_patch_36,6,6,1.0,0.6096657120978346,1.0,92.16666666666667,12.417086680730185

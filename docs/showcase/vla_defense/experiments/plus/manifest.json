@@ -1,0 +1,24 @@
+{
+  "experiment": "vla-defense-goal",
+  "description": "Attack vs. defense comparison on LIBERO Goal tasks 0/4/7 with four initial states per task (n=12 per condition). Compares no defense, analytic input filters and a trained residual-CNN image purifier (plus action EMA) under compound visual/action perturbations and 12/36-query adaptive patches. Adaptive patch selection is defense-aware: it optimizes action shift after the defense is applied.",
+  "rl_controlbench_version": "1.2.0",
+  "created_utc": "2026-12-21T05:37:06+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "model_load_s": 0.0,
+  "n_episodes": 96,
+  "merged_from": [
+    "runs\\defense_plus_static",
+    "runs\\defense_plus_adaptive"
+  ],
+  "duplicates_removed": 48,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-21T05:37:08+00:00"
+}

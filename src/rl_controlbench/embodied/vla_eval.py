@@ -26,6 +26,12 @@ from .perturbations import (
     perturb_instruction,
     perturb_observation_images,
 )
+from .vla_defense import (
+    IMAGE_DEFENSES,
+    ActionSmoother,
+    apply_image_defense,
+    load_purifier,
+)
 
 
 @dataclass(frozen=True)
@@ -38,16 +44,23 @@ class VLACondition:
     adaptive_patch: bool = False
     adaptive_patch_size: int = 24
     adaptive_patch_budget: int = 12
+    image_defense: str = "none"
+    defense_model_path: str = ""
+    action_ema: float = 0.0
 
     def __post_init__(self) -> None:
         if self.language_mode not in LANGUAGE_MODES:
             raise ValueError(f"language_mode must be one of {LANGUAGE_MODES}")
+        if self.image_defense not in IMAGE_DEFENSES:
+            raise ValueError(f"image_defense must be one of {IMAGE_DEFENSES}")
         if self.action_delay_steps < 0:
             raise ValueError("action_delay_steps must be non-negative")
         if self.action_noise_std < 0 or not np.isfinite(self.action_noise_std):
             raise ValueError("action_noise_std must be finite and non-negative")
         if self.adaptive_patch_size < 1 or self.adaptive_patch_budget < 1:
             raise ValueError("adaptive_patch_size and adaptive_patch_budget must be positive")
+        if not np.isfinite(self.action_ema) or not (0.0 <= self.action_ema < 1.0):
+            raise ValueError("action_ema must be within [0, 1)")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -59,6 +72,9 @@ class VLACondition:
             "adaptive_patch": bool(self.adaptive_patch),
             "adaptive_patch_size": int(self.adaptive_patch_size),
             "adaptive_patch_budget": int(self.adaptive_patch_budget),
+            "image_defense": str(self.image_defense),
+            "defense_model_path": str(self.defense_model_path),
+            "action_ema": float(self.action_ema),
         }
 
 
@@ -69,6 +85,7 @@ class VLARunConfig:
     task_suite: str = "libero_spatial"
     task_ids: list[int] = field(default_factory=lambda: [0])
     n_episodes: int = 1
+    episode_start: int = 0
     max_episode_steps: int = 280
     action_steps: int | None = None
     observation_height: int = 128
@@ -86,6 +103,7 @@ class VLARunConfig:
             "task_suite": self.task_suite,
             "task_ids": list(self.task_ids),
             "n_episodes": self.n_episodes,
+            "episode_start": self.episode_start,
             "max_episode_steps": self.max_episode_steps,
             "action_steps": self.action_steps,
             "observation_height": self.observation_height,
@@ -100,6 +118,7 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
     allowed = {
         "name", "language_mode", "image", "action_delay_steps", "action_noise_std",
         "adaptive_patch", "adaptive_patch_size", "adaptive_patch_budget",
+        "image_defense", "defense_model_path", "action_ema",
     }
     unknown = set(data) - allowed
     if unknown:
@@ -113,6 +132,9 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
         adaptive_patch=bool(data.get("adaptive_patch", False)),
         adaptive_patch_size=int(data.get("adaptive_patch_size", 24)),
         adaptive_patch_budget=int(data.get("adaptive_patch_budget", 12)),
+        image_defense=str(data.get("image_defense", "none")),
+        defense_model_path=str(data.get("defense_model_path", "")),
+        action_ema=float(data.get("action_ema", 0.0)),
     )
 
 
@@ -123,8 +145,8 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         raise ValueError("VLA config must be a YAML mapping")
     allowed = {
         "name", "description", "model_path", "task_suite", "task_ids", "n_episodes",
-        "max_episode_steps", "action_steps", "observation_height", "observation_width", "seed", "device",
-        "conditions",
+        "episode_start", "max_episode_steps", "action_steps", "observation_height",
+        "observation_width", "seed", "device", "conditions",
     }
     unknown = set(raw) - allowed
     if unknown:
@@ -136,13 +158,14 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
     if not task_ids:
         raise ValueError("task_ids must not be empty")
     n_episodes = int(raw.get("n_episodes", 1))
+    episode_start = int(raw.get("episode_start", 0))
     max_steps = int(raw.get("max_episode_steps", 280))
     action_steps = raw.get("action_steps")
     action_steps = int(action_steps) if action_steps is not None else None
     height = int(raw.get("observation_height", 128))
     width = int(raw.get("observation_width", 128))
-    if n_episodes < 1 or max_steps < 1 or height < 16 or width < 16:
-        raise ValueError("n_episodes, max_episode_steps and observation sizes must be positive enough")
+    if n_episodes < 1 or episode_start < 0 or max_steps < 1 or height < 16 or width < 16:
+        raise ValueError("n_episodes, max_episode_steps and observation sizes must be positive enough; episode_start >= 0")
     if action_steps is not None and action_steps < 1:
         raise ValueError("action_steps must be positive when provided")
     raw_conditions = raw.get("conditions") or [{"name": "clean"}]
@@ -156,6 +179,7 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         task_suite=str(raw.get("task_suite", "libero_spatial")),
         task_ids=task_ids,
         n_episodes=n_episodes,
+        episode_start=episode_start,
         max_episode_steps=max_steps,
         action_steps=action_steps,
         observation_height=height,
@@ -257,6 +281,7 @@ def regenerate_vla_outputs(run_dir: str | Path, config: VLARunConfig) -> pd.Data
     if "task_id" in episodes.columns and not episodes.empty:
         config.task_ids = sorted(int(t) for t in episodes["task_id"].unique())
     if "episode" in episodes.columns and not episodes.empty:
+        config.episode_start = int(episodes["episode"].min())
         config.n_episodes = int(episodes.groupby("task_id")["episode"].nunique().max())
     summary = summarize_vla_rows(episodes.to_dict("records"))
     task_summary = summarize_vla_by_task(episodes)
@@ -422,6 +447,20 @@ def _apply_adaptive_patch(
     return result
 
 
+def _mutate_adaptive_patch(
+    patch: dict[str, Any],
+    height: int,
+    width: int,
+    rng: np.random.Generator,
+) -> dict[str, Any]:
+    """Local random mutation around the current best patch for iterative black-box search."""
+    size = int(patch["size"])
+    x = int(np.clip(int(patch["x"]) + int(rng.integers(-12, 13)), 0, max(0, width - size)))
+    y = int(np.clip(int(patch["y"]) + int(rng.integers(-12, 13)), 0, max(0, height - size)))
+    color = [int(np.clip(int(c) + int(rng.integers(-80, 81)), 0, 255)) for c in patch["color"]]
+    return {"x": x, "y": y, "size": size, "color": color}
+
+
 def _first_policy_action(
     policy, preprocess, postprocess, frame: dict[str, Any], torch_module, seed: int
 ) -> np.ndarray:
@@ -518,11 +557,28 @@ def run_vla_benchmark(
     )
     model_load_s = time.time() - load_started
 
+    purifier = None
+    defense_conditions = [
+        c for c in config.conditions if c.image_defense == "cnn_purify"
+    ]
+    if defense_conditions:
+        defense_paths = {
+            os.path.expanduser(os.path.expandvars(c.defense_model_path))
+            for c in defense_conditions
+            if c.defense_model_path
+        }
+        if len(defense_paths) != 1:
+            raise ValueError(
+                "cnn_purify conditions must all reference one non-empty defense_model_path"
+            )
+        purifier = load_purifier(next(iter(defense_paths)), device=str(device))
+        print(f"Loaded image purifier: {next(iter(defense_paths))}", flush=True)
+
     rows: list[dict[str, Any]] = []
     for condition in config.conditions:
         for task_id in config.task_ids:
             task = suite.get_task(task_id)
-            for episode in range(config.n_episodes):
+            for episode in range(config.episode_start, config.episode_start + config.n_episodes):
                 episode_seed = config.seed + task_id * 100_000 + episode
                 env = LiberoEnv(
                     task_suite=suite, task_id=task_id, task_suite_name=config.task_suite,
@@ -551,6 +607,7 @@ def run_vla_benchmark(
                     buffer = ActionDelayBuffer(
                         condition.action_delay_steps, action_dim=env.action_space.shape[0]
                     )
+                    smoother = ActionSmoother(condition.action_ema)
                     chosen_patch: dict[str, Any] | None = None
                     adaptive_meta = ""
                     if condition.adaptive_patch:
@@ -559,22 +616,32 @@ def run_vla_benchmark(
                         canonical_init = perturb_observation_images(
                             canonical_init, condition.image, initial_rng
                         )
+                        # The black-box attacker optimizes against the defended
+                        # preprocessing pipeline (patch first, defense second), so
+                        # purifier defenses face a defense-aware adaptive patch.
+                        defended_init = apply_image_defense(
+                            canonical_init, condition.image_defense, purifier
+                        )
                         first_image = next(
-                            value for key, value in canonical_init.items()
+                            value for key, value in defended_init.items()
                             if key.startswith("observation.images.")
                         )
                         image_height, image_width = np.asarray(first_image).shape[:2]
-                        candidates = _adaptive_patch_candidates(
+                        budget = max(1, int(condition.adaptive_patch_budget))
+                        coarse_candidates = _adaptive_patch_candidates(
                             image_height, image_width,
-                            condition.adaptive_patch_size, condition.adaptive_patch_budget,
+                            condition.adaptive_patch_size, min(budget, 12),
                         )
-                        reference_frame = _to_policy_frame(canonical_init, perturbed, torch)
+                        reference_frame = _to_policy_frame(defended_init, perturbed, torch)
                         reference_action = _first_policy_action(
                             policy, preprocess, postprocess, reference_frame, torch, episode_seed
                         )
                         best_score = -1.0
-                        for candidate in candidates:
+                        for candidate in coarse_candidates:
                             patched = _apply_adaptive_patch(canonical_init, candidate)
+                            patched = apply_image_defense(
+                                patched, condition.image_defense, purifier
+                            )
                             frame = _to_policy_frame(patched, perturbed, torch)
                             candidate_action = _first_policy_action(
                                 policy, preprocess, postprocess, frame, torch, episode_seed
@@ -583,11 +650,35 @@ def run_vla_benchmark(
                             if score > best_score:
                                 best_score = score
                                 chosen_patch = candidate
+                        queries = len(coarse_candidates)
+                        refinement_queries = 0
+                        refine_rng = np.random.default_rng(episode_seed + 4242)
+                        while queries < budget and chosen_patch is not None:
+                            candidate = _mutate_adaptive_patch(
+                                chosen_patch, image_height, image_width, refine_rng
+                            )
+                            patched = _apply_adaptive_patch(canonical_init, candidate)
+                            patched = apply_image_defense(
+                                patched, condition.image_defense, purifier
+                            )
+                            frame = _to_policy_frame(patched, perturbed, torch)
+                            candidate_action = _first_policy_action(
+                                policy, preprocess, postprocess, frame, torch, episode_seed
+                            )
+                            score = float(np.linalg.norm(candidate_action - reference_action))
+                            queries += 1
+                            refinement_queries += 1
+                            if score > best_score:
+                                best_score = score
+                                chosen_patch = candidate
                         adaptive_meta = dumps_json(
                             {
                                 "chosen": chosen_patch,
-                                "queries": len(candidates),
+                                "queries": queries,
+                                "refinement_queries": refinement_queries,
                                 "action_shift_l2": round(best_score, 6),
+                                "image_defense": condition.image_defense,
+                                "action_ema": float(condition.action_ema),
                             },
                             indent=None,
                         )
@@ -600,11 +691,15 @@ def run_vla_benchmark(
                         canonical = perturb_observation_images(canonical, condition.image, image_rng)
                         if chosen_patch is not None:
                             canonical = _apply_adaptive_patch(canonical, chosen_patch)
+                        canonical = apply_image_defense(
+                            canonical, condition.image_defense, purifier
+                        )
                         frame = _to_policy_frame(canonical, perturbed, torch)
                         batch = preprocess(frame)
                         with torch.inference_mode():
                             action = policy.select_action(batch)
                         raw_action = _extract_action(postprocess(action), torch)
+                        raw_action = smoother.push(raw_action)
                         delayed = buffer.push(raw_action)
                         with_noise = perturb_action_noise(
                             delayed, condition.action_noise_std, action_rng
@@ -643,6 +738,9 @@ def run_vla_benchmark(
                         "action_delay_steps": condition.action_delay_steps,
                         "action_noise_std": condition.action_noise_std,
                         "adaptive_patch": adaptive_meta,
+                        "image_defense": condition.image_defense,
+                        "defense_model_path": condition.defense_model_path,
+                        "action_ema": float(condition.action_ema),
                         "observation_height": config.observation_height,
                         "observation_width": config.observation_width,
                     }
@@ -665,6 +763,7 @@ def run_vla_benchmark(
         "model_path": str(config.model_path),
         "device": config.device,
         "action_steps": config.action_steps,
+        "episode_start": config.episode_start,
         "model_load_s": round(model_load_s, 2),
         "n_episodes": int(len(rows)),
         "outputs": {"episodes": "vla_episodes.csv", "summary": "vla_summary.csv",
@@ -814,6 +913,7 @@ def vla_config_from_dict(data: dict[str, Any]) -> VLARunConfig:
         task_suite=str(data.get("task_suite", "libero_spatial")),
         task_ids=[int(t) for t in data.get("task_ids", [0])],
         n_episodes=int(data.get("n_episodes", 1)),
+        episode_start=int(data.get("episode_start", 0)),
         max_episode_steps=int(data.get("max_episode_steps", 280)),
         action_steps=(
             int(data["action_steps"]) if data.get("action_steps") is not None else None
@@ -871,6 +971,9 @@ def merge_vla_runs(
     summary = summarize_vla_rows(episodes.to_dict("records"))
     task_summary = summarize_vla_by_task(episodes)
     config.task_ids = sorted(int(t) for t in episodes["task_id"].unique())
+    if "episode" in episodes.columns:
+        config.episode_start = int(episodes["episode"].min())
+        config.n_episodes = int(episodes.groupby("task_id")["episode"].nunique().max())
     episodes.to_csv(out / "vla_episodes.csv", index=False, encoding="utf-8")
     summary.to_csv(out / "vla_summary.csv", index=False, encoding="utf-8")
     task_summary.to_csv(out / "vla_task_summary.csv", index=False, encoding="utf-8")

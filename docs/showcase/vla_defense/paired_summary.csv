@@ -1,0 +1,22 @@
+model,comparison,condition_a,condition_b,n_matched_episodes,n_units,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,p_holm,only_a,only_b
+SmolVLA (base),purify 对 clean 的影响（防御代价）,clean_purify,clean,12,12,0.8333333333333334,1.0,-0.16666666666666666,-0.4166666666666667,0.0,0.49725137431284355,1.0,0,2
+SmolVLA (base),复合扰动：purify 防御 vs 无防御,compound_visual_action_purify,compound_visual_action,12,12,0.08333333333333333,0.4166666666666667,-0.3333333333333333,-0.5833333333333334,-0.08333333333333333,0.12243878060969515,0.8570714642678661,0,4
+SmolVLA (base),复合扰动：median3 + EMA vs 无防御,compound_visual_action_ema,compound_visual_action,12,12,0.3333333333333333,0.4166666666666667,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+SmolVLA (base),自适应 12q：purify vs 无防御,adaptive_patch_12_purify,adaptive_patch_12,12,12,0.4166666666666667,0.5833333333333334,-0.16666666666666666,-0.4166666666666667,0.0,0.4847576211894053,1.0,0,2
+SmolVLA (base),自适应 36q：purify vs 无防御,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.4166666666666667,0.5833333333333334,-0.16666666666666666,-0.4166666666666667,0.0,0.4847576211894053,1.0,0,2
+SmolVLA (base),查询预算 36q vs 12q（无防御）,adaptive_patch_36,adaptive_patch_12,12,12,0.5833333333333334,0.5833333333333334,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (base),查询预算 36q vs 12q（有 purify）,adaptive_patch_36_purify,adaptive_patch_12_purify,12,12,0.4166666666666667,0.4166666666666667,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (Plus),purify 对 clean 的影响（防御代价）,clean_purify,clean,12,12,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (Plus),复合扰动：purify 防御 vs 无防御,compound_visual_action_purify,compound_visual_action,12,12,0.25,0.4166666666666667,-0.16666666666666666,-0.5,0.16666666666666666,0.6381809095452274,1.0,1,3
+SmolVLA (Plus),复合扰动：median3 + EMA vs 无防御,compound_visual_action_ema,compound_visual_action,12,12,0.3333333333333333,0.4166666666666667,-0.08333333333333333,-0.4166666666666667,0.25,1.0,1.0,2,3
+SmolVLA (Plus),自适应 12q：purify vs 无防御,adaptive_patch_12_purify,adaptive_patch_12,12,12,1.0,1.0,0.0,0.0,0.0,1.0,1.0,0,0
+SmolVLA (Plus),自适应 36q：purify vs 无防御,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.75,0.6666666666666666,0.08333333333333333,-0.16666666666666666,0.3333333333333333,1.0,1.0,2,1
+SmolVLA (Plus),查询预算 36q vs 12q（无防御）,adaptive_patch_36,adaptive_patch_12,12,12,0.6666666666666666,1.0,-0.3333333333333333,-0.5833333333333334,-0.08333333333333333,0.12493753123438281,0.8745627186406797,0,4
+SmolVLA (Plus),查询预算 36q vs 12q（有 purify）,adaptive_patch_36_purify,adaptive_patch_12_purify,12,12,0.75,1.0,-0.25,-0.5,-0.08333333333333333,0.25237381309345325,1.0,0,3
+pi0 (finetuned),purify 对 clean 的影响（防御代价）,clean_purify,clean,12,12,0.75,0.8333333333333334,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),复合扰动：purify 防御 vs 无防御,compound_visual_action_purify,compound_visual_action,12,12,0.4166666666666667,0.5,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),复合扰动：median3 + EMA vs 无防御,compound_visual_action_ema,compound_visual_action,12,12,0.4166666666666667,0.5,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),自适应 12q：purify vs 无防御,adaptive_patch_12_purify,adaptive_patch_12,12,12,0.8333333333333334,0.9166666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),自适应 36q：purify vs 无防御,adaptive_patch_36_purify,adaptive_patch_36,12,12,0.8333333333333334,0.9166666666666666,-0.08333333333333333,-0.25,0.0,1.0,1.0,0,1
+pi0 (finetuned),查询预算 36q vs 12q（无防御）,adaptive_patch_36,adaptive_patch_12,12,12,0.9166666666666666,0.9166666666666666,0.0,0.0,0.0,1.0,1.0,0,0
+pi0 (finetuned),查询预算 36q vs 12q（有 purify）,adaptive_patch_36_purify,adaptive_patch_12_purify,12,12,0.8333333333333334,0.8333333333333334,0.0,0.0,0.0,1.0,1.0,0,0

@@ -39,6 +39,30 @@ def test_hopper_env_wrapper_shapes_and_mass_perturbation():
         env.close()
 
 
+@pytest.mark.parametrize(
+    ("env_name", "obs_dim", "action_dim"),
+    [("hopper", 11, 3), ("walker2d", 17, 6), ("ant", 105, 8)],
+)
+def test_locomotion_env_specs(env_name, obs_dim, action_dim):
+    if not _hopper_available():
+        pytest.skip("MuJoCo locomotion environments are not available")
+    from rl_controlbench.embodied.locomotion_world_model import make_locomotion_env
+
+    try:
+        env = make_locomotion_env(env_name, mass_scale=0.95, max_episode_steps=5, terminate_when_unhealthy=False)
+    except Exception as exc:
+        pytest.skip(f"{env_name} unavailable: {exc}")
+    try:
+        obs, _ = env.reset(seed=0)
+        assert np.asarray(obs).shape == (obs_dim,)
+        assert env.action_space.shape == (action_dim,)
+        next_obs, reward, terminated, truncated, info = env.step(np.zeros(action_dim, dtype=np.float32))
+        assert np.asarray(next_obs).shape == (obs_dim,)
+        assert isinstance(float(reward), float)
+    finally:
+        env.close()
+
+
 def test_hopper_world_model_pipeline_small(tmp_path):
     if not _hopper_available():
         pytest.skip("gymnasium Hopper-v5 is not available")

@@ -2,6 +2,16 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.2.0] - 2026-12-21
+
+### Added
+
+- Incremental VLA sample expansion via `VLARunConfig.episode_start` / `rlcb vla-eval --episode-start` (merge-aware `vla-merge` updates `episode_start`/`n_episodes` and manifest); Spatial/Goal unified protocol expanded to 3 tasks × 8 initial states = **24 clusters, n=24 per condition** across 3 models (720 episodes total, `action_steps=10`), with showcase `docs/showcase/vla_unified24/` (scorecard, per-suite comparisons, 6 paired reports, Holm-adjusted `paired_summary.csv`). Three Holm-significant pairs: Goal base vs Plus −18.3 pts (Holm p=0.003), Goal base vs pi0 −20.8 pts (0.003), Spatial base vs pi0 −20.8 pts (0.010); Spatial Plus vs pi0 −17.5 pts (Holm 0.082).
+- Iterative black-box adaptive visual patches: `_mutate_adaptive_patch` local refinement when `adaptive_patch_budget > 12`; `configs/vla_adaptive_iterative.yaml`; 12 vs 36 queries action-shift and success comparison (`docs/showcase/vla_adaptive_iterative/`).
+- Test-time VLA defenses (`embodied/vla_defense.py`): `cnn_purify` residual CNN trained on 216 clean LIBERO frames with on-the-fly synthetic corruptions (`rlcb train-vla-purifier`, `models/vla_purifier.pt`, val MSE 0.0351→0.0194), `median3`/`boxblur1` image filters, `ActionSmoother` action EMA, `VLACondition.image_defense`/`defense_model_path`/`action_ema`; defense-aware adaptive patch selection; `configs/vla_defense.yaml` (+ `vla_defense_adaptive.yaml`) and n=12/condition showcase `docs/showcase/vla_defense/` (honest negative result: no stable defense gain; 36-query patches drop Plus 12/12→8/12, Holm p=0.875).
+- Locomotion generalization from Hopper to `Walker2d-v5` and `Ant-v5`: `LOCOMOTION_ENV_SPECS`, `train_locomotion_policy`, `train_locomotion_world_model`, `run_locomotion_benchmark`; CLI `train-locomotion-policy`, `train-locomotion-world-model`, `eval-locomotion` (Hopper aliases kept). New checkpoints `models/sac_walker2d.zip`, `models/sac_ant.zip`, `models/world_model_mujoco_walker2d.pt` (val_loss 0.036811), `models/world_model_mujoco_ant.pt` (val_loss 0.524865); showcases `docs/showcase/walker2d_world_model/`, `docs/showcase/ant_world_model/`; `docs/locomotion_guide.md`.
+- Updated `docs/statistical_power.md` with the 24-cluster empirical results, `docs/technical_report.md`, `docs/benchmark_baseline.md`, `docs/vla_guide.md`, `docs/safety_card.md`, `README.md`, `README_EN.md`, leaderboard and landing/showcase pages; bundled templates `vla_adaptive_iterative.yaml` and `vla_defense.yaml`; 86 pytest tests.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

@@ -43,13 +43,13 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="actions">
     <a class="btn primary" href="showcase/index.html">打开完整成果展示</a>
     <a class="btn" href="leaderboard.html">查看排行榜</a>
-    <a class="btn" href="showcase/vla_unified/scorecard/report.html">统一协议 VLA 评分卡</a>
-    <a class="btn" href="showcase/vla_paired_stats/report.html">配对统计检验</a>
+    <a class="btn" href="showcase/vla_unified24/report.html">24 聚类 VLA 总览</a>
+    <a class="btn" href="showcase/vla_defense/report.html">攻击 vs 防御</a>
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.1.0</span>
-    <span class="badge">81 pytest tests</span>
+    <span class="badge">version v1.2.0</span>
+    <span class="badge">86 pytest tests</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
     <span class="badge">Linux + RTX 4090 verified</span>
@@ -58,44 +58,60 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
 
 <section class="stats" aria-label="项目规模">
   <div class="stat"><b>840</b><span>低维控制基线与扰动回合</span></div>
-  <div class="stat"><b>4</b><span>LIBERO 套件（Spatial / Object / Goal / Long-10）</span></div>
+  <div class="stat"><b>24</b><span>VLA 确认性窗口：Spatial/Goal 每条件聚类数</span></div>
+  <div class="stat"><b>3</b><span>MuJoCo 运动环境（Hopper / Walker2d / Ant）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
-  <div class="stat"><b>2240</b><span>世界模型多步 rollout 评测样本</span></div>
-  <div class="stat"><b>81</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>86</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
 <div class="grid2">
   <article class="card">
-    <a href="showcase/vla_unified/scorecard/report.html"><img src="showcase/vla_unified/comparisons/goal/plots/vla_model_comparison.png" alt="统一动作分块的 VLA 对比"></a>
+    <a href="showcase/vla_unified24/report.html"><img src="showcase/vla_unified24/plots/vla_unified24_overview.png" alt="24 聚类统一协议 VLA 配对对比"></a>
     <div class="body">
-      <h3>统一动作分块 + 扩展样本 <span class="pill orange">v1.0.0 new</span></h3>
-      <p>Spatial / Goal 每模型 60 回合（4 个初始状态、n=12/条件），三模型统一 action_steps=10；Goal 上 Plus 相对 base 配对差 -18.3 pts（p=0.0075），π0 -20.0 pts（p=0.014）。</p>
-      <div class="links"><a href="showcase/vla_unified/scorecard/report.html">评分卡</a><a href="showcase/vla_unified/comparisons/goal/report.html">Goal 对比</a><a href="leaderboard.html">排行榜</a></div>
+      <h3>24 聚类统一协议 <span class="pill orange">v1.2.0 new</span></h3>
+      <p>3 模型 × Spatial/Goal × 3 任务 × 8 个初始状态 × 5 条件（n=24/条件，action_steps=10）。Goal 上 base vs Plus −18.3 pts（Holm p=0.003）、base vs pi0 −20.8 pts（Holm p=0.003）；Spatial 上 base vs pi0 −20.8 pts（Holm p=0.010）。</p>
+      <div class="links"><a href="showcase/vla_unified24/report.html">总览报告</a><a href="showcase/vla_unified24/scorecard/report.html">评分卡</a><a href="leaderboard.html">排行榜</a></div>
     </div>
   </article>
   <article class="card">
-    <a href="showcase/vla_compound_adaptive/report.html"><img src="showcase/vla_compound_adaptive/plots/compound_adaptive_summary.png" alt="复合扰动与自适应补丁试点"></a>
+    <a href="showcase/vla_defense/report.html"><img src="showcase/vla_defense/plots/vla_defense_overview.png" alt="VLA 攻击与防御对比"></a>
     <div class="body">
-      <h3>复合扰动与黑盒自适应补丁 <span class="pill orange">v1.0.0 pilot</span></h3>
-      <p>复合视觉+动作、复合传感器+语言，以及 12 次查询的黑盒自适应视觉补丁试点。复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6；自适应补丁 base 3/6、Plus 6/6、π0 5/6。</p>
-      <div class="links"><a href="showcase/vla_compound_adaptive/report.html">试点报告</a><a href="showcase/vla_compound_adaptive/summary.csv">CSV</a></div>
+      <h3>攻击 vs 防御基线 <span class="pill orange">v1.2.0 new</span></h3>
+      <p>Goal 任务 0/4/7 × 4 初始状态（n=12/条件）：CNN 图像净化（验证 MSE 0.0351→0.0194）、median3+动作 EMA 与防御感知自适应补丁。36 查询补丁让 Plus 12/12→8/12，但简单测试时防御无稳定收益（Holm p=1.0），部分条件反而更差。</p>
+      <div class="links"><a href="showcase/vla_defense/report.html">防御报告</a><a href="showcase/vla_defense/paired_summary.csv">CSV</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_adaptive_iterative/report.html"><img src="showcase/vla_adaptive_iterative/plots/adaptive_iterative_overview.png" alt="迭代自适应补丁 12 vs 36 查询"></a>
+    <div class="body">
+      <h3>迭代式黑盒自适应补丁 <span class="pill orange">v1.2.0 new</span></h3>
+      <p>12 次粗搜索 vs 36 次粗搜索 + 局部变异：动作偏移 L2 由 0.165→0.274（base）、0.127→0.227（Plus）；n=6 下成功率 6/6→5/6、6/6→6/6、5/6→5/6（Holm p=1.0）。</p>
+      <div class="links"><a href="showcase/vla_adaptive_iterative/report.html">补丁报告</a><a href="showcase/vla_adaptive_iterative/adaptive_metrics.csv">指标 CSV</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/walker2d_world_model/report.html"><img src="showcase/walker2d_world_model/plots/walker2d_policy_robustness.png" alt="Walker2d 运动策略鲁棒性"></a>
+    <div class="body">
+      <h3>Walker2d / Ant 运动世界模型 <span class="pill orange">v1.2.0 new</span></h3>
+      <p>与 Hopper 共用 SAC + 5 模型动力学集成与 rollout/策略指标；Walker2d 标称 h=20 NMSE 0.301、延迟 2 步 1.006，策略生存 401.0→163.6 步；Ant 标称生存 869.8 步，但其 105 维世界模型误差偏高，仅作探索性基线。</p>
+      <div class="links"><a href="showcase/walker2d_world_model/report.html">Walker2d</a><a href="showcase/ant_world_model/report.html">Ant</a><a href="locomotion_guide.md">运动指南</a></div>
     </div>
   </article>
   <article class="card">
     <a href="showcase/vla_crosssuite/scorecard/report.html"><img src="showcase/vla_crosssuite/scorecard/plots/vla_scorecard.png" alt="跨 LIBERO 套件鲁棒性评分卡"></a>
     <div class="body">
       <h3>跨套件 VLA 评分卡 <span class="pill">embodied</span></h3>
-      <p>SmolVLA base / SmolVLA-Plus / pi0 在 4 个 LIBERO 套件、每模型 120 回合上的标称成功率、平均扰动成功率、最差扰动条件与保持率。</p>
-      <div class="links"><a href="showcase/vla_crosssuite/scorecard/report.html">评分卡报告</a><a href="showcase/vla_crosssuite/scorecard/vla_scorecard.csv">CSV</a><a href="showcase/vla_crosssuite/comparisons/goal/report.html">Goal 对比</a></div>
+      <p>SmolVLA base / SmolVLA-Plus / pi0 在 4 个 LIBERO 套件、每模型 120 回合上的标称成功率、平均扰动成功率、最差扰动条件与保持率（每条件 n=6 探索性）。</p>
+      <div class="links"><a href="showcase/vla_crosssuite/scorecard/report.html">评分卡报告</a><a href="showcase/vla_crosssuite/scorecard/vla_scorecard.csv">CSV</a></div>
     </div>
   </article>
   <article class="card">
-    <a href="showcase/vla_full/report.html"><img src="showcase/vla_full/plots/vla_success_by_task.png" alt="LIBERO Spatial 全任务热力图"></a>
+    <a href="showcase/vla_compound_adaptive/report.html"><img src="showcase/vla_compound_adaptive/plots/compound_adaptive_summary.png" alt="复合扰动与自适应补丁试点"></a>
     <div class="body">
-      <h3>LIBERO Spatial 全 10 任务热力图 <span class="pill">210 episodes</span></h3>
-      <p>SmolVLA 在 10 个任务 × 3 初始状态 × 7 工况上的逐任务成功率：clean 24/30，模糊/双相机黑屏/无关指令均 0/30，语言劫持 14/30，任务间差异明显。</p>
-      <div class="links"><a href="showcase/vla_full/report.html">完整报告</a><a href="showcase/vla_full/vla_task_summary.csv">逐任务 CSV</a></div>
+      <h3>复合扰动与 12 查询自适应补丁试点 <span class="pill">v1.0.0 pilot</span></h3>
+      <p>复合视觉+动作、复合传感器+语言，以及 12 次查询的黑盒自适应视觉补丁试点。复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6。</p>
+      <div class="links"><a href="showcase/vla_compound_adaptive/report.html">试点报告</a><a href="showcase/vla_compound_adaptive/summary.csv">CSV</a></div>
     </div>
   </article>
   <article class="card">
@@ -107,18 +123,10 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     </div>
   </article>
   <article class="card">
-    <a href="showcase/vla_paired_stats/report.html"><img src="showcase/vla_paired_stats/plots/vla_paired_overview.png" alt="VLA 配对统计检验总览"></a>
-    <div class="body">
-      <h3>匹配种子配对统计检验 <span class="pill orange">v0.9.0 new</span></h3>
-      <p>按 (task, episode, seed) 聚类重采样与符号翻转置换检验，给出 13 组模型对比的配对差、bootstrap 95% CI 与探索性 p 值。</p>
-      <div class="links"><a href="showcase/vla_paired_stats/report.html">统计总览</a><a href="showcase/vla_paired_stats/summary.csv">summary.csv</a></div>
-    </div>
-  </article>
-  <article class="card">
     <a href="showcase/hopper_world_model/report.html"><img src="showcase/hopper_world_model/plots/hopper_rollout_error_vs_horizon.png" alt="Hopper 世界模型 rollout 误差"></a>
     <div class="body">
-      <h3>Hopper 足式运动世界模型 <span class="pill green">v1.1.0 new</span></h3>
-      <p>MuJoCo Hopper-v5 + SAC（120k 步）+ 11 维观测/3 维动作动力学集成；7 条件 rollout 误差与生存步数、跌倒率、前进速度、回报、能耗评测。动作延迟 2 步影响最大。</p>
+      <h3>Hopper 足式运动世界模型 <span class="pill green">v1.1.0</span></h3>
+      <p>MuJoCo Hopper-v5 + SAC（120k 步）+ 11 维观测/3 维动作动力学集成；7 条件 rollout 误差与生存步数、跌倒率、前进速度、回报、能耗评测。</p>
       <div class="links"><a href="showcase/hopper_world_model/report.html">Hopper 报告</a><a href="hopper_guide.md">指南</a></div>
     </div>
   </article>
@@ -130,22 +138,14 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
       <div class="links"><a href="showcase/mujoco_world_model/report.html">对比报告</a><a href="showcase/world_model_eval/report.html">rollout 误差</a></div>
     </div>
   </article>
-  <article class="card">
-    <a href="showcase/vla_crosssuite/comparisons/spatial/report.html"><img src="showcase/vla_crosssuite/comparisons/spatial/plots/vla_model_comparison.png" alt="Spatial 四模型对比"></a>
-    <div class="body">
-      <h3>多模型、多架构 VLA 对比 <span class="pill">SmolVLA / pi0</span></h3>
-      <p>通过 LeRobot 策略工厂加载不同检查点，支持相机键重映射、逐任务统计、分片合并、跨模型对比与跨套件覆盖参数；已适配离线环境。</p>
-      <div class="links"><a href="showcase/vla_crosssuite/comparisons/spatial/report.html">Spatial 四模型对比</a><a href="showcase/index.html">全部报告</a></div>
-    </div>
-  </article>
 </div>
 
 <h2>评测矩阵</h2>
 <div class="table-wrap"><table>
   <tr><th>方向</th><th>被评测对象 / 环境</th><th>扰动与工况</th><th>指标与产物</th></tr>
   <tr><td><b>经典控制 / RL</b></td><td>双积分器、弹簧阻尼器、非线性倒立摆；PID / LQR / CEM / SB3 PPO-SAC-TD3-DDPG</td><td>固定与随机抖动延迟、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动</td><td>RMSE、IAE、超调、调节时间、控制能耗、成功率、PDF/Excel/LaTeX/HTML、Plotly</td></tr>
-  <tr><td><b>MuJoCo 世界模型</b></td><td>InvertedPendulum-v5；动力学集成、WorldModelPolicy</td><td>观测噪声、动作噪声、动作延迟、质量摄动</td><td>多步 rollout NMSE、闭环成功率/RMSE/能耗、对比报告</td></tr>
-  <tr><td><b>具身 VLA</b></td><td>LIBERO Spatial / Object / Goal / Long-10；SmolVLA base/HF/Plus、pi0 微调</td><td>模糊、遮挡、相机丢失/偏移/旋转、语言劫持/替换、动作延迟/噪声</td><td>逐条件/逐任务成功率、Wilson 区间、评分卡、配对 bootstrap/置换检验</td></tr>
+  <tr><td><b>MuJoCo 世界模型</b></td><td>InvertedPendulum-v5、Hopper-v5、Walker2d-v5、Ant-v5；动力学集成、WorldModelPolicy</td><td>观测/动作噪声、动作延迟、质量摄动</td><td>多步 rollout NMSE、闭环成功率/RMSE/能耗、survival/fall-rate/velocity/energy</td></tr>
+  <tr><td><b>具身 VLA</b></td><td>LIBERO Spatial / Object / Goal / Long-10；SmolVLA base/HF/Plus、pi0 微调</td><td>模糊、遮挡、相机丢失/偏移/旋转、语言劫持/替换、动作延迟/噪声、复合扰动、迭代黑盒自适应补丁、测试时防御</td><td>逐条件/逐任务成功率、Wilson 区间、评分卡、24 聚类配对 bootstrap/置换检验、Holm 校正</td></tr>
 </table></div>
 
 <h2>快速开始</h2>
@@ -157,23 +157,30 @@ rlcb serve --results runs
 # 可选：VLA 评测（Linux GPU，需安装 [vla] 额外依赖）
 rlcb vla-eval --config configs/vla_libero_full.yaml --out runs/vla-full --overwrite
 rlcb vla-scorecard --inputs RUN_A RUN_B --labels A B --out runs/scorecard --overwrite
-rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite</code></pre>
+rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite
+rlcb train-vla-purifier --task-suite libero_goal --steps 1200 --out models/vla_purifier.pt --device cuda
+rlcb vla-eval --config configs/vla_defense.yaml --model-path /path/to/smolvla_libero --out runs/defense --overwrite
 
-<div class="note"><b>解读提醒：</b>跨套件 VLA 评测每个条件只有 n=6（3 任务 × 2 初始状态），配对检验每套件只有 6 个匹配单元且未做多重比较校正；不同检查点的动作分块长度（10 或 50）与训练数据不同。结果用于展示可复现评测能力与提出假设，不构成排行榜或显著性结论。</div>
+# 可选：足式 / 四足运动世界模型（需 [rl,mujoco]）
+rlcb train-locomotion-policy --env walker2d --timesteps 80000 --out models/sac_walker2d.zip --device cuda:0
+rlcb train-locomotion-world-model --env walker2d --policy models/sac_walker2d.zip --out models/world_model_mujoco_walker2d.pt --device cuda:0
+rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-model models/world_model_mujoco_walker2d.pt --out runs/eval_walker2d --overwrite</code></pre>
+
+<div class="note"><b>解读提醒：</b>VLA 确认性窗口为 Spatial/Goal 每套件 3 个任务 × 8 个初始状态（n=24 聚类/条件）；Object/Long-10 与迭代自适应试点仍为 n=6，区间较宽且部分仅作探索。攻击是无梯度、动作偏移最大化的黑盒补丁（12/36 查询，单一补丁尺寸），防御是测试时图像净化/滤波/动作 EMA——实测未带来稳定收益，不能把结果解读为“防御已解决”或“模型免疫”。Walker2d/Ant 策略为单种子 80k 步，Ant 世界模型误差偏高；人形机器人任务与训练好的 MPC 控制器尚未纳入。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a> 与 <a href="technical_report.md">technical_report.md</a>。</div>
 
 <h2>文档与展示</h2>
 <div class="table-wrap"><table>
   <tr><th>资源</th><th>链接</th></tr>
-  <tr><td>排行榜（统一协议 + 跨套件 + 复合/自适应试点）</td><td><a href="leaderboard.html">leaderboard.html</a></td></tr>
-  <tr><td>完整成果展示（控制 / VLA / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
+  <tr><td>排行榜（24 聚类 + 攻击/防御 + 运动模型 + 历史试点）</td><td><a href="leaderboard.html">leaderboard.html</a></td></tr>
+  <tr><td>完整成果展示（控制 / VLA / 防御 / 运动 / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
   <tr><td>可复现基线汇总</td><td><a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">GitHub 渲染版</a></td></tr>
-  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、自适应补丁）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
-  <tr><td>世界模型指南（倒立摆 + Hopper 足式运动）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/hopper_guide.md">hopper_guide.md</a></td></tr>
+  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、迭代补丁、防御）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
+  <tr><td>运动指南（Hopper / Walker2d / Ant）与世界模型指南</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/locomotion_guide.md">locomotion_guide.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a></td></tr>
   <tr><td>技术报告（方法、结果、统计与局限）</td><td><a href="technical_report.md">docs/technical_report.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/technical_report.md">GitHub 渲染版</a></td></tr>
   <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
   <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
   <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
-  <tr><td>v1.1.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.1.0">GitHub Release</a></td></tr>
+  <tr><td>v1.2.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.2.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.2.0.md">release_notes_v1.2.0.md</a></td></tr>
 </table></div>
 
 <footer>

@@ -134,6 +134,7 @@ def test_vla_config_and_summary(tmp_path):
         "task_suite": "libero_spatial",
         "task_ids": [0, 1],
         "n_episodes": 2,
+        "episode_start": 4,
         "max_episode_steps": 120,
         "action_steps": 10,
         "observation_height": 128,
@@ -151,7 +152,9 @@ def test_vla_config_and_summary(tmp_path):
     assert config.conditions[1].image.blur_radius == 3
     assert config.task_ids == [0, 1]
     assert config.action_steps == 10
+    assert config.episode_start == 4
     assert vla_config_from_dict(config.to_dict()).action_steps == 10
+    assert vla_config_from_dict(config.to_dict()).episode_start == 4
     rows = [
         {"condition": "clean", "success": True, "steps": 20, "wall_time_s": 1.0},
         {"condition": "clean", "success": True, "steps": 30, "wall_time_s": 1.5},
@@ -272,12 +275,21 @@ def test_holm_pvalue_adjustment():
 
 
 def test_adaptive_patch_candidates_and_condition_roundtrip():
-    from rl_controlbench.embodied.vla_eval import _adaptive_patch_candidates, _apply_adaptive_patch
+    from rl_controlbench.embodied.vla_eval import (
+        _adaptive_patch_candidates,
+        _apply_adaptive_patch,
+        _mutate_adaptive_patch,
+    )
 
     candidates = _adaptive_patch_candidates(128, 128, 24, 12)
     assert len(candidates) == 12
     assert candidates[0] == {"x": 0, "y": 0, "size": 24, "color": [0, 0, 0]}
     assert all(0 <= c["x"] <= 104 and 0 <= c["y"] <= 104 and c["size"] == 24 for c in candidates)
+    mutated_a = _mutate_adaptive_patch(candidates[0], 128, 128, np.random.default_rng(7))
+    mutated_b = _mutate_adaptive_patch(candidates[0], 128, 128, np.random.default_rng(7))
+    assert mutated_a == mutated_b
+    assert 0 <= mutated_a["x"] <= 104 and 0 <= mutated_a["y"] <= 104
+    assert all(0 <= c <= 255 for c in mutated_a["color"])
     observation = {
         "observation.images.image": np.zeros((128, 128, 3), dtype=np.uint8),
         "observation.images.image2": np.zeros((128, 128, 3), dtype=np.uint8),
@@ -474,3 +486,81 @@ def test_paired_vla_comparison_requires_matched_keys(tmp_path):
         build_paired_vla_tables(run_a, run_a, labels=["A", "B"])
     with pytest.raises(ValueError):
         build_paired_vla_tables(run_a, run_b, labels=["A", "A"])
+
+
+def test_vla_defense_config_and_image_filters(tmp_path):
+    from rl_controlbench.embodied import ActionSmoother, apply_image_defense, corrupt_image
+
+    path = tmp_path / "defense.yaml"
+    payload = {
+        "name": "unit-defense",
+        "model_path": "~/models/smolvla",
+        "task_ids": [0, 4],
+        "n_episodes": 1,
+        "conditions": [
+            {"name": "median", "image_defense": "median3", "action_ema": 0.5},
+            {"name": "purified", "image_defense": "cnn_purify",
+             "defense_model_path": "~/models/vla_purifier.pt"},
+            {"name": "smooth", "image_defense": "boxblur1", "action_ema": 0.0},
+        ],
+    }
+    path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    config = load_vla_config(path)
+    assert config.conditions[0].image_defense == "median3"
+    assert config.conditions[0].action_ema == 0.5
+    assert config.conditions[1].defense_model_path == "~/models/vla_purifier.pt"
+    roundtrip = vla_config_from_dict(config.to_dict())
+    assert roundtrip.conditions[1].image_defense == "cnn_purify"
+    assert roundtrip.conditions[0].action_ema == 0.5
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", image_defense="nope")
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", action_ema=1.0)
+    with pytest.raises(ValueError):
+        apply_image_defense({"observation.images.image": _image()}, "cnn_purify", None)
+
+    obs = {"observation.images.image": _image(), "observation.state": np.zeros(8)}
+    clean = apply_image_defense(obs, "none")
+    assert clean is obs
+    for mode in ("median3", "boxblur1"):
+        filtered = apply_image_defense(obs, mode)
+        assert filtered["observation.images.image"].shape == obs["observation.images.image"].shape
+        assert filtered["observation.images.image"].dtype == np.uint8
+        assert np.array_equal(filtered["observation.state"], obs["observation.state"])
+
+    smoother = ActionSmoother(0.5)
+    assert np.allclose(smoother.push([1.0, 0.0]), [1.0, 0.0])
+    assert np.allclose(smoother.push([0.0, 1.0]), [0.5, 0.5])
+    assert np.allclose(smoother.push([0.0, 1.0]), [0.25, 0.75])
+    smoother.reset()
+    assert np.allclose(smoother.push([0.0, 1.0]), [0.0, 1.0])
+    assert np.allclose(ActionSmoother(0.0).push([2.0, -1.0]), [2.0, -1.0])
+
+    image = _image()
+    first = corrupt_image(image, np.random.default_rng(11))
+    second = corrupt_image(image, np.random.default_rng(11))
+    assert first.shape == image.shape and first.dtype == np.uint8
+    assert np.array_equal(first, second)
+
+
+def test_vla_purifier_train_load_and_apply(tmp_path):
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied import apply_image_defense, load_purifier, train_purifier_from_frames
+
+    rng = np.random.default_rng(3)
+    frames = rng.integers(0, 256, size=(8, 32, 32, 3), dtype=np.uint8)
+    checkpoint = tmp_path / "purifier.pt"
+    meta = train_purifier_from_frames(
+        frames, checkpoint, steps=5, batch_size=4, crop=16, hidden=8,
+        learning_rate=1e-3, seed=0, device="cpu", val_fraction=0.25,
+    )
+    assert checkpoint.exists()
+    assert meta["steps"] == 5 and meta["device"] == "cpu"
+    assert meta["val_mse_corrupt"] > 0 and meta["val_mse_purified"] >= 0
+    purifier = load_purifier(checkpoint, device="cpu")
+    obs = {"observation.images.image": frames[0], "observation.state": np.zeros(8)}
+    purified = apply_image_defense(obs, "cnn_purify", purifier)
+    output = purified["observation.images.image"]
+    assert output.shape == frames[0].shape and output.dtype == np.uint8
+    assert np.array_equal(purified["observation.state"], obs["observation.state"])
+    assert torch.isfinite(torch.tensor(output, dtype=torch.float32)).all()

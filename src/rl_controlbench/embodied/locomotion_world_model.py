@@ -56,6 +56,26 @@ class HopperCondition:
         return asdict(self)
 
 
+LOCOMOTION_ENV_SPECS: dict[str, dict[str, Any]] = {
+    "hopper": {"gym_id": "Hopper-v5", "obs_dim": 11, "action_dim": 3, "label": "Hopper"},
+    "walker2d": {"gym_id": "Walker2d-v5", "obs_dim": 17, "action_dim": 6, "label": "Walker2d"},
+    "ant": {"gym_id": "Ant-v5", "obs_dim": 105, "action_dim": 8, "label": "Ant"},
+}
+
+
+def resolve_locomotion_env(env_name: str) -> tuple[str, dict[str, Any]]:
+    key = str(env_name).strip().lower()
+    if key.endswith("-v5"):
+        key = key[:-3]
+    if key in LOCOMOTION_ENV_SPECS:
+        return key, LOCOMOTION_ENV_SPECS[key]
+    raise ValueError(f"Unknown locomotion environment {env_name!r}; choose from {sorted(LOCOMOTION_ENV_SPECS)}")
+
+
+def default_locomotion_conditions() -> list[HopperCondition]:
+    return default_hopper_conditions()
+
+
 def default_hopper_conditions() -> list[HopperCondition]:
     return [
         HopperCondition("nominal"),
@@ -69,7 +89,7 @@ def default_hopper_conditions() -> list[HopperCondition]:
 
 
 class HopperPerturbedEnv(gym.Wrapper):
-    """Gymnasium Hopper-v5 wrapper scaling all body masses by ``mass_scale``."""
+    """Gymnasium MuJoCo locomotion wrapper scaling all body masses by ``mass_scale``."""
 
     def __init__(self, env: gym.Env, *, mass_scale: float = 1.0) -> None:
         super().__init__(env)
@@ -87,6 +107,26 @@ class HopperPerturbedEnv(gym.Wrapper):
         return self.env.reset(**kwargs)
 
 
+LocomotionPerturbedEnv = HopperPerturbedEnv
+
+
+def make_locomotion_env(
+    env_name: str = "hopper",
+    *,
+    mass_scale: float = 1.0,
+    max_episode_steps: int = 1000,
+    terminate_when_unhealthy: bool = True,
+) -> gym.Env:
+    """Create a mass-perturbable MuJoCo locomotion environment."""
+    _, spec = resolve_locomotion_env(env_name)
+    env = gym.make(
+        spec["gym_id"],
+        max_episode_steps=int(max_episode_steps),
+        terminate_when_unhealthy=bool(terminate_when_unhealthy),
+    )
+    return HopperPerturbedEnv(env, mass_scale=mass_scale)
+
+
 def make_hopper_env(
     *,
     mass_scale: float = 1.0,
@@ -94,12 +134,10 @@ def make_hopper_env(
     terminate_when_unhealthy: bool = True,
 ) -> gym.Env:
     """Create a mass-perturbable ``Hopper-v5`` environment."""
-    env = gym.make(
-        "Hopper-v5",
-        max_episode_steps=int(max_episode_steps),
-        terminate_when_unhealthy=bool(terminate_when_unhealthy),
+    return make_locomotion_env(
+        "hopper", mass_scale=mass_scale, max_episode_steps=max_episode_steps,
+        terminate_when_unhealthy=terminate_when_unhealthy,
     )
-    return HopperPerturbedEnv(env, mass_scale=mass_scale)
 
 
 def _require_sb3():
@@ -107,9 +145,38 @@ def _require_sb3():
         import stable_baselines3 as sb3
     except ImportError as exc:
         raise ImportError(
-            "Stable-Baselines3 is required for Hopper policies; install with: pip install -e '.[rl,mujoco]'"
+            "Stable-Baselines3 is required for locomotion policies; install with: pip install -e '.[rl,mujoco]'"
         ) from exc
     return sb3
+
+
+def train_locomotion_policy(
+    env_name: str = "hopper",
+    *,
+    timesteps: int = 120_000,
+    seed: int = 0,
+    out_path: str | Path | None = None,
+    device: str = "auto",
+    env_kwargs: dict[str, Any] | None = None,
+) -> Path:
+    """Train a Stable-Baselines3 SAC policy on a MuJoCo locomotion environment."""
+    sb3 = _require_sb3()
+    if timesteps < 1:
+        raise ValueError("timesteps must be positive")
+    canonical, spec = resolve_locomotion_env(env_name)
+    env = gym.make(spec["gym_id"], max_episode_steps=1000, **(env_kwargs or {}))
+    model = sb3.SAC(
+        "MlpPolicy", env, seed=int(seed), device=device, verbose=0,
+        buffer_size=300_000, learning_starts=5_000, batch_size=256,
+        gamma=0.99, tau=0.005, train_freq=1, gradient_steps=1,
+        learning_rate=3e-4, policy_kwargs={"net_arch": [256, 256]},
+    )
+    model.learn(total_timesteps=int(timesteps), progress_bar=False)
+    destination = Path(out_path or f"models/sac_{canonical}.zip")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    model.save(str(destination))
+    env.close()
+    return destination
 
 
 def train_sac_hopper(
@@ -121,30 +188,18 @@ def train_sac_hopper(
     env_kwargs: dict[str, Any] | None = None,
 ) -> Path:
     """Train a Stable-Baselines3 SAC policy on ``Hopper-v5``."""
-    sb3 = _require_sb3()
-    if timesteps < 1:
-        raise ValueError("timesteps must be positive")
-    env = gym.make("Hopper-v5", max_episode_steps=1000, **(env_kwargs or {}))
-    model = sb3.SAC(
-        "MlpPolicy", env, seed=int(seed), device=device, verbose=0,
-        buffer_size=300_000, learning_starts=5_000, batch_size=256,
-        gamma=0.99, tau=0.005, train_freq=1, gradient_steps=1,
-        learning_rate=3e-4, policy_kwargs={"net_arch": [256, 256]},
+    return train_locomotion_policy(
+        "hopper", timesteps=timesteps, seed=seed, out_path=out_path,
+        device=device, env_kwargs=env_kwargs,
     )
-    model.learn(total_timesteps=int(timesteps), progress_bar=False)
-    destination = Path(out_path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    model.save(str(destination))
-    env.close()
-    return destination
 
 
 def load_hopper_policy(path: str | Path, *, algo: str = "sac", device: str = "auto"):
-    """Load a trained SB3 Hopper policy."""
+    """Load a trained SB3 locomotion policy."""
     sb3 = _require_sb3()
     model_path = Path(path).expanduser()
     if not model_path.exists():
-        raise FileNotFoundError(f"Hopper policy not found: {model_path}")
+        raise FileNotFoundError(f"Locomotion policy not found: {model_path}")
     model_cls = getattr(sb3, str(algo).upper())
     return model_cls.load(str(model_path), device=device)
 
@@ -226,13 +281,16 @@ def _run_hopper_episode(
 def _collect_transitions(
     policy,
     *,
+    env_name: str = "hopper",
     episodes: int,
     max_steps: int,
     seed: int,
     mass_scale: float = 1.0,
     action_explore_std: float = 0.1,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    env = make_hopper_env(mass_scale=mass_scale, max_episode_steps=max_steps, terminate_when_unhealthy=False)
+    env = make_locomotion_env(
+        env_name, mass_scale=mass_scale, max_episode_steps=max_steps, terminate_when_unhealthy=False
+    )
     states, actions, next_states = [], [], []
     try:
         for episode in range(int(episodes)):
@@ -250,12 +308,62 @@ def _collect_transitions(
     finally:
         env.close()
     if not states:
-        raise RuntimeError("no Hopper transitions collected")
+        raise RuntimeError("no locomotion transitions collected")
     return (
         np.concatenate(states, axis=0).astype(np.float32),
         np.concatenate(actions, axis=0).astype(np.float32),
         np.concatenate(next_states, axis=0).astype(np.float32),
     )
+
+
+def train_locomotion_world_model(
+    env_name: str = "hopper",
+    *,
+    policy_path: str | Path | None = None,
+    episodes: int = 60,
+    max_steps: int = 200,
+    epochs: int = 30,
+    hidden: int = 256,
+    ensemble_size: int = 5,
+    batch_size: int = 256,
+    learning_rate: float = 1e-3,
+    seed: int = 0,
+    device: str = "auto",
+    out_path: str | Path | None = None,
+    action_explore_std: float = 0.1,
+) -> dict[str, Any]:
+    """Collect locomotion trajectories with a policy (or random actions) and train a world model."""
+    canonical, _ = resolve_locomotion_env(env_name)
+    policy = load_hopper_policy(policy_path, device=device) if policy_path else None
+    started = time.time()
+    states, actions, next_states = _collect_transitions(
+        policy, env_name=canonical, episodes=episodes, max_steps=max_steps, seed=seed,
+        action_explore_std=action_explore_std,
+    )
+    collect_s = time.time() - started
+    checkpoint = fit_dynamics_ensemble(
+        states, actions, next_states,
+        epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
+        learning_rate=learning_rate, seed=seed, device=device,
+    )
+    env_id = f"mujoco_{canonical}"
+    checkpoint["env_id"] = env_id
+    checkpoint["training_config"] = {
+        "env_id": env_id, "policy_path": str(policy_path) if policy_path else None,
+        "episodes": int(episodes), "max_steps": int(max_steps), "epochs": int(epochs),
+        "hidden": int(hidden), "ensemble_size": int(ensemble_size), "batch_size": int(batch_size),
+        "learning_rate": float(learning_rate), "seed": int(seed),
+        "action_explore_std": float(action_explore_std),
+    }
+    out = save_world_model(checkpoint, out_path or f"models/world_model_{env_id}.pt")
+    return {
+        "out_path": str(out),
+        "n_transitions": int(len(states)),
+        "val_loss": float(checkpoint["val_loss"]),
+        "collect_s": round(collect_s, 2),
+        "total_s": round(time.time() - started, 2),
+        "device": str(resolve_device(device)),
+    }
 
 
 def train_hopper_world_model(
@@ -273,39 +381,16 @@ def train_hopper_world_model(
     out_path: str | Path = "models/world_model_mujoco_hopper.pt",
     action_explore_std: float = 0.1,
 ) -> dict[str, Any]:
-    """Collect Hopper trajectories with a policy (or random actions) and train a world model."""
-    policy = load_hopper_policy(policy_path, device=device) if policy_path else None
-    started = time.time()
-    states, actions, next_states = _collect_transitions(
-        policy, episodes=episodes, max_steps=max_steps, seed=seed,
+    """Hopper-specific wrapper for :func:`train_locomotion_world_model`."""
+    return train_locomotion_world_model(
+        "hopper", policy_path=policy_path, episodes=episodes, max_steps=max_steps,
+        epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
+        learning_rate=learning_rate, seed=seed, device=device, out_path=out_path,
         action_explore_std=action_explore_std,
     )
-    collect_s = time.time() - started
-    checkpoint = fit_dynamics_ensemble(
-        states, actions, next_states,
-        epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
-        learning_rate=learning_rate, seed=seed, device=device,
-    )
-    checkpoint["env_id"] = "mujoco_hopper"
-    checkpoint["training_config"] = {
-        "env_id": "mujoco_hopper", "policy_path": str(policy_path) if policy_path else None,
-        "episodes": int(episodes), "max_steps": int(max_steps), "epochs": int(epochs),
-        "hidden": int(hidden), "ensemble_size": int(ensemble_size), "batch_size": int(batch_size),
-        "learning_rate": float(learning_rate), "seed": int(seed),
-        "action_explore_std": float(action_explore_std),
-    }
-    out = save_world_model(checkpoint, out_path)
-    return {
-        "out_path": str(out),
-        "n_transitions": int(len(states)),
-        "val_loss": float(checkpoint["val_loss"]),
-        "collect_s": round(collect_s, 2),
-        "total_s": round(time.time() - started, 2),
-        "device": str(resolve_device(device)),
-    }
 
 
-def _write_hopper_rollout_plot(summary: pd.DataFrame, run_dir: Path) -> str:
+def _write_hopper_rollout_plot(summary: pd.DataFrame, run_dir: Path, prefix: str = "hopper") -> str:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -324,15 +409,15 @@ def _write_hopper_rollout_plot(summary: pd.DataFrame, run_dir: Path) -> str:
     ax.set_yscale("log")
     ax.set_xlabel("Open-loop rollout horizon (steps)")
     ax.set_ylabel("Normalized state MSE (log scale)")
-    ax.set_title("Hopper world-model rollout error under input / dynamics shifts")
+    ax.set_title("Locomotion world-model rollout error under input / dynamics shifts")
     ax.legend(fontsize=7.5, ncol=2)
-    path = plot_dir / "hopper_rollout_error_vs_horizon.png"
+    path = plot_dir / f"{prefix}_rollout_error_vs_horizon.png"
     fig.savefig(path, dpi=220, bbox_inches="tight")
     plt.close(fig)
-    return "plots/hopper_rollout_error_vs_horizon.png"
+    return f"plots/{prefix}_rollout_error_vs_horizon.png"
 
 
-def _write_hopper_policy_plot(policy_summary: pd.DataFrame, run_dir: Path) -> str:
+def _write_hopper_policy_plot(policy_summary: pd.DataFrame, run_dir: Path, prefix: str = "hopper") -> str:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -353,17 +438,18 @@ def _write_hopper_policy_plot(policy_summary: pd.DataFrame, run_dir: Path) -> st
     axes[1].set_ylabel("Mean forward velocity")
     axes[1].set_title("Policy forward velocity under shifts")
     axes[1].grid(axis="y", alpha=0.25)
-    path = plot_dir / "hopper_policy_robustness.png"
+    path = plot_dir / f"{prefix}_policy_robustness.png"
     fig.savefig(path, dpi=220, bbox_inches="tight")
     plt.close(fig)
-    return "plots/hopper_policy_robustness.png"
+    return f"plots/{prefix}_policy_robustness.png"
 
 
-def run_hopper_benchmark(
+def run_locomotion_benchmark(
+    env_name: str = "hopper",
     *,
     policy_path: str | Path,
     world_model_path: str | Path,
-    out_dir: str | Path = "runs/hopper-world-model",
+    out_dir: str | Path | None = None,
     conditions: list[HopperCondition] | None = None,
     episodes: int = 8,
     episode_steps: int = 200,
@@ -375,13 +461,17 @@ def run_hopper_benchmark(
     device: str = "auto",
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    """Evaluate Hopper world-model rollout error and policy robustness under shifts."""
+    """Evaluate a MuJoCo locomotion world model's rollout error and policy robustness under shifts."""
+    canonical, spec = resolve_locomotion_env(env_name)
+    env_id = f"mujoco_{canonical}"
+    label = str(spec["label"])
+    out_dir = out_dir or (Path("runs") / f"{canonical}-world-model")
     run_dir = Path(out_dir)
     if run_dir.exists() and any(run_dir.iterdir()) and not overwrite:
         raise FileExistsError(f"Output directory {run_dir} is not empty; pass --overwrite")
     run_dir.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MUJOCO_GL", "egl")
-    conditions = conditions or default_hopper_conditions()
+    conditions = conditions or default_locomotion_conditions()
     horizons = tuple(int(h) for h in horizons)
     if not horizons or min(horizons) < 1:
         raise ValueError("horizons must contain positive integers")
@@ -390,14 +480,16 @@ def run_hopper_benchmark(
         raise ValueError("episode_steps must exceed max(horizons) + 2")
     target_device = resolve_device(device)
     model, checkpoint = load_world_model(world_model_path, device=str(target_device))
-    if int(checkpoint["obs_dim"]) != 11 or int(checkpoint["action_dim"]) != 3:
-        raise ValueError("Hopper world model must have obs_dim=11 and action_dim=3")
+    if int(checkpoint["obs_dim"]) != int(spec["obs_dim"]) or int(checkpoint["action_dim"]) != int(spec["action_dim"]):
+        raise ValueError(
+            f"{label} world model must have obs_dim={spec['obs_dim']} and action_dim={spec['action_dim']}"
+        )
     policy = load_hopper_policy(policy_path, device=str(target_device))
 
     rollout_rows: list[dict[str, Any]] = []
     for condition in conditions:
-        env = make_hopper_env(
-            mass_scale=condition.mass_scale, max_episode_steps=episode_steps,
+        env = make_locomotion_env(
+            canonical, mass_scale=condition.mass_scale, max_episode_steps=episode_steps,
             terminate_when_unhealthy=False,
         )
         wm_condition = WorldModelCondition(
@@ -430,7 +522,7 @@ def run_hopper_benchmark(
                 rows = evaluate_rollouts(
                     model, checkpoint, states, actions, starts_list,
                     horizons=local_horizons, condition=wm_condition,
-                    seed=episode_seed, device=str(target_device), action_dim=3,
+                    seed=episode_seed, device=str(target_device), action_dim=int(spec["action_dim"]),
                 )
                 for row in rows:
                     row.update({"episode": int(episode), "seed": int(episode_seed)})
@@ -438,7 +530,7 @@ def run_hopper_benchmark(
         finally:
             env.close()
     if not rollout_rows:
-        raise RuntimeError("Hopper world-model evaluation produced no rollout samples")
+        raise RuntimeError(f"{label} world-model evaluation produced no rollout samples")
     rollouts = pd.DataFrame(rollout_rows)
     rollout_summary = summarize_world_model_rows(rollout_rows)
     rollouts.to_csv(run_dir / "world_model_rollouts.csv", index=False, encoding="utf-8")
@@ -446,8 +538,8 @@ def run_hopper_benchmark(
 
     policy_rows: list[dict[str, Any]] = []
     for condition in conditions:
-        env = make_hopper_env(
-            mass_scale=condition.mass_scale, max_episode_steps=policy_steps,
+        env = make_locomotion_env(
+            canonical, mass_scale=condition.mass_scale, max_episode_steps=policy_steps,
             terminate_when_unhealthy=True,
         )
         try:
@@ -490,35 +582,35 @@ def run_hopper_benchmark(
     policy_episodes_df.to_csv(run_dir / "policy_episodes.csv", index=False, encoding="utf-8")
     policy_summary.to_csv(run_dir / "policy_summary.csv", index=False, encoding="utf-8")
 
-    rollout_plot = _write_hopper_rollout_plot(rollout_summary, run_dir)
-    policy_plot = _write_hopper_policy_plot(policy_summary, run_dir)
+    rollout_plot = _write_hopper_rollout_plot(rollout_summary, run_dir, prefix=canonical)
+    policy_plot = _write_hopper_policy_plot(policy_summary, run_dir, prefix=canonical)
 
     rollout_table = rollout_summary.to_html(index=False, border=0, escape=True, float_format=lambda v: f"{v:.4g}")
     policy_table = policy_summary.to_html(index=False, border=0, escape=True, float_format=lambda v: f"{v:.4g}")
     img_rollout = base64.b64encode((run_dir / rollout_plot).read_bytes()).decode("ascii")
     img_policy = base64.b64encode((run_dir / policy_plot).read_bytes()).decode("ascii")
     html_text = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
-<title>Hopper World Model & Policy Robustness</title>
+<title>{html_lib.escape(label)} World Model & Policy Robustness</title>
 <style>body{{font-family:system-ui,sans-serif;max-width:1150px;margin:2rem auto;padding:0 1rem;color:#1f2933}}
 table{{border-collapse:collapse;width:100%;font-size:.82rem}}th,td{{border-bottom:1px solid #e4e7eb;padding:.4rem;text-align:center}}
 th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 .note{{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}}
-</style></head><body><h1>Hopper 足式运动：世界模型预测与策略鲁棒性</h1>
-<p>MuJoCo <code>Hopper-v5</code>；动力学集成（11 维观测、3 维动作）在 SAC 行为策略采集的轨迹上训练；
+</style></head><body><h1>{html_lib.escape(label)} 足式运动：世界模型预测与策略鲁棒性</h1>
+<p>MuJoCo <code>{spec['gym_id']}</code>；动力学集成（{spec['obs_dim']} 维观测、{spec['action_dim']} 维动作）在 SAC 行为策略采集的轨迹上训练；
 世界模型 rollout 在观测噪声、动作噪声、2 步动作延迟与质量 0.9/1.1 倍摄动下评测；策略在相同条件下评测生存步数、跌倒率、前进速度、回报与控制能耗。</p>
-<div class="note">这是单一种子行为策略与有限回合数的足式 locomotion 基线；世界模型用于开环预测误差评测，尚未在 Hopper 上训练模型内策略或 MPC 控制器。</div>
-<h2>世界模型多步 rollout 误差</h2><img src="data:image/png;base64,{img_rollout}" alt="Hopper rollout error">
+<div class="note">这是单一种子行为策略与有限回合数的 locomotion 基线；世界模型用于开环预测误差评测，尚未在该环境上训练模型内策略或 MPC 控制器。</div>
+<h2>世界模型多步 rollout 误差</h2><img src="data:image/png;base64,{img_rollout}" alt="{html_lib.escape(label)} rollout error">
 {rollout_table}
-<h2>策略鲁棒性（locomotion 指标）</h2><img src="data:image/png;base64,{img_policy}" alt="Hopper policy robustness">
+<h2>策略鲁棒性（locomotion 指标）</h2><img src="data:image/png;base64,{img_policy}" alt="{html_lib.escape(label)} policy robustness">
 {policy_table}
 <p>数据：<code>world_model_rollouts.csv</code>、<code>world_model_summary.csv</code>、<code>policy_episodes.csv</code>、<code>policy_summary.csv</code>。</p>
 </body></html>"""
     (run_dir / "report.html").write_text(html_text, encoding="utf-8")
     manifest = {
-        "experiment": "hopper-world-model-benchmark",
+        "experiment": f"{canonical}-world-model-benchmark",
         "created_utc": utc_now(),
         "rl_controlbench_version": __version__,
-        "env_id": "mujoco_hopper",
+        "env_id": env_id,
         "policy_path": str(Path(policy_path).expanduser()),
         "world_model_path": str(Path(world_model_path).expanduser()),
         "checkpoint_val_loss": float(checkpoint.get("val_loss", float("nan"))),
@@ -543,3 +635,29 @@ th{{background:#f0f4f8}}img{{max-width:100%;border:1px solid #e4e7eb}}code{{back
         "policy_summary": policy_summary,
         "manifest": manifest,
     }
+
+
+def run_hopper_benchmark(
+    *,
+    policy_path: str | Path,
+    world_model_path: str | Path,
+    out_dir: str | Path = "runs/hopper-world-model",
+    conditions: list[HopperCondition] | None = None,
+    episodes: int = 8,
+    episode_steps: int = 200,
+    starts: int = 10,
+    horizons: tuple[int, ...] = (1, 5, 10, 20),
+    policy_episodes: int = 5,
+    policy_steps: int = 1000,
+    seed: int = 0,
+    device: str = "auto",
+    overwrite: bool = False,
+) -> dict[str, Any]:
+    """Hopper-specific wrapper for :func:`run_locomotion_benchmark`."""
+    return run_locomotion_benchmark(
+        "hopper", policy_path=policy_path, world_model_path=world_model_path,
+        out_dir=out_dir, conditions=conditions, episodes=episodes,
+        episode_steps=episode_steps, starts=starts, horizons=horizons,
+        policy_episodes=policy_episodes, policy_steps=policy_steps,
+        seed=seed, device=device, overwrite=overwrite,
+    )

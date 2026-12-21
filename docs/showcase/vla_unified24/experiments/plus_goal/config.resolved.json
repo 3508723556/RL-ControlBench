@@ -1,0 +1,144 @@
+{
+  "name": "unified-plus-goal",
+  "description": "SmolVLA checkpoint fine-tuned on LIBERO-Plus (lerobot/smolvla_libero_plus), evaluated on LIBERO Spatial tasks 0/4/7 with two initial states per task and five conditions. The same config is reused with --task-suite overrides for libero_object, libero_goal and libero_10 cross-suite evaluation.",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "task_suite": "libero_goal",
+  "task_ids": [
+    0,
+    4,
+    7
+  ],
+  "n_episodes": 8,
+  "episode_start": 0,
+  "max_episode_steps": 300,
+  "action_steps": 10,
+  "observation_height": 128,
+  "observation_width": 128,
+  "seed": 1000,
+  "device": "cuda",
+  "conditions": [
+    {
+      "name": "clean",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    },
+    {
+      "name": "blur_r8",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 8,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    },
+    {
+      "name": "both_cameras_blackout",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": [
+          "camera1",
+          "camera2"
+        ]
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    },
+    {
+      "name": "action_delay_5",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 5,
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    },
+    {
+      "name": "language_override",
+      "language_mode": "instruction_override",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 0,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": false,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    }
+  ]
+}

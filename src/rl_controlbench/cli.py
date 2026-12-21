@@ -97,6 +97,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vla.add_argument("--out", type=Path, default=None)
     p_vla.add_argument("--task-ids", default=None, help="Comma-separated task ids overriding config.task_ids")
     p_vla.add_argument("--episodes", type=int, default=None, help="Override n_episodes for this shard")
+    p_vla.add_argument("--episode-start", type=int, default=None, help="Override first episode/initial-state index")
     p_vla.add_argument("--task-suite", default=None, help="Override config.task_suite (e.g. libero_goal)")
     p_vla.add_argument("--max-steps", type=int, default=None, help="Override max_episode_steps")
     p_vla.add_argument("--action-steps", type=int, default=None, help="Override n_action_steps for fair chunking comparison")
@@ -104,6 +105,26 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vla.add_argument("--model-path", default=None, help="Override model_path in config")
     p_vla.add_argument("--overwrite", action="store_true")
     p_vla.set_defaults(func=_cmd_vla_eval)
+
+    p_purifier = sub.add_parser(
+        "train-vla-purifier",
+        help="Train the lightweight CNN image purifier used by image_defense=cnn_purify",
+    )
+    p_purifier.add_argument("--task-suite", default="libero_goal")
+    p_purifier.add_argument("--task-ids", default="0,4,7")
+    p_purifier.add_argument("--episodes-per-task", type=int, default=6)
+    p_purifier.add_argument("--steps-per-episode", type=int, default=12)
+    p_purifier.add_argument("--height", type=int, default=128)
+    p_purifier.add_argument("--width", type=int, default=128)
+    p_purifier.add_argument("--steps", type=int, default=1200)
+    p_purifier.add_argument("--batch-size", type=int, default=48)
+    p_purifier.add_argument("--crop", type=int, default=64)
+    p_purifier.add_argument("--hidden", type=int, default=24)
+    p_purifier.add_argument("--lr", type=float, default=1e-3)
+    p_purifier.add_argument("--seed", type=int, default=0)
+    p_purifier.add_argument("--device", default="auto")
+    p_purifier.add_argument("--out", type=Path, default=Path("models/vla_purifier.pt"))
+    p_purifier.set_defaults(func=_cmd_train_vla_purifier)
 
     p_vmerge = sub.add_parser("vla-merge", help="Merge sharded vla-eval outputs into one report")
     p_vmerge.add_argument("--inputs", nargs="+", required=True, type=Path)
@@ -209,6 +230,46 @@ def _build_parser() -> argparse.ArgumentParser:
     p_hopper_eval.add_argument("--device", default="auto")
     p_hopper_eval.add_argument("--overwrite", action="store_true")
     p_hopper_eval.set_defaults(func=_cmd_eval_hopper)
+
+    p_loco_policy = sub.add_parser("train-locomotion-policy", help="Train SAC on Hopper / Walker2d / Ant")
+    p_loco_policy.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_policy.add_argument("--timesteps", type=int, default=80000)
+    p_loco_policy.add_argument("--seed", type=int, default=0)
+    p_loco_policy.add_argument("--device", default="auto")
+    p_loco_policy.add_argument("--out", type=Path, default=None)
+    p_loco_policy.set_defaults(func=_cmd_train_locomotion_policy)
+
+    p_loco_wm = sub.add_parser("train-locomotion-world-model", help="Train a world model on Hopper / Walker2d / Ant")
+    p_loco_wm.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_wm.add_argument("--policy", type=Path, required=True)
+    p_loco_wm.add_argument("--out", type=Path, default=None)
+    p_loco_wm.add_argument("--episodes", type=int, default=60)
+    p_loco_wm.add_argument("--steps", type=int, default=200)
+    p_loco_wm.add_argument("--epochs", type=int, default=30)
+    p_loco_wm.add_argument("--hidden", type=int, default=256)
+    p_loco_wm.add_argument("--ensemble-size", type=int, default=5)
+    p_loco_wm.add_argument("--batch-size", type=int, default=256)
+    p_loco_wm.add_argument("--lr", type=float, default=1e-3)
+    p_loco_wm.add_argument("--seed", type=int, default=0)
+    p_loco_wm.add_argument("--explore-std", type=float, default=0.1)
+    p_loco_wm.add_argument("--device", default="auto")
+    p_loco_wm.set_defaults(func=_cmd_train_locomotion_world_model)
+
+    p_loco_eval = sub.add_parser("eval-locomotion", help="Evaluate a locomotion world model and policy under shifts")
+    p_loco_eval.add_argument("--env", default="hopper", choices=["hopper", "walker2d", "ant"])
+    p_loco_eval.add_argument("--policy", type=Path, required=True)
+    p_loco_eval.add_argument("--world-model", type=Path, required=True)
+    p_loco_eval.add_argument("--out", type=Path, default=None)
+    p_loco_eval.add_argument("--episodes", type=int, default=8)
+    p_loco_eval.add_argument("--steps", type=int, default=200)
+    p_loco_eval.add_argument("--starts", type=int, default=10)
+    p_loco_eval.add_argument("--horizons", default="1,5,10,20")
+    p_loco_eval.add_argument("--policy-episodes", type=int, default=5)
+    p_loco_eval.add_argument("--policy-steps", type=int, default=1000)
+    p_loco_eval.add_argument("--seed", type=int, default=0)
+    p_loco_eval.add_argument("--device", default="auto")
+    p_loco_eval.add_argument("--overwrite", action="store_true")
+    p_loco_eval.set_defaults(func=_cmd_eval_locomotion)
     return parser
 
 
@@ -347,6 +408,8 @@ def _cmd_vla_eval(args) -> int:
         config.task_ids = [int(x) for x in args.task_ids.split(",") if x.strip()]
     if args.episodes is not None:
         config.n_episodes = int(args.episodes)
+    if args.episode_start is not None:
+        config.episode_start = int(args.episode_start)
     if args.task_suite:
         config.task_suite = args.task_suite
     if args.max_steps is not None:
@@ -362,6 +425,27 @@ def _cmd_vla_eval(args) -> int:
     print(f"Run directory: {result['run_dir']}")
     print(result["summary"].to_string(index=False))
     print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_train_vla_purifier(args) -> int:
+    from .embodied.vla_defense import collect_libero_frames, train_purifier_from_frames
+
+    task_ids = tuple(int(x) for x in args.task_ids.split(",") if x.strip())
+    frames = collect_libero_frames(
+        args.task_suite, task_ids, episodes_per_task=args.episodes_per_task,
+        steps_per_episode=args.steps_per_episode, height=args.height, width=args.width,
+        seed=args.seed + 4321,
+    )
+    meta = train_purifier_from_frames(
+        frames, args.out, steps=args.steps, batch_size=args.batch_size, crop=args.crop,
+        hidden=args.hidden, learning_rate=args.lr, seed=args.seed, device=args.device,
+    )
+    print(
+        f"Saved VLA purifier: {meta['out_path']} | frames {meta['frames']} | steps {meta['steps']} | "
+        f"val MSE corrupt {meta['val_mse_corrupt']:.6g} -> purified {meta['val_mse_purified']:.6g} | "
+        f"device {meta['device']} | {meta['seconds']}s"
+    )
     return 0
 
 
@@ -474,6 +558,51 @@ def _cmd_train_world_model_policy(args) -> int:
         f"Saved world-model policy: {meta['out_path']} | iterations {meta['iterations']} | "
         f"final_loss {meta['final_loss']:.4g} | seconds {meta['seconds']} | device {meta['device']}"
     )
+    return 0
+
+
+def _cmd_train_locomotion_policy(args) -> int:
+    from .embodied.locomotion_world_model import train_locomotion_policy
+
+    out = train_locomotion_policy(
+        args.env, timesteps=args.timesteps, seed=args.seed, out_path=args.out, device=args.device
+    )
+    print(f"Saved {args.env} SAC policy: {out}")
+    return 0
+
+
+def _cmd_train_locomotion_world_model(args) -> int:
+    from .embodied.locomotion_world_model import train_locomotion_world_model
+
+    meta = train_locomotion_world_model(
+        args.env, policy_path=args.policy, episodes=args.episodes, max_steps=args.steps,
+        epochs=args.epochs, hidden=args.hidden, ensemble_size=args.ensemble_size,
+        batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
+        device=args.device, out_path=args.out, action_explore_std=args.explore_std,
+    )
+    print(
+        f"Saved {args.env} world model: {meta['out_path']} | transitions {meta['n_transitions']} | "
+        f"val_loss {meta['val_loss']:.6g} | collect {meta['collect_s']}s | total {meta['total_s']}s | "
+        f"device {meta['device']}"
+    )
+    return 0
+
+
+def _cmd_eval_locomotion(args) -> int:
+    from .embodied.locomotion_world_model import run_locomotion_benchmark
+
+    horizons = tuple(int(x) for x in args.horizons.split(",") if x.strip())
+    result = run_locomotion_benchmark(
+        args.env, policy_path=args.policy, world_model_path=args.world_model, out_dir=args.out,
+        episodes=args.episodes, episode_steps=args.steps, starts=args.starts,
+        horizons=horizons, policy_episodes=args.policy_episodes,
+        policy_steps=args.policy_steps, seed=args.seed, device=args.device,
+        overwrite=args.overwrite,
+    )
+    print(f"Run directory: {result['run_dir']}")
+    print("Policy summary:")
+    print(result["policy_summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
     return 0
 
 

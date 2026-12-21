@@ -1,0 +1,21 @@
+{
+  "experiment": "adaptive-iter-plus",
+  "description": "Stronger black-box iterative visual patch pilot on LIBERO Goal tasks 0/4/7 with two initial states. Compares 12-query coarse selection against a 36-query iterative refinement (24 local mutation queries around the best coarse patch). All models use action_steps=10 for fair comparison.",
+  "rl_controlbench_version": "1.2.0",
+  "created_utc": "2026-12-21T03:51:06+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.03,
+  "n_episodes": 12,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  },
+  "updated_utc": "2026-12-21T05:06:44+00:00"
+}
