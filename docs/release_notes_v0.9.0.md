@@ -41,6 +41,7 @@
 
 - 新增 `docs/benchmark_baseline.md`：汇总低维控制、MuJoCo 世界模型、VLA 全量 Spatial、跨套件评分卡与配对统计的可复现基线、命令和限制。
 - 新增 `docs/index.html`：无外部依赖的项目主页，汇总评测矩阵、实测亮点、报告链接与快速开始，可直接作为 GitHub Pages 首页。
+- 在线主页（GitHub Pages，已启用并验证）：https://3508723556.github.io/RL-ControlBench/ ；主页与主要报告/图片均返回 HTTP 200。
 - `docs/showcase/vla_paired_stats/` 包含总览报告、总览图、summary.csv 以及 13 组逐对报告。
 - 全仓继续避免提交本地绝对路径与敏感配置；展示页中的模型路径统一为 `~/...` 或相对路径。
 

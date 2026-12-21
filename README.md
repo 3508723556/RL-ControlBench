@@ -14,6 +14,8 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![Tests](https://img.shields.io/badge/tests-76%20passed-brightgreen)
 
+🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ （成果展示、评分卡、统计检验与全部实测报告）
+
 ## 可视化总览
 
 <table>
@@ -231,7 +233,7 @@ rlcb report --run runs/demo
 
 ## 文档导航
 
-- [项目主页（静态落地页）](docs/index.html)
+- [项目主页（静态落地页）](docs/index.html) · [在线 GitHub Pages 主页](https://3508723556.github.io/RL-ControlBench/)
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
 - [可复现基线汇总](docs/benchmark_baseline.md)
 - [v0.9.0 Release Notes](docs/release_notes_v0.9.0.md)
