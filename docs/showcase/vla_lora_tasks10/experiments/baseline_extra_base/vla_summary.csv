@@ -1,0 +1,3 @@
+condition,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+compound_visual_action_strong,40,1,0.025,0.0044268315026814095,0.1288136896347409,294.55,13.453214049339294
+compound_sensor_language,40,0,0.0,0.0,0.08762160119728664,300.0,12.347596663236619

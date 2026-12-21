@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v1.9.0 Showcase</title>
+<title>RL-ControlBench v1.10.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,9 +24,21 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.9.0</span></h1>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.10.0</span></h1>
 <p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件<b>完整 10 任务</b>统一协议（n=80/40，共 3600 回合）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、世界模型深度集成不确定性与 h=1–100 长时域、VLA 运行遥测、**策略权重级 LoRA 防御**、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
-<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。v1.9.0 新增策略权重级 LoRA 防御，v2/v3 在 clean 约束下保持 clean 12/12，但闭环仅 +1 回合点估计且 Holm 后不显著。详见 v1.9.0 与 v1.8.0 小节及各报告。</div>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。v1.10.0 把策略权重级 LoRA v3 扩到 Goal 全 10 任务 n=40/条件并补齐 3 seed 与 v4 多视图消融：单元级与任务级 Holm 均 0/12 显著，3 任务 +1 改善不可稳定复现，这是对 v1.9 试点的严格复核与诚实阴性结论。详见 v1.10.0、v1.9.0 与 v1.8.0 小节及各报告。</div>
+
+<h2>v1.10.0 新增结果：全 10 任务 Goal LoRA 确认性评测（n=40/条件）</h2>
+<p class="lead">在 LIBERO Goal 任务 0–9 × 4 初始状态（40 个匹配聚类，seed=1000）上，以 v3 clean 约束 LoRA 对比 no-LoRA baseline；补齐 strong compound、sensor+language 与 10 任务自适应 24px 梯度补丁的基线。LoRA 仅在 Goal 1/2/3/5/6/8/9 训练，任务 0/4/7 严格留出，其余 7 个评测任务为已见任务。另训练 seed 1/2 在 3 任务 n=12 上复核训练 seed 方差，并训练 v4 双扰动最坏情况（2 视图 max）adapter。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>blur_r8</th><th>delay_5</th><th>strong compound</th><th>sensor+language</th><th>自适应梯度补丁</th></tr>
+<tr><td>SmolVLA base baseline → v3（/40）</td><td>36 → <b>35</b></td><td>0 → 0</td><td>20 → <b>18</b></td><td>1 → 1</td><td>0 → 0</td><td>11 → <b>15</b></td></tr>
+<tr><td>SmolVLA-Plus baseline → v3（/40）</td><td>37 → 37</td><td>16 → 16</td><td>14 → <b>15</b></td><td>6 → 6</td><td>0 → 0</td><td>18 → <b>19</b></td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">12 组“模型 × 条件”配对的单元级 Holm 与 10 任务精确任务级符号翻转 Holm 均为 <b>0/12 显著</b>；base 梯度 +10 pts（单元 p=0.308、任务 p=0.438）主要来自已见任务（held-out −8.3、seen +17.9）。3 个训练 seed 在 3 任务 n=12 上：Plus blur 10/9/9、delay 9/8/8、strong 6/5/5，base clean 12/11/12、delay 8/7/6——seed 0 的 +1 改善回落到 0 或负值。v4（`--corrupt-views 2 --corruption-aggregation max`）验证 MSE base 0.1444→0.1369、Plus 0.1022→0.0980，闭环仅 Plus blur 9→10、梯度 10→11，base 梯度 5→6、delay 8→7，12 组 Holm 后全部不显著。</p>
+<p><img src="vla_lora_tasks10/plots/lora_tasks10_success.png" alt="LoRA v3 vs baseline across all 10 Goal tasks" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px"></p>
+<p><img src="vla_lora_tasks10/plots/lora_tasks10_forest.png" alt="Unit-level and task-level paired forest plot" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px"></p>
+<div class="links"><a class="btn" href="vla_lora_tasks10/report.html">全 10 任务 LoRA 报告</a><a class="btn" href="vla_lora_tasks10/paired_summary.csv">配对与任务级 CSV</a><a class="btn" href="vla_lora_tasks10/split_summary.csv">留出/已见拆分</a><a class="btn" href="vla_lora_tasks10/run_summary.csv">遥测 CSV</a><a class="btn" href="vla_lora_tasks10/seed_sensitivity_summary.csv">多种子 CSV</a><a class="btn" href="../release_notes_v1.10.0.md">v1.10.0 发布说明</a></div>
 
 <h2>v1.9.0 新增结果：策略权重级 LoRA 防御（Goal，n=12/条件，试点）</h2>
 <p class="lead">冻结 SmolVLA 基座，在 action expert 最后 4 层与动作投影层训练 LoRA（33 个模块；rank 8 为 475,776 参数，rank 4 为 237,888 参数）。v1 在评测任务 0/4/7 上单视图训练，导致 clean 崩溃；v2/v3 改为留出任务 1/2/3/5/6/8/9、clean/corrupt 双视图、留出验证帧与 clean 约束（v3 加 exact clean-budget penalty 与梯度裁剪）。</p>

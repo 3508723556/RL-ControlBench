@@ -1,0 +1,16 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+clean,0,open_the_middle_drawer_of_the_cabinet,4,4,1.0,0.5101091635454027,1.0,141.25,8.17029994726181
+clean,4,put_the_bowl_on_top_of_the_cabinet,4,4,1.0,0.5101091635454027,1.0,111.25,6.7225881814956665
+clean,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,69.75,5.030956983566284
+blur_r8,0,open_the_middle_drawer_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,12.963377177715302
+blur_r8,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,12.702801525592804
+blur_r8,7,turn_on_the_stove,4,0,0.0,0.0,0.4898908364545973,300.0,12.708532631397247
+action_delay_5,0,open_the_middle_drawer_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,189.5,9.00303715467453
+action_delay_5,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,12.685455977916718
+action_delay_5,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,94.5,5.748848497867584
+compound_visual_action_strong,0,open_the_middle_drawer_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,13.437247395515442
+compound_visual_action_strong,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,13.382504522800446
+compound_visual_action_strong,7,turn_on_the_stove,4,1,0.25,0.04558726080970055,0.6993581574175981,245.75,11.728804469108582
+compound_sensor_language,0,open_the_middle_drawer_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,12.457805693149567
+compound_sensor_language,4,put_the_bowl_on_top_of_the_cabinet,4,0,0.0,0.0,0.4898908364545973,300.0,12.439655363559723
+compound_sensor_language,7,turn_on_the_stove,4,0,0.0,0.0,0.4898908364545973,300.0,12.324155032634735

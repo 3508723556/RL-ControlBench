@@ -183,6 +183,18 @@ def _corrupt_images(
     return output
 
 
+def _aggregate_corrupt_losses(losses: Sequence[Any], aggregation: str) -> Any:
+    """Combine corrupted-view losses as mean or worst-case max."""
+    import torch
+
+    stacked = torch.stack(list(losses))
+    if aggregation == "max":
+        return stacked.max()
+    if aggregation == "mean":
+        return stacked.mean()
+    raise ValueError("aggregation must be 'mean' or 'max'")
+
+
 def _validation_indices(n_frames: int, n_val: int) -> list[int]:
     """Deterministically reserve evenly spaced validation frames."""
     if n_frames <= 0:
@@ -249,15 +261,18 @@ def train_lora_defense(
     clean_tol: float = 5e-5,
     grad_clip_norm: float = 1.0,
     clean_penalty_weight: float = 0.0,
+    corrupt_views: int = 1,
+    corruption_aggregation: str = "mean",
 ) -> dict[str, Any]:
     """Train LoRA adapters on frozen SmolVLA to reproduce clean action chunks.
 
-    Every optimisation step builds both a clean and a corrupted view of the
-    same mini-batch, minimising ``corrupt_weight * MSE_corrupt +
-    clean_weight * MSE_clean``.  An optional exact penalty
-    ``clean_penalty_weight * max(0, MSE_clean - clean_limit)`` enforces the
+    Every optimisation step builds a clean view and ``corrupt_views`` corrupted
+    views of the same mini-batch.  Corrupted-view losses are combined by
+    ``corruption_aggregation`` (``mean`` or worst-case ``max``), then minimised
+    together with ``clean_weight * MSE_clean`` and an optional exact penalty
+    ``clean_penalty_weight * max(0, MSE_clean - clean_limit)`` that enforces the
     clean-preservation budget during training.  Validation frames are excluded
-    from training, and the saved adapter is the lowest-corrupt-MSE checkpoint
+    from training and the saved adapter is the lowest-corrupt-MSE checkpoint
     whose clean MSE stays within the configured tolerance of the unadapted
     baseline.
     """
@@ -274,6 +289,10 @@ def train_lora_defense(
         raise ValueError("max_clean_ratio must be positive and clean_tol must be non-negative")
     if grad_clip_norm < 0 or clean_penalty_weight < 0:
         raise ValueError("grad_clip_norm and clean_penalty_weight must be non-negative")
+    if int(corrupt_views) < 1:
+        raise ValueError("corrupt_views must be at least 1")
+    if corruption_aggregation not in {"mean", "max"}:
+        raise ValueError("corruption_aggregation must be 'mean' or 'max'")
     torch_module = torch
     torch.manual_seed(int(seed))
     resolved_device = _resolve_torch_device(torch_module, device)
@@ -448,8 +467,11 @@ def train_lora_defense(
         indices = rng.choice(
             train_indices, size=int(batch_size), replace=len(train_indices) < int(batch_size)
         ).tolist()
-        corrupt_flags = rng.random(len(indices)) < float(corrupt_fraction)
-        corrupt_loss = _forward_mse(indices, corrupt_flags, rng)
+        corrupt_losses = []
+        for _view in range(int(corrupt_views)):
+            corrupt_flags = rng.random(len(indices)) < float(corrupt_fraction)
+            corrupt_losses.append(_forward_mse(indices, corrupt_flags, rng))
+        corrupt_loss = _aggregate_corrupt_losses(corrupt_losses, corruption_aggregation)
         clean_loss = _forward_mse(indices, [False] * len(indices), rng)
         clean_excess = torch_module.relu(clean_loss - float(clean_limit))
         loss = (
@@ -524,6 +546,8 @@ def train_lora_defense(
         "clean_tol": float(clean_tol),
         "clean_penalty_weight": float(clean_penalty_weight),
         "grad_clip_norm": float(grad_clip_norm),
+        "corrupt_views": int(corrupt_views),
+        "corruption_aggregation": str(corruption_aggregation),
         "clean_mse_limit": round(float(clean_limit), 8),
         "best_step": int(best_entry["step"]),
         "checkpoints_evaluated": int(len(history)),

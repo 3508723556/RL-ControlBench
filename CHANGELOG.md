@@ -2,6 +2,16 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.10.0] - 2026-12-22
+
+### Added
+
+- **Full 10-task Goal LoRA confirmation (`docs/showcase/vla_lora_tasks10/`)**: clean-constrained v3 LoRA (trained on Goal 1/2/3/5/6/8/9; tasks 0/4/7 held out) evaluated on Goal tasks 0–9 × 4 initial states = 40 clusters, n=40/condition, for clean / blur_r8 / delay_5 / strong compound / sensor+language / adaptive gradient patch, with 10-task task-hierarchical exact sign-flip and per-task/split analyses. New no-LoRA baselines: `configs/vla_lora_baseline_extra.yaml` (strong/sensor) and 10-task gradient runs. Result: **0/12 unit-level Holm and 0/12 task-level Holm significant**; base clean 36→35/40, delay 20→18/40, adaptive gradient 11→15/40 (unit p=0.308, task p=0.438); Plus clean 37→37/40, blur 16→16/40, delay 14→15/40, strong 6→6/40, gradient 18→19/40. Continuous telemetry included where both sides have complete n=40 fields.
+- **3-seed LoRA variance study**: v3 recipe trained at seed 1/2 (`models/vla_lora_smolvla_{base,plus}_v3_seed{1,2}.pt`) and evaluated on Goal 0/4/7 (n=12/condition). Seed 0's +1 gains do not replicate: Plus blur 10/9/9, delay 9/8/8, strong 6/5/5; base clean 12/11/12, delay 8/7/6 over seeds 0/1/2.
+- **v4 multi-view worst-case training ablation**: `--corrupt-views` and `--corruption-aggregation {mean,max}` in `train-vla-lora` / `vla_lora_defense.py`; v4 uses 2 independent corrupt views with max aggregation plus clean-budget penalty and gradient clipping. Validation corrupt MSE improves slightly (base 0.1444→0.1369, Plus 0.1022→0.0980) with clean preserved, but 3-task closed-loop changes remain +1-episode/non-significant (Plus blur 9→10, gradient 10→11; base gradient 5→6, delay 8→7); all 12 Holm comparisons non-significant.
+- Checkpoints `models/vla_lora_smolvla_{base,plus}_v3_seed{1,2}.pt` and `_v4.pt`; versioned builder `scripts/build_showcase_lora_tasks10.py` generates paired/task-hierarchical/split/per-task/telemetry/seed CSVs, two plots and report; v1.9 showcase updated with v4 and cross-link to full 10-task confirmation.
+- Tests/docs: new multi-view aggregation test (**102 pytest tests**); version 1.10.0; `docs/release_notes_v1.10.0.md`; updated README/README_EN, technical report, baseline, VLA guide §16, safety card, roadmap, reproducibility, publishing, config reference, landing/showcase/leaderboard and numeric assertions.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added

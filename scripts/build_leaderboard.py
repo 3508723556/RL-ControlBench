@@ -419,6 +419,42 @@ def main() -> None:
 {''.join(lora_rows)}
 </table></div>
 """
+    lora10_pairs = pd.read_csv(SHOW / "vla_lora_tasks10" / "paired_summary.csv")
+    lora10_seeds = pd.read_csv(SHOW / "vla_lora_tasks10" / "seed_sensitivity_summary.csv")
+    lora10_rows = []
+    for _, r in lora10_pairs.iterrows():
+        n = 40
+        sa = int(round(float(r["baseline_success"]) * n))
+        sb = int(round(float(r["lora_success"]) * n))
+        lora10_rows.append(
+            f"<tr><td>{html.escape(str(r['model']))}</td><td>{html.escape(str(r['condition']))}</td>"
+            f"<td>{sa}/{n}</td><td>{sb}/{n}</td>"
+            f"<td>{float(r['lora_minus_baseline']) * 100:+.1f} pts</td>"
+            f"<td>{float(r['p_holm_unit']):.3f}</td>"
+            f"<td>{float(r['task_perm_p_two_sided']):.4f}</td>"
+            f"<td>{float(r['p_holm_task']):.3f}</td></tr>"
+        )
+    lora10_seed_rows = []
+    for _, r in lora10_seeds.iterrows():
+        std_text = "—" if pd.isna(r["diff_std"]) else f"{float(r['diff_std']) * 100:.1f}"
+        lora10_seed_rows.append(
+            f"<tr><td>{html.escape(str(r['model']))}</td><td>{html.escape(str(r['condition']))}</td>"
+            f"<td>{html.escape(str(r['per_seed_counts']))}</td>"
+            f"<td>{float(r['diff_mean']) * 100:+.1f} pts</td>"
+            f"<td>{std_text}</td></tr>"
+        )
+    v110_blocks = f"""
+<h2>0. v1.10.0 新增：LoRA 全 10 任务 Goal 确认性评测（n=40/条件）</h2>
+<p class="lead">把 clean 约束 LoRA v3 扩到 LIBERO Goal 任务 0–9 × 4 初始状态（40 个匹配聚类，n=40/条件），补齐 10 任务 strong compound / sensor+language / 自适应梯度 baseline；另训 seed 1/2 复核训练 seed 方差，并做 v4 双扰动最坏情况（<code>--corrupt-views 2 --corruption-aggregation max</code>）消融。结果：12 组“模型×条件”配对的单元级 Holm 与 10 任务精确任务级符号翻转 Holm 均为 <b>0/12 显著</b>；base clean 36→35/40、delay 20→18/40、梯度 11→15/40（单元 p=0.308、任务 p=0.438），Plus clean 37→37、blur 16→16、delay 14→15、strong 6→6、梯度 18→19。3 任务 n=12 的 seed 0 +1 改善在 seed 1/2 回落到 0 或负值；v4 验证 MSE 略降但闭环仍只有不显著的 +1 回合量级。报告：<a href="showcase/vla_lora_tasks10/report.html">vla_lora_tasks10/report.html</a> · <a href="showcase/vla_lora_tasks10/paired_summary.csv">配对 CSV</a> · <a href="showcase/vla_lora_tasks10/seed_sensitivity_summary.csv">多种子 CSV</a>。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>条件</th><th>baseline /40</th><th>LoRA v3 /40</th><th>LoRA − baseline</th><th>单元级 Holm</th><th>任务级精确 p</th><th>任务级 Holm</th></tr>
+{''.join(lora10_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型</th><th>条件</th><th>3 seed 成功数（/12）</th><th>LoRA−baseline 均值</th><th>标准差（pts）</th></tr>
+{''.join(lora10_seed_rows)}
+</table></div>
+"""
     html_text = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RL-ControlBench Leaderboard</title>
@@ -436,7 +472,8 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </style></head><body><main>
 <h1>RL-ControlBench Leaderboard</h1>
 <p class="lead">当前仓库可验证结果的静态排行榜。不同实验协议分开展示，所有数字可追溯到各运行目录的逐回合 CSV 与配置。</p>
-<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件），共 3600 回合。单元级 12 组配对中 <b>9/12 通过 Holm</b>，10 任务任务级精确检验（2¹⁰=1024，最小 p=0.001953）<b>4/12 通过 Holm</b>（Spatial/Goal/Object base−pi0 与 Object Plus−pi0）；其余 8 组（含全部 Long-10）任务级不显著，需结合任务层级 CI。6 任务（0/1/4/5/7/8）历史对照保留（单元级 6/12、任务级 0/12）。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）与复合扰动强度对照（mild/medium/strong + sensor/language）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）；v1.9.0 新增策略权重级 LoRA 适配，v2/v3 在 clean 约束下两模型 clean 均保持 12/12，Plus 在 blur/strong compound/delay 上有 +1 回合点估计、v3 base 自适应梯度补丁 5/12→6/12，但各自组内 Holm 校正后均不显著，仍是 n=12 试点。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件），共 3600 回合。单元级 12 组配对中 <b>9/12 通过 Holm</b>，10 任务任务级精确检验（2¹⁰=1024，最小 p=0.001953）<b>4/12 通过 Holm</b>（Spatial/Goal/Object base−pi0 与 Object Plus−pi0）；其余 8 组（含全部 Long-10）任务级不显著，需结合任务层级 CI。6 任务（0/1/4/5/7/8）历史对照保留（单元级 6/12、任务级 0/12）。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）与复合扰动强度对照（mild/medium/strong + sensor/language）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）；v1.9.0 新增策略权重级 LoRA 适配，v2/v3 在 clean 约束下两模型 clean 均保持 12/12，Plus 在 blur/strong compound/delay 上有 +1 回合点估计；v1.10.0 在 Goal 全 10 任务 n=40/条件上复核，12 组“模型×条件”配对的单元级与任务级 Holm 均为 <b>0/12 显著</b>，3 任务 +1 改善在 seed 1/2 回落到 0 或负值，v4 双扰动最坏情况训练也仅得到不显著小效应。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+{v110_blocks}
 {v19_blocks}
 {v18_blocks}
 {v17_blocks}
@@ -543,7 +580,7 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 <li>统一 VLA 协议（v1.8.0）：四套件全部 10 个任务（0–9）；Spatial/Goal 为 8 个初始状态（80 聚类，n=80/条件），Object/Long-10 为 4 个初始状态（40 聚类，n=40/条件），共 3600 回合。单元级 9/12、任务级精确 4/12 Holm 显著；Long-10 三组及另外 5 组任务级不显著。6 任务（0/1/4/5/7/8）结果保留为历史对照（单元级 6/12、任务级 0/12）；早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。</li>
 <li>统计（v1.8.0）：10 任务精确任务级符号翻转（2¹⁰=1024，最小双侧 p=0.001953 &lt; 12 组 Holm 首门槛 0.00417）实际 4/12 显著：Spatial/Goal/Object base−pi0 与 Object Plus−pi0；其余 8 组未过校正，跨任务结论应结合任务层级 CI。</li>
 <li>攻击：黑盒（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）均非最强攻击；pi0 未反传；3 种子防御感知梯度为 base 6.33±0.58、Plus 6.67±0.58（/12），仍远低于同防御 clean 11/12；复合扰动已对照 mild/medium/strong 三档 + sensor/language，但 12 组 Holm 后均不显著，且未做多补丁联合优化/迁移攻击。</li>
-<li>防御：v1/v2 为测试时图像净化，v3 为策略动作损失训练的输入净化器（策略权重冻结）；v3 在复合扰动上点估计优于 v1/v2，但相对无防御仍无显著收益（全部 21 组防御配对 Holm 后均不显著，p≥0.518）。v1.9.0 已实现策略权重级 LoRA 适配（<code>train-vla-lora</code>）：v1 阴性试点出现 clean 崩溃；v2/v3 改用留出任务、双视图与 clean 约束后保持 clean 12/12，Plus/base 仅有 +1 回合点估计（全不显著）。尚未做 LoRA 对抗微调、多攻击联合训练或 pi0 梯度反传。</li>
+<li>防御：v1/v2 为测试时图像净化，v3 为策略动作损失训练的输入净化器（策略权重冻结）；v3 在复合扰动上点估计优于 v1/v2，但相对无防御仍无显著收益（全部 21 组防御配对 Holm 后均不显著，p≥0.518）。v1.9.0 已实现策略权重级 LoRA 适配（<code>train-vla-lora</code>）：v1 阴性试点出现 clean 崩溃；v2/v3 改用留出任务、双视图与 clean 约束后保持 clean 12/12。v1.10.0 在 Goal 全 10 任务 n=40/条件上确认：12 组配对单元级与任务级 Holm 均 0/12 显著，3 任务 +1 改善在 seed 1/2 上回落，v4 双扰动最坏情况训练仍不显著；尚未做端到端 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传或跨仿真器/真机验证。</li>
 <li>运动控制：Walker2d（3 种子）延迟 2 步种子方差极大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），<code>state_std_floor=0.05</code> 使世界模型 h=20 obs0.02 NMSE 为 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子方差极大），延迟 2 步 72.3±56.1；Humanoid 单种子 10 回合标称 220.2 步；状态噪声增广仍为负结果；无运动模型内策略或 locomotion MPC。</li>
 <li>世界模型不确定性（v1.7.0）：h=1–100 标称 NMSE 在 h=100 为 Walker2d 9.41 / Ant 0.65 / Hopper 58.95 / Humanoid 400.97；留出 episode 的 90% 卡方区间实际覆盖率仅 0%–87.5%，Ant 标称 h=100 集成标准差与误差秩相关为 −0.307；因此成员方差不足以直接构成可靠规划风险。VLA 运行遥测（v1.7.0，Goal 72 回合/模型）：P95 策略前向延迟约 156/208/211 ms（base/Plus/pi0），峰值显存约 923/937/8617 MB；强复合扰动使动作变化 L2 从 clean 的 0.10 升到 0.54–0.61，饱和率≥0.5 的回合为 0；仍缺任务进度/轨迹偏差遥测。</li>
 <li>倒立摆 CEM/MPC 标称 4/5，但能耗高、2 步延迟 0/5、观测噪声 0.05 仅 1/5；无跨仿真器或真机验证；无外部真实用户、未上传 PyPI；已提供 CI 构建验证的 CPU Docker 镜像（GHCR，不含 PyTorch/MuJoCo/VLA GPU 栈），完整 VLA GPU 镜像仍不提供。</li>

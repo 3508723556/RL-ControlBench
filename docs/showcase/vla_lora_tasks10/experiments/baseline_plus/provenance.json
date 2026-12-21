@@ -1,0 +1,25 @@
+{
+  "baseline": "no LoRA",
+  "clean_blur_delay_source": "docs/showcase/vla_unified_tasks10/experiments/plus_goal/vla_episodes.csv (episodes 0-3)",
+  "strong_sensor_source": "runs/lora_t10_plus_extra",
+  "rows": 200,
+  "tasks": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "conditions": [
+    "action_delay_5",
+    "blur_r8",
+    "clean",
+    "compound_sensor_language",
+    "compound_visual_action_strong"
+  ]
+}

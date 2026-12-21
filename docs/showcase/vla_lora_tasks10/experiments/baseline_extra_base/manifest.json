@@ -1,0 +1,20 @@
+{
+  "experiment": "vla-lora-baseline-extra-goal10",
+  "description": "No-LoRA baseline for the v1.10 full 10-task Goal LoRA evaluation. Covers the two conditions not present in the existing vla_unified_tasks10 clean/blur/ delay protocol: strong visual+action compound and sensor+language compound on Goal tasks 0-9 x 4 initial states (n=40 per condition).",
+  "rl_controlbench_version": "1.6.0",
+  "created_utc": "2026-12-21T15:35:21+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.27,
+  "n_episodes": 80,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  }
+}

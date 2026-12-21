@@ -179,6 +179,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_plora.add_argument("--clean-tol", type=float, default=5e-5)
     p_plora.add_argument("--grad-clip-norm", type=float, default=1.0)
     p_plora.add_argument("--clean-penalty-weight", type=float, default=0.0)
+    p_plora.add_argument("--corrupt-views", type=int, default=1)
+    p_plora.add_argument("--corruption-aggregation", choices=["mean", "max"], default="mean")
     p_plora.add_argument("--seed", type=int, default=0)
     p_plora.add_argument("--device", default="cuda")
     p_plora.add_argument("--out", type=Path, default=Path("models/vla_lora_adapter.pt"))
@@ -552,6 +554,7 @@ def _cmd_train_vla_lora(args) -> int:
         corrupt_weight=args.corrupt_weight, val_eval_every=args.val_every,
         max_clean_ratio=args.max_clean_ratio, clean_tol=args.clean_tol,
         grad_clip_norm=args.grad_clip_norm, clean_penalty_weight=args.clean_penalty_weight,
+        corrupt_views=args.corrupt_views, corruption_aggregation=args.corruption_aggregation,
     )
     print(
         f"Saved VLA LoRA adapter: {meta['out_path']} | modules {meta['selected_modules']} | "

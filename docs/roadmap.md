@@ -2,7 +2,7 @@
 
 本项目面向 2026–2027 年度开源安全奖励计划「原创开源软件赛道·新开发开源项目」。官方通知给出的关键节点是：报名截止 2026-12-24 12:00；2027-03-15 前提交初始数据与项目地址链接且中途不得更换；计分统计周期至 2027-05-31。下列计划按这些节点倒排（具体评分细则以钉钉群资料为准）。
 
-## 当前状态（2026-12-21，v1.9.0）
+## 当前状态（2026-12-22，v1.10.0）
 
 已完成并验证：
 
@@ -11,9 +11,9 @@
 - 固定延迟、随机抖动延迟（`delay_jitter`）、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动
 - 多随机种子、公共随机数、OFAT/网格扫描、95% 置信区间
 - 论文图（PNG/PDF）、Plotly 交互页、PDF/Excel/LaTeX/HTML 报告
-- FastAPI 仪表盘与 JSON API、CLI、**101 项** pytest 测试 + CI 文档链接/JSON/关键数字一致性校验与 CPU Docker 镜像构建冒烟（含 SB3、MuJoCo、世界模型、Hopper/Walker2d/Ant/Humanoid、VLA 多任务/合并/跨模型/评分卡/配对统计/**完整 10 任务协议与 10 任务精确任务级检验**/迭代与缩放自适应补丁/白盒与防御感知梯度补丁/防御 v1–v3/世界模型噪声增广与 `state_std_floor`/**深度集成不确定性**/**VLA 运行遥测**/CEM-MPC 测试）
+- FastAPI 仪表盘与 JSON API、CLI、**102 项** pytest 测试 + CI 文档链接/JSON/关键数字一致性校验与 CPU Docker 镜像构建冒烟（含 SB3、MuJoCo、世界模型、Hopper/Walker2d/Ant/Humanoid、VLA 多任务/合并/跨模型/评分卡/配对统计/**完整 10 任务协议与 10 任务精确任务级检验**/迭代与缩放自适应补丁/白盒与防御感知梯度补丁/防御 v1–v3/世界模型噪声增广与 `state_std_floor`/**深度集成不确定性**/**VLA 运行遥测**/CEM-MPC 测试）
 - **具身/VLA 评测（四套件完整 10 任务 / 防御感知梯度 / 任务层级推断 / 策略权重级 LoRA）**：通用 LeRobot 策略加载（SmolVLA、SmolVLA-Plus、pi0）、统一 `--action-steps` 与 `--episode-start` 增量扩样、`vla-merge`/`vla-compare`/`vla-scorecard`/`vla-paired`、复合多扰动、迭代式黑盒自适应视觉补丁（12/36/72 查询、24/32px）、白盒梯度补丁（SmolVLA base 9 候选 / Plus 7 候选）、防御感知梯度补丁（经可微 v3 净化器再反传）、`cnn_purify` 三代净化器（v1 残差卷积、v2 `resunet_v2` + `eval_matched`、v3 策略动作损失训练 `train-vla-defense`）/中值滤波/动作 EMA 与防御感知评估、**策略权重级 LoRA 适配**（`train-vla-lora`，留出任务、clean/corrupt 双视图、clean 预算惩罚与 `--lora-path` 闭环）；完成四套件 **完整 10 任务统一协议（0–9；Spatial/Goal 80 聚类，Object/Long-10 40 聚类，共 3600 回合）**、单元级 9/12 与**任务层级精确检验 4/12 Holm 显著**、10 任务混合模型与连续指标、Goal n=12 梯度/防御感知梯度/防御 v3/LoRA v1–v3 对比；静态排行榜见 `docs/leaderboard.html`
-- **发布**：v1.9.0 GitHub Release 附 wheel/sdist；**尚未上传 PyPI**（需维护者 PyPI token/Trusted Publisher，见 `docs/publishing.md`）；提供 `requirements-core.lock.txt`、`requirements-vla.lock.txt` 与 [可复现指南](reproducibility.md)，并新增 CI 构建/冒烟验证的 CPU Docker 镜像与 GHCR 发布工作流（不含 PyTorch/MuJoCo/VLA GPU 栈）
+- **发布**：v1.10.0 GitHub Release 附 wheel/sdist；**尚未上传 PyPI**（需维护者 PyPI token/Trusted Publisher，见 `docs/publishing.md`）；提供 `requirements-core.lock.txt`、`requirements-vla.lock.txt` 与 [可复现指南](reproducibility.md)，并新增 CI 构建/冒烟验证的 CPU Docker 镜像与 GHCR 发布工作流（不含 PyTorch/MuJoCo/VLA GPU 栈）
 - **世界模型评测**：自包含动力学集成网络（倒立摆 7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测；**WorldModelPolicy** 在 MuJoCo 倒立摆内训练并对比（195 回合）；**CEM/MPC 重新调参后标称成功 4/5、跌倒 0、RMSE 0.043**（延迟 2 步仍 0/5、能耗偏高）；**Hopper（120k，3 种子 × 10 回合）/ Walker2d（300k，3 种子 × 10 回合）/ Ant（80k，5 种子 × 10 回合，`state_std_floor=0.05` 鲁棒归一化 + 300k 对照）/ Humanoid（250k 单种子探索）** 运动世界模型与 SAC 策略鲁棒性评测（7 条件 rollout + survival/velocity/return/energy 指标；Ant 世界模型观测噪声 h=20 NMSE 115.9→0.694，策略仍对观测噪声降级；Walker2d 延迟 2 步种子方差大；Hopper 多种子方差极大；Humanoid 10 回合标称 220.2 步、世界模型质量摄动失效；状态噪声增广仍为负结果）
 - `pip install -e .` 可安装的包结构与复现 manifest
 - 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、防御、运动与世界模型报告在 `docs/showcase/`（`vla_unified_tasks10`、`vla_lora_policy_defense`、`vla_unified_tasks6`、`vla_gradient_policy_defense`、`locomotion_multiseed`、`vla_unified24`、`vla_unified12_other`、`vla_adaptive_iterative`、`vla_defense`、`vla_attack_defense_v2`、`mujoco_world_model_mpc`、`walker2d_world_model`、`ant_world_model`、`humanoid_world_model`、`hopper_world_model` 等）
@@ -42,7 +42,8 @@
 - [x] 任务随机截距 Logistic 混合模型 + 连续指标 + 官方 LeRobot clean 流程对齐（35/36 逐回合一致）、防御感知梯度/复合扰动强度 3 种子与三档参数对照、Ant 5 种子 + Hopper 3 种子 × 10 回合评测、VLA 预/后处理与策略前向计时字段、CLI `--seed` 覆盖（v1.6.0）。
 - [x] 世界模型 5 成员深度集成不确定性与 h=1–100 长时域校准审计（标称 h=100 NMSE 0.65–400.97，留出 90% 覆盖率 0%–87.5%）、VLA 动作平滑度/饱和率/分位延迟/峰值显存遥测（216 回合审计）、CI 构建验证的 CPU Docker 镜像与 GHCR 发布工作流（v1.7.0）。
 - [x] 四套件完整 10 任务统一 VLA 协议（0–9；Spatial/Goal 80 聚类、Object/Long-10 40 聚类，共 3600 回合）、单元级 9/12 与任务层级精确检验 4/12 Holm 显著、10 任务混合模型/连续指标、`--showcase` 通用分析脚本与 10 任务精确符号翻转单测（v1.8.0）。
-- [x] 策略权重级 LoRA 防御（v1.9.0）：冻结 SmolVLA 的 33 个 action-expert/动作投影线性层，v1 同任务单视图试点出现 clean 崩溃（base 12/12→6/12）；v2/v3 改为留出任务 1/2/3/5/6/8/9（评测 0/4/7）、clean/corrupt 双视图、留出验证帧与 clean 预算惩罚/梯度裁剪，两模型 clean 保持 12/12，Plus blur/strong compound/delay 与 base 自适应梯度补丁仅有 +1 回合点估计且各自组内 Holm 均不显著；101 项 pytest、19 个模板、排行榜/报告/数字断言更新。仍未做 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传、Humanoid 多种子、异方差概率世界模型与 locomotion MPC。
+- [x] 策略权重级 LoRA 防御（v1.9.0）：冻结 SmolVLA 的 33 个 action-expert/动作投影线性层，v1 同任务单视图试点出现 clean 崩溃（base 12/12→6/12）；v2/v3 改为留出任务 1/2/3/5/6/8/9（评测 0/4/7）、clean/corrupt 双视图、留出验证帧与 clean 预算惩罚/梯度裁剪，两模型 clean 保持 12/12，Plus blur/strong compound/delay 与 base 自适应梯度补丁仅有 +1 回合点估计且各自组内 Holm 均不显著；101 项 pytest、19 个模板、排行榜/报告/数字断言更新。
+- [x] LoRA 全 10 任务确认、3 seed 方差与 v4 多视图消融（v1.10.0）：Goal 0–9 × 4 初始状态（n=40/条件）12 组配对单元级与 10 任务任务级 Holm 均为 0/12 显著（base clean 36→35/40、delay 20→18/40、梯度 11→15/40；Plus delay 14→15、梯度 18→19）；seed 1/2 复核显示 3 任务 +1 不稳健；v4 `--corrupt-views 2 --corruption-aggregation max` 验证 MSE 略降但闭环仍不显著；102 项 pytest、新配置/检查点/报告/遥测/多种子 CSV。仍未做端到端对抗微调、pi0、跨仿真器/真机、Humanoid 多种子、异方差概率世界模型与 locomotion MPC。
 - [x] 自包含动力学集成世界模型训练与多步 rollout 鲁棒性评测（4090 实测，2240 条 rollout 样本）；CEM/MPC v1.3.0 调参后标称 4/5（能耗偏高、2 步延迟仍 0/5）。
 - [x] 增加足式/四足/人形 MuJoCo 环境（Hopper / Walker2d / Ant / Humanoid）的 locomotion 指标族（速度、生存时间、跌倒率、回报、能耗）与适配示例（v1.1–v1.3）；Humanoid 仅 250k 探索性基线，成熟人形策略仍待训练。
 - [ ] 增加基准回归：`configs/` 中提供可一键复现的延迟、噪声、摄动、扰动四组实验。

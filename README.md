@@ -9,10 +9,10 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-1.9.0-blue)
+![Version](https://img.shields.io/badge/version-1.10.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-101%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-102%20passed-brightgreen)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED)
 
 🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ · 🏆 **排行榜**：https://3508723556.github.io/RL-ControlBench/leaderboard.html · 🇬🇧 [English README](README_EN.md)
@@ -97,6 +97,7 @@ flowchart LR
 | VLA 运行遥测审计（v1.7.0，Goal，6 条件 × n=12 = 72 回合/模型） | clean / blur_r8 / delay_5 / language_override / strong compound / sensor+language；记录动作 L2、相邻动作变化 L2、饱和率、策略前向 P50/P95 延迟与峰值显存 | 成功数/12：base 12/0/8/1/1/0（30.6%）、Plus 12/9/8/3/6/0（52.8%）、pi0 10/7/6/7/2/4（50.0%）。P95 延迟 156/208/211 ms，峰值显存 923/937/8617 MB；强复合扰动使动作变化 L2 从 clean 的约 0.10 升到 0.54–0.61；饱和率≥0.5 的回合为 0；高动作变化（>2×clean）在失败中占 40.0%/58.8%/30.6%，成功中仅 9.1%/21.1%/5.6%。共享 4090 计时受竞争影响，仍缺任务进度/轨迹偏差 | [运行遥测报告](docs/showcase/vla_operational_audit/report.html) · [按模型 CSV](docs/showcase/vla_operational_audit/summary_by_model.csv) · [按条件 CSV](docs/showcase/vla_operational_audit/summary_by_condition.csv) |
 | 白盒梯度补丁攻击与策略级防御 v3（Goal，n=12/条件） | 冻结 SmolVLA 反传到 128×128 图像（24px sign-PGD 30 步）；`rlcb train-vla-defense` 用冻结策略动作 MSE 训练 `resunet_v2`（120 帧，val action MSE 0.3447→0.1671） | 梯度补丁使 base 从 12/12 降到 5/12（vs clean -58.3 pts，Holm 0.070），强于黑盒 7–8/12；Plus 梯度 10/12 弱于黑盒 7–8/12。策略损失净化器在 Plus 复合扰动上 6/12（无防御 5、v1 3、v2 1），base 3/12（无防御 5）；全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无稳定净收益 | [vla_gradient_policy_defense](docs/showcase/vla_gradient_policy_defense/report.html) |
 | 防御感知白盒梯度补丁（Goal，n=12/条件，3 种子） | 24px 补丁贴到 128×128 原始观测 → 可微 v3 `resunet_v2`（直通 uint8 量化）→ 冻结 SmolVLA 动作块反传；base 9 候选 / Plus 7 候选；seed 1000/1001/1002 | clean+v3（seed 1000）两模型均 11/12；3 种子成功数/12：无防御梯度 base **4.33±1.15**（池化 13/36）、Plus **9.00±1.00**（27/36）；防御感知梯度 base **6.33±0.58**（19/36）、Plus **6.67±0.58**（20/36）。v3 对 base 有缓冲、对 Plus 降 2.3 回合/种子，但仍远低于 clean+v3 11/12；单种子 n=12 配对 Holm 均不显著 | [防御感知梯度](docs/showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html) · [3 种子攻击](docs/showcase/vla_gradient_policy_defense/multiseed_attack_report.html) |
+| 策略权重级 LoRA 全 10 任务确认性评测（v1.10.0，Goal，n=40/条件，3 seeds） | 冻结 SmolVLA 的 v3 clean 约束 LoRA（仅在 Goal 1/2/3/5/6/8/9 训练，0/4/7 留出）在 Goal 0–9 × 4 初始状态上评测 6 条件；补齐 strong compound/sensor+language 与 10 任务自适应梯度 baseline；另训 seed 1/2 做 3 任务 n=12 种子方差复核；v4 增加双扰动视图 max 最坏情况训练 | 12 组“模型 × 条件”配对中，单元级 Holm 与 10 任务任务级精确符号翻转均为 **0/12 显著**：base clean 36→35/40、delay 20→18/40、梯度 11→15/40（单元 p=0.308、任务 p=0.438），Plus clean 37→37、blur 16→16、delay 14→15、strong 6→6、梯度 18→19。3 个训练 seed 的 3 任务复核显示 seed 0 的 +1 改善在 seed 1/2 回落到 0 或负值；v4 验证 MSE 略降但闭环仍只有 +1 回合量级且 Holm 不显著 | [10 任务 LoRA 报告](docs/showcase/vla_lora_tasks10/report.html) · [配对 CSV](docs/showcase/vla_lora_tasks10/paired_summary.csv) · [多种子 CSV](docs/showcase/vla_lora_tasks10/seed_sensitivity_summary.csv) |
 | 策略权重级 LoRA 防御（v1.9.0，Goal，n=12/条件，三轮试点） | 冻结 SmolVLA，在 action expert 最后 4 层与动作投影层训练 LoRA；v1 同任务单视图（rank 8/475,776 参数），v2/v3 改用留出任务 1/2/3/5/6/8/9（评测 0/4/7）、clean/corrupt 双视图与 clean 约束（rank 4/237,888 参数；v3 加 clean 预算惩罚与梯度裁剪） | v1 base clean 12/12→6/12、延迟 8→3、自适应梯度 5→0（clean 崩溃）；v2 Plus clean 12→12、blur 9→10、强复合 6→7；v3 两模型 clean 均 12→12，Plus blur 9→10、delay 8→9，base 自适应梯度 5→6。全部配对组内 Holm 后不显著（v1 0/12、v2 0/6、v3 0/12），属 +1 回合点估计的初步信号 | [LoRA 防御报告](docs/showcase/vla_lora_policy_defense/report.html) · [配对 CSV](docs/showcase/vla_lora_policy_defense/paired_summary.csv) |
 | 复合扰动强度对照（v1.6.0，Goal，n=12/条件） | 三档视觉+动作复合扰动（mild/medium/strong：blur 2/4/6、shift 8/16/24、delay 2/3/4、action noise 0.05/0.1/0.15）+ 传感器/语言组合；3 模型 | 成功/12（mild/medium/strong/sensor+language）：base 6/5/1/0；Plus 12/5/6/0；pi0 7/6/2/4。strong vs mild 配对差 base −41.7、Plus −50.0、pi0 −41.7 pts，经 12 组 Holm 后均不显著（最小 Holm 0.352）；强度并非严格单调（Plus medium 5 vs strong 6），说明需多档参数扫描 | [复合强度对照](docs/showcase/vla_compound_strength/report.html) |
 | 迭代式自适应视觉补丁 | Goal × 3 任务 × 2 初始状态（n=6/条件），12 vs 36 次黑盒查询 | 动作偏移 L2 由 0.165→0.274（base）、0.127→0.227（Plus）、0.0108→0.0140（π0）；成功率 12q→36q 为 6/6→5/6、6/6→6/6、5/6→5/6（Holm p=1.0），未观察到显著下降 | [vla_adaptive_iterative](docs/showcase/vla_adaptive_iterative/report.html) |
@@ -114,7 +115,7 @@ flowchart LR
 | 世界模型预测 | 7 条件 × 8 回合 × 10 起点 × 4 步长（2240 条样本） | 标称 h=20 NMSE 0.30；观测噪声 0.05 为 4.10；2 步延迟为 6.66 | [world_model_eval](docs/showcase/world_model_eval/report.html) |
 | 世界模型策略 | 2 种 LQR + WorldModelPolicy × 13 工况 × 5 种子（195 回合） | WorldModelPolicy 标称 100%（RMSE 0.045、能耗 96.2）；1 步延迟 100%；质量 0.9–1.1 100% | [mujoco_world_model](docs/showcase/mujoco_world_model/report.html) |
 
-> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.9.0.md](docs/release_notes_v1.9.0.md)。
+> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.10.0.md](docs/release_notes_v1.10.0.md)。
 
 ## 快速开始
 
@@ -124,9 +125,9 @@ flowchart LR
 # 在项目根目录安装（可编辑模式）
 pip install -e .
 # 或从 GitHub Release 直接安装 wheel（需联网）
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.9.0/rl_controlbench-1.9.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.10.0/rl_controlbench-1.10.0-py3-none-any.whl
 # 或拉取 CI 构建验证的 CPU Docker 镜像（不含 PyTorch/MuJoCo/VLA GPU 栈）
-# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.9.0 --version
+# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.10.0 --version
 # 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
 # pip install --no-build-isolation -e .
 
@@ -263,6 +264,16 @@ rlcb report --run runs/demo
 <table>
   <tr>
     <td align="center" width="50%">
+      <a href="docs/showcase/vla_lora_tasks10/report.html"><img src="docs/showcase/vla_lora_tasks10/plots/lora_tasks10_success.png" alt="LoRA v3 vs baseline on all 10 Goal tasks" width="460"></a><br>
+      <sub>策略权重级 LoRA 全 10 任务 Goal 确认性评测（v1.10.0，n=40/条件）：12 组配对单元级与任务级 Holm 均 0/12 显著</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/showcase/vla_lora_tasks10/report.html"><img src="docs/showcase/vla_lora_tasks10/plots/lora_tasks10_forest.png" alt="Unit and task-level paired effect forest plot" width="460"></a><br>
+      <sub>LoRA−baseline 配对差：单元级 95% CI（蓝）与任务层级 95% CI（橙），含 clean/blur/delay/compound/梯度攻击</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <a href="docs/showcase/vla_lora_policy_defense/report.html"><img src="docs/showcase/vla_lora_policy_defense/plots/lora_success_overview.png" alt="Policy-weight LoRA defense success rates" width="460"></a><br>
       <sub>策略权重级 LoRA 防御（v1.9.0）：v3 clean 约束保持两模型 clean 12/12；Plus blur/delay 各 +1 回合，全部 Holm 不显著</sub>
     </td>
@@ -370,6 +381,7 @@ rlcb report --run runs/demo
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
 - [可复现基线汇总](docs/benchmark_baseline.md)
 - [可复现环境、lock 文件与结果重建指南](docs/reproducibility.md)
+- [v1.10.0 Release Notes](docs/release_notes_v1.10.0.md)
 - [v1.9.0 Release Notes](docs/release_notes_v1.9.0.md)
 - [v1.8.0 Release Notes](docs/release_notes_v1.8.0.md)
 - [v1.7.0 Release Notes](docs/release_notes_v1.7.0.md)
@@ -418,7 +430,7 @@ rlcb report --run runs/demo
 | `rlcb vla-eval --config FILE` | 在 LIBERO 上闭环评测 LeRobot VLA 策略（SmolVLA / pi0 等）及图像/语言/动作/复合/自适应补丁扰动与防御条件；`--task-ids`、`--episodes`、`--episode-start`、`--task-suite`、`--max-steps`、`--name`、`--action-steps`、`--lora-path` 可覆盖配置（需 `[vla]`） |
 | `rlcb train-vla-purifier ...` | 采集 LIBERO 干净画面并训练图像净化器（`residual_conv3_v1` / `resunet_v2`，`generic` / `eval_matched` 扰动配置，`--cameras both` 双相机；供 `image_defense: cnn_purify` 使用，需 `[vla]`） |
 | `rlcb train-vla-defense --model-path DIR` | 策略级防御训练：把 `resunet_v2` 净化器接在冻结 VLA 输入前，用“净化后动作块 vs 干净观测动作块”的 MSE 训练净化器（需 `[vla]` 与 CUDA） |
-| `rlcb train-vla-lora --model-path DIR` | 冻结 SmolVLA 基座，在 action expert/动作投影层训练 LoRA 适配器；支持 clean/corrupt 双视图、留出验证帧、clean 预算惩罚、梯度裁剪与 `--lora-path` 加载（需 `[vla]` 与 CUDA） |
+| `rlcb train-vla-lora --model-path DIR` | 冻结 SmolVLA 基座，在 action expert/动作投影层训练 LoRA 适配器；支持 clean/corrupt 双视图、留出验证帧、clean 预算惩罚、梯度裁剪、`--corrupt-views`/`--corruption-aggregation {mean,max}` 多扰动最坏情况训练与 `--lora-path` 加载（需 `[vla]` 与 CUDA） |
 | `rlcb vla-merge --inputs DIRS --out DIR` | 合并同一模型的分片结果，去重并重算 Wilson 区间、逐任务统计与报告 |
 | `rlcb init-config --out DIR` | 把内置示例 YAML（demo / VLA / 复合扰动 / 迭代自适应 / 防御 / 世界模型）复制到目录 |
 | `rlcb train-locomotion-policy --env {hopper,walker2d,ant,humanoid}` | 在 MuJoCo Hopper / Walker2d / Ant / Humanoid 上训练 SAC 策略 |
@@ -493,7 +505,7 @@ RL-ControlBench/
 pytest -q
 ```
 
-测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、**任务层级 bootstrap 与精确任务级符号翻转**、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、**防御感知梯度补丁（虚拟策略/恒等净化器端到端反传）**、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广、**`state_std_floor` 常量特征保护、深度集成不确定性 rollout 统计**、VLA **动作平滑度/饱和率/分位延迟遥测**、**10 任务精确任务级符号翻转分辨率**、**策略权重级 LoRA（留出验证、clean 约束检查点选择、梯度裁剪与 CLI 参数传递）**、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **101 项** pytest 测试；CI 还会校验文档链接、JSON、关键数字对 CSV 的一致性，并构建/冒烟测试 CPU Docker 镜像。
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、**任务层级 bootstrap 与精确任务级符号翻转**、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、**防御感知梯度补丁（虚拟策略/恒等净化器端到端反传）**、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广、**`state_std_floor` 常量特征保护、深度集成不确定性 rollout 统计**、VLA **动作平滑度/饱和率/分位延迟遥测**、**10 任务精确任务级符号翻转分辨率**、**策略权重级 LoRA（留出验证、clean 约束检查点选择、梯度裁剪、多扰动视图 max 聚合与 CLI 参数传递）**、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **102 项** pytest 测试；CI 还会校验文档链接、JSON、关键数字对 CSV 的一致性，并构建/冒烟测试 CPU Docker 镜像。
 
 ## 许可证与引用
 

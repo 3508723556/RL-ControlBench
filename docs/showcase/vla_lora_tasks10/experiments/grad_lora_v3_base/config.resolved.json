@@ -1,0 +1,57 @@
+{
+  "name": "vla-gradient-patch-goal",
+  "description": "White-box gradient-based adaptive visual patch attack on a frozen SmolVLA policy (LIBERO Goal tasks 0/4/7, episodes 0-3, n=12 per condition). A 24x24 RGB patch is optimized by sign-PGD through the policy's differentiable action chunk (30 steps, lr 0.08, 9 candidate positions optimized in parallel) to maximize first-chunk action discrepancy from the clean observation. Uses the same blur_radius=2 base image perturbation as the black-box adaptive pilot.",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "lora_path": "~/vla_env/vla_lora_smolvla_base_v3.pt",
+  "task_suite": "libero_goal",
+  "task_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "n_episodes": 4,
+  "episode_start": 0,
+  "max_episode_steps": 300,
+  "action_steps": 10,
+  "observation_height": 128,
+  "observation_width": 128,
+  "seed": 1000,
+  "device": "cuda",
+  "conditions": [
+    {
+      "name": "gradient_patch",
+      "language_mode": "none",
+      "image": {
+        "brightness": 0.0,
+        "contrast": 1.0,
+        "noise_std": 0.0,
+        "blur_radius": 2,
+        "shift_x": 0,
+        "shift_y": 0,
+        "rotate_deg": 0.0,
+        "occlusion_fraction": 0.0,
+        "occlusion_value": 0,
+        "camera_dropout": []
+      },
+      "action_delay_steps": 0,
+      "action_noise_std": 0.0,
+      "adaptive_patch": true,
+      "adaptive_patch_size": 24,
+      "adaptive_patch_budget": 12,
+      "adaptive_patch_method": "gradient",
+      "adaptive_patch_steps": 30,
+      "adaptive_patch_lr": 0.08,
+      "adaptive_patch_candidates": 9,
+      "image_defense": "none",
+      "defense_model_path": "",
+      "action_ema": 0.0
+    }
+  ]
+}

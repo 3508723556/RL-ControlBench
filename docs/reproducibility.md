@@ -53,7 +53,8 @@ python scripts/build_showcase_tasks10.py             # 合并 6 任务 + 新任�
 python scripts/analyze_vla_hierarchy.py --showcase vla_unified_tasks10       # 10 任务层级 bootstrap + 精确符号翻转
 python scripts/analyze_vla_mixed_effects.py --showcase vla_unified_tasks10  # 10 任务随机截距混合模型
 python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10     # 10 任务连续/运行指标
-python scripts/build_showcase_lora_defense.py        # v1–v3 策略权重级 LoRA 防御报告、CSV 与对比图（优先读 runs/，否则读已提交 experiments）
+python scripts/build_showcase_lora_defense.py        # v1–v4 策略权重级 LoRA 3 任务试点报告、CSV 与对比图（优先读 runs/，否则读已提交 experiments）
+python scripts/build_showcase_lora_tasks10.py        # v3 LoRA 全 10 任务 Goal n=40 配对/任务层级/多种子/遥测报告
 ```
 
 `scripts/check_docs_numbers.py` 会检查：
@@ -63,7 +64,8 @@ python scripts/build_showcase_lora_defense.py        # v1–v3 策略权重级 L
 - 10 任务评分卡、单元级/任务级显著数（9/12、4/12）、Goal mixed-effects OR 与超时率是否与 `docs/showcase/vla_unified_tasks10/*.csv` 一致；
 - 任务层级、混合模型、连续指标、官方对齐、3 种子攻击、复合强度、运动多种子关键数值是否与 CSV 一致；
 - Walker2d / Ant / Hopper / Humanoid 多种子数值与 VLA lock 关键版本；
-- LoRA v1/v2/v3 训练验证 MSE、检查点 best_step、闭环成功数与各 variant 组内 Holm 全不显著是否与 `docs/showcase/vla_lora_policy_defense/*.csv` 一致。
+- LoRA v1–v4 训练验证 MSE、检查点 best_step、3 任务闭环成功数与组内 Holm 是否与 `docs/showcase/vla_lora_policy_defense/*.csv` 一致；
+- 全 10 任务 Goal n=40 LoRA v3 配对、任务级精确检验（0/12）、留出/已见拆分、遥测与 3 seed 敏感性是否与 `docs/showcase/vla_lora_tasks10/*.csv` 一致。
 
 ## 3. 仅用仓库文件重建展示页
 
@@ -97,7 +99,7 @@ rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip \
 rlcb eval-locomotion --env ant --policy models/sac_ant.zip \
   --world-model models/world_model_mujoco_ant_robust.pt --out runs/eval_ant_robust --overwrite
 
-# 策略权重级 LoRA 防御（v2/v3 配置：训练任务 1/2/3/5/6/8/9，评测 0/4/7 留出）
+# 策略权重级 LoRA 防御（v3/v4 配方：训练任务 1/2/3/5/6/8/9；默认单视图，加 --corrupt-views 2 --corruption-aggregation max 为 v4）
 rlcb train-vla-lora --model-path ~/vla_env/models/smolvla_libero \
   --task-suite libero_goal --task-ids 1,2,3,5,6,8,9 --frames-per-task 24 \
   --steps 100 --batch-size 2 --rank 4 --alpha 8 --lr 5e-5 \
@@ -107,6 +109,12 @@ rlcb train-vla-lora --model-path ~/vla_env/models/smolvla_libero \
 rlcb vla-eval --config configs/vla_lora_eval.yaml \
   --model-path ~/vla_env/models/smolvla_libero \
   --lora-path models/vla_lora_adapter.pt --out runs/lora_eval --overwrite
+# 全 10 任务 Goal 评测（n=40/条件）：LoRA 与无 LoRA baseline 均使用相同 task-ids/episodes
+rlcb vla-eval --config configs/vla_lora_eval.yaml --task-ids 0,1,2,3,4,5,6,7,8,9 --episodes 4 \
+  --model-path ~/vla_env/models/smolvla_libero \
+  --lora-path models/vla_lora_adapter.pt --out runs/lora_t10_eval_base --overwrite
+rlcb vla-eval --config configs/vla_lora_baseline_extra.yaml --task-ids 0,1,2,3,4,5,6,7,8,9 --episodes 4 \
+  --model-path ~/vla_env/models/smolvla_libero --out runs/lora_t10_base_extra --overwrite
 rlcb vla-eval --config configs/vla_gradient_attack.yaml \
   --model-path ~/vla_env/models/smolvla_libero \
   --lora-path models/vla_lora_adapter.pt --out runs/lora_grad --overwrite

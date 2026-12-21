@@ -1,0 +1,11 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+gradient_patch,0,open_the_middle_drawer_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,161.25,26.561017096042633
+gradient_patch,1,put_the_bowl_on_the_stove,4,1,0.25,0.04558726080970055,0.6993581574175981,245.25,28.80591356754303
+gradient_patch,2,put_the_wine_bottle_on_top_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,158.75,26.31185680627823
+gradient_patch,3,open_the_top_drawer_and_put_the_bowl_inside,4,0,0.0,0.0,0.4898908364545973,300.0,31.313323259353638
+gradient_patch,4,put_the_bowl_on_top_of_the_cabinet,4,3,0.75,0.30064184258240184,0.9544127391902995,141.0,25.915106534957886
+gradient_patch,5,push_the_plate_to_the_front_of_the_stove,4,2,0.5,0.15003898915214947,0.8499610108478506,225.5,28.972442626953125
+gradient_patch,6,put_the_cream_cheese_in_the_bowl,4,0,0.0,0.0,0.4898908364545973,300.0,30.741094708442688
+gradient_patch,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,80.5,22.955479681491852
+gradient_patch,8,put_the_bowl_on_the_plate,4,2,0.5,0.15003898915214947,0.8499610108478506,214.75,27.756065249443054
+gradient_patch,9,put_the_wine_bottle_on_the_rack,4,1,0.25,0.04558726080970055,0.6993581574175981,275.5,29.636051774024963

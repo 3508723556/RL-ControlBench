@@ -1,0 +1,25 @@
+name: vla-lora-baseline-extra-goal10
+description: >-
+  No-LoRA baseline for the v1.10 full 10-task Goal LoRA evaluation. Covers the
+  two conditions not present in the existing vla_unified_tasks10 clean/blur/
+  delay protocol: strong visual+action compound and sensor+language compound
+  on Goal tasks 0-9 x 4 initial states (n=40 per condition).
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: compound_visual_action_strong
+    image: {blur_radius: 6, shift_x: 24, brightness: -0.25}
+    action_delay_steps: 4
+    action_noise_std: 0.15
+  - name: compound_sensor_language
+    image: {occlusion_fraction: 0.3, camera_dropout: [camera2]}
+    language_mode: instruction_override

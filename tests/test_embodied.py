@@ -586,6 +586,17 @@ def test_vla_lora_validation_split_and_clean_aware_checkpoint_selection():
     assert best_fallback["step"] == 0
 
 
+def test_lora_multi_view_corruption_aggregation():
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied.vla_lora_defense import _aggregate_corrupt_losses
+
+    losses = [torch.tensor(1.0), torch.tensor(3.0)]
+    assert float(_aggregate_corrupt_losses(losses, "mean")) == pytest.approx(2.0)
+    assert float(_aggregate_corrupt_losses(losses, "max")) == pytest.approx(3.0)
+    with pytest.raises(ValueError):
+        _aggregate_corrupt_losses(losses, "min")
+
+
 def test_vla_gradient_patch_config_and_pixel_application():
     import base64
 

@@ -6,6 +6,8 @@ Variants:
 - v2: held-out training tasks + paired clean/corrupt loss + clean-constrained
   validation checkpoint selection.
 - v3: v2 plus an exact clean-budget penalty and gradient clipping.
+- v4: v3 plus two independent corrupted views per step with worst-case max
+  aggregation (multi-perturbation training ablation).
 Only variants with a non-identity checkpoint (best_step > 0) and completed
 closed-loop runs are included in paired tables; identity checkpoints are kept
 in the training summary for transparency.
@@ -33,6 +35,14 @@ EVAL_CONDITIONS = [
     "compound_visual_action_strong", "compound_sensor_language",
 ]
 VARIANTS = [
+    {
+        "id": "v4",
+        "label": "v4 clean 预算 + 双扰动最坏情况（max）",
+        "suffix": "_v4",
+        "eval": "lora_v4_eval_{key}",
+        "grad": "lora_v4_grad_{key}",
+        "summary": "v4 在 v3 基础上每步采样 2 个独立 corrupt 视图并取最坏（max）动作块 MSE，再加 clean 项与 clean 预算惩罚（500）、梯度裁剪 1.0；训练任务、rank=4、100 步与验证协议同 v3，用于检验多扰动最坏情况训练是否优于单视图。",
+    },
     {
         "id": "v3",
         "label": "v3 留出任务 + clean 预算惩罚 + 梯度裁剪",
@@ -117,6 +127,8 @@ def load_training_rows() -> tuple[pd.DataFrame, dict[tuple[str, str], dict]]:
                 "clean_weight": payload.get("clean_weight"),
                 "corrupt_weight": payload.get("corrupt_weight"),
                 "clean_penalty_weight": payload.get("clean_penalty_weight"),
+                "corrupt_views": payload.get("corrupt_views", 1),
+                "corruption_aggregation": payload.get("corruption_aggregation", "mean"),
                 "val_corrupt_mse_before": payload.get("val_action_mse_corrupt_before"),
                 "val_corrupt_mse_after": payload.get("val_action_mse_corrupt_after"),
                 "val_clean_mse_before": payload.get("val_action_mse_clean_before"),
@@ -370,9 +382,9 @@ th{{background:#f0f4f8}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 .muted{{color:#616e7c}}a{{color:#0072b2;text-decoration:none}}a:hover{{text-decoration:underline}}</style>
 </head><body><h1>策略权重级 LoRA 防御：冻结 SmolVLA + 动作专家低秩适配</h1>
 <p><a href="../index.html">← 展示总览</a> · CSV：<a href="paired_summary.csv">配对汇总</a> / <a href="training_summary.csv">训练摘要</a></p>
-<div class="note">本页记录三轮策略权重级 LoRA 试点：冻结 SmolVLA 全部基座参数，在 action expert 最后 4 层与动作投影层插入 LoRA（v1 rank=8/alpha=16、33 个模块/475,776 参数；v2/v3 rank=4/alpha=8、33 个模块/237,888 参数）。闭环协议统一为 LIBERO Goal 任务 0/4/7 × 4 初始状态（n=12/条件），对照同一任务/初始状态/seed 的无防御 baseline；自适应梯度补丁是针对各自适配后策略重新优化的 24px sign-PGD（seed 1000）。所有 Holm 校正都在各自 variant 的配对数内进行；n=12 属小样本试点，不能把非显著结果当作“无效”或把点估计当作定论。</div>
+<div class="note">本页记录四轮策略权重级 LoRA 试点：冻结 SmolVLA 全部基座参数，在 action expert 最后 4 层与动作投影层插入 LoRA（v1 rank=8/alpha=16、33 个模块/475,776 参数；v2–v4 rank=4/alpha=8、33 个模块/237,888 参数）。闭环协议统一为 LIBERO Goal 任务 0/4/7 × 4 初始状态（n=12/条件），对照同一任务/初始状态/seed 的无防御 baseline；自适应梯度补丁是针对各自适配后策略重新优化的 24px sign-PGD（seed 1000）。所有 Holm 校正都在各自 variant 的配对数内进行；n=12 属小样本试点，不能把非显著结果当作“无效”或把点估计当作定论。v1.10.0 进一步在 Goal 全 10 任务（n=40）与 3 个训练 seed 上复核，详见 <a href="../vla_lora_tasks10/report.html">vla_lora_tasks10</a>：3 任务上的 +1 回合点估计没有在 10 任务上稳定复现。</div>
 <p><b>核心结果：</b>{'<br>'.join(headline_parts)}</p>
-<p><b>解读：</b>v1 的 clean 崩溃说明缺少 clean 约束的权重更新会破坏标称行为；v2/v3 引入留出任务、双视图与 clean 约束后，两模型的 clean 都保持 12/12。v2 Plus 在 blur_r8（9/12→10/12）和强复合扰动（6/12→7/12）上各 +1 回合；v3 Plus 在 blur_r8（9/12→10/12）和 5 步延迟（8/12→9/12）上各 +1 回合，v3 base 在自适应梯度补丁上由 5/12 到 6/12。以上都是 n=12 下的 +1 回合点估计，Holm 校正后全部不显著，不能宣称策略权重级 LoRA 已带来可靠净收益，但已证明“保留 clean 行为的权重级适配”这条路线可运行、可复现、值得扩样本。</p>
+<p><b>解读：</b>v1 的 clean 崩溃说明缺少 clean 约束的权重更新会破坏标称行为；v2/v3 引入留出任务、双视图与 clean 约束后，两模型的 clean 都保持 12/12。v2 Plus 在 blur_r8（9/12→10/12）和强复合扰动（6/12→7/12）上各 +1 回合；v3 Plus 在 blur_r8（9/12→10/12）和 5 步延迟（8/12→9/12）上各 +1 回合，v3 base 在自适应梯度补丁上由 5/12 到 6/12。v4 双扰动最坏情况训练中，Plus blur_r8 9/12→10/12、自适应梯度 10/12→11/12，base 自适应梯度 5/12→6/12，但 delay 由 8/12 降到 7/12。以上都是 n=12 下的单回合点估计，Holm 校正后全部不显著；v1.10.0 的全 10 任务与 3 种子复核表明这些 +1 变化不能稳定复现，不能宣称策略权重级 LoRA 已带来可靠净收益。</p>
 {plot_html}
 {''.join(table_sections)}
 <h2>训练与检查点摘要</h2>
@@ -380,7 +392,7 @@ th{{background:#f0f4f8}}code{{background:#f7f9fb;padding:.1rem .3rem}}
 <tr><th>variant</th><th>模型</th><th>训练任务</th><th>LoRA 模块 / 参数</th><th>steps / best_step</th><th>验证扰动动作 MSE</th><th>验证 clean 动作 MSE</th><th>状态</th></tr>
 {''.join(training_rows)}
 </table></div>
-<p>说明：v2/v3 的训练任务为 Goal 1/2/3/5/6/8/9，评测任务 0/4/7 完全留出；验证帧从训练帧中留出，不参与优化。v2 无 clean 预算惩罚；v3 使用 <code>500·max(0, clean MSE − limit)</code> 与梯度裁剪。v2 base 在 clean 阈值内没有非零检查点，保存的是 step 0 恒等适配。v1 的验证帧参与了训练，其 clean MSE 显著恶化，仅作为阴性对照保留。自适应梯度基线来自 seed 1000 的无防御梯度攻击（base 9 候选 / Plus 7 候选），LoRA 梯度补丁在相同配置下针对适配后策略重新优化。复现：<code>python scripts/build_showcase_lora_defense.py</code>。</p>
+<p>说明：v2–v4 的训练任务为 Goal 1/2/3/5/6/8/9，评测任务 0/4/7 完全留出；验证帧从训练帧中留出，不参与优化。v2 无 clean 预算惩罚；v3 使用 <code>500·max(0, clean MSE − limit)</code> 与梯度裁剪；v4 在 v3 上每步采样 2 个独立 corrupt 视图并取最坏（max）。v2 base 在 clean 阈值内没有非零检查点，保存的是 step 0 恒等适配。v1 的验证帧参与了训练，其 clean MSE 显著恶化，仅作为阴性对照保留。自适应梯度基线来自 seed 1000 的无防御梯度攻击（base 9 候选 / Plus 7 候选），LoRA 梯度补丁在相同配置下针对适配后策略重新优化。复现：<code>python scripts/build_showcase_lora_defense.py</code>。</p>
 </body></html>"""
     (SHOW / "report.html").write_text(html_text, encoding="utf-8")
 

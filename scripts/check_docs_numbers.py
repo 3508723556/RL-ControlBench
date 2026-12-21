@@ -48,7 +48,8 @@ def check() -> list[str]:
     release17 = normalize((ROOT / "docs" / "release_notes_v1.7.0.md").read_text(encoding="utf-8"))
     release18 = normalize((ROOT / "docs" / "release_notes_v1.8.0.md").read_text(encoding="utf-8"))
     release19 = normalize((ROOT / "docs" / "release_notes_v1.9.0.md").read_text(encoding="utf-8"))
-    combined = "\n".join([readme, report, baseline, power, release17, release18, release19])
+    release110 = normalize((ROOT / "docs" / "release_notes_v1.10.0.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power, release17, release18, release19, release110])
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     require(version is not None, "pyproject.toml version not found")
     if version:
@@ -223,7 +224,7 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-101%20passed" in readme, "README tests badge is not 101")
+    require("tests-102%20passed" in readme, "README tests badge is not 102")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
     require(template_count == 19, f"expected 19 bundled templates, found {template_count}")
 
@@ -250,8 +251,8 @@ def check() -> list[str]:
                 "v3 Plus validation corrupt MSE changed unexpectedly")
         require(abs(float(lora_train.loc[("v1", "SmolVLA (base)"), "val_clean_mse_after"]) - 0.004135) < 1e-5,
                 "v1 base clean MSE change missing")
-        require(set(lora_pairs["variant"]) == {"v1", "v2", "v3"}, "LoRA variants changed unexpectedly")
-        for variant_id, expected_n in (("v1", 12), ("v2", 6), ("v3", 12)):
+        require(set(lora_pairs["variant"]) == {"v1", "v2", "v3", "v4"}, "LoRA variants changed unexpectedly")
+        for variant_id, expected_n in (("v1", 12), ("v2", 6), ("v3", 12), ("v4", 12)):
             sub = lora_pairs[lora_pairs["variant"] == variant_id]
             require(len(sub) == expected_n, f"LoRA {variant_id} pair count changed unexpectedly")
             require(float(sub["p_holm"].min()) > 0.05, f"LoRA {variant_id} unexpectedly has a Holm-significant pair")
@@ -270,6 +271,59 @@ def check() -> list[str]:
         for token in ("0.138460", "0.098250", "0.004135", "0.007210", "5/12→6/12", "9/12→10/12"):
             require(token in combined, f"docs missing LoRA result token {token}")
         require("vla_lora_policy_defense/report.html" in combined, "docs missing LoRA defense report link")
+
+    lora10_dir = SHOW / "vla_lora_tasks10"
+    lora10_pairs_path = lora10_dir / "paired_summary.csv"
+    lora10_seed_path = lora10_dir / "seed_sensitivity_summary.csv"
+    lora10_train_path = lora10_dir / "training_summary.csv"
+    require(
+        all(p.exists() for p in (lora10_pairs_path, lora10_seed_path, lora10_train_path)),
+        "full 10-task LoRA summaries missing",
+    )
+    require((lora10_dir / "report.html").exists(), "full 10-task LoRA report missing")
+    require((lora10_dir / "plots" / "lora_tasks10_success.png").exists(), "full 10-task LoRA success plot missing")
+    require((lora10_dir / "plots" / "lora_tasks10_forest.png").exists(), "full 10-task LoRA forest plot missing")
+    if all(p.exists() for p in (lora10_pairs_path, lora10_seed_path, lora10_train_path)):
+        lora10 = pd.read_csv(lora10_pairs_path)
+        lora10_seed = pd.read_csv(lora10_seed_path)
+        lora10_train = pd.read_csv(lora10_train_path)
+        require(len(lora10) == 12, "full 10-task LoRA pair count changed unexpectedly")
+        require(int((lora10["p_holm_unit"] < 0.05).sum()) == 0,
+                "full 10-task LoRA unit-level Holm result changed unexpectedly")
+        require(int((lora10["p_holm_task"] < 0.05).sum()) == 0,
+                "full 10-task LoRA task-level Holm result changed unexpectedly")
+        require(int(lora10["n_tasks"].min()) == 10 and int(lora10["n_units"].min()) == 40,
+                "full 10-task LoRA protocol dimensions changed unexpectedly")
+        lookup = lora10.set_index(["model", "condition"])
+        expected = {
+            ("SmolVLA (base)", "clean"): 35 / 40,
+            ("SmolVLA (base)", "action_delay_5"): 18 / 40,
+            ("SmolVLA (base)", "gradient_patch_adaptive"): 15 / 40,
+            ("SmolVLA (Plus)", "clean"): 37 / 40,
+            ("SmolVLA (Plus)", "blur_r8"): 16 / 40,
+            ("SmolVLA (Plus)", "action_delay_5"): 15 / 40,
+            ("SmolVLA (Plus)", "gradient_patch_adaptive"): 19 / 40,
+        }
+        for key, value in expected.items():
+            require(abs(float(lookup.loc[key, "lora_success"]) - value) < 1e-6,
+                    f"full 10-task LoRA success changed for {key}")
+        require(set(lora10_seed["seeds"]) == {3}, "LoRA seed summary should cover 3 seeds")
+        seed_lookup = lora10_seed.set_index(["model", "condition"])
+        require(seed_lookup.loc[("SmolVLA (Plus)", "blur_r8"), "per_seed_counts"] == "s0:10/12,s1:9/12,s2:9/12",
+                "Plus blur 3-seed counts changed unexpectedly")
+        require(seed_lookup.loc[("SmolVLA (base)", "action_delay_5"), "per_seed_counts"] == "s0:8/12,s1:7/12,s2:6/12",
+                "base delay 3-seed counts changed unexpectedly")
+        require(int(lora10_train["seed"].nunique()) == 3, "LoRA training summary should cover 3 seeds")
+        require("vla_lora_tasks10/report.html" in combined, "docs missing full 10-task LoRA report link")
+        for token in ("0.136888", "0.098027", "vla_lora_tasks10/report.html"):
+            require(token in combined, f"docs missing v1.10 LoRA token {token}")
+        if lora_train_path.exists():
+            v4_base = lora_train.loc[("v4", "SmolVLA (base)")]
+            v4_plus = lora_train.loc[("v4", "SmolVLA (Plus)")]
+            require(int(v4_base["best_step"]) == 80 and int(v4_plus["best_step"]) == 90,
+                    "v4 best_step values changed unexpectedly")
+            require(int(v4_base["corrupt_views"]) == 2 and v4_base["corruption_aggregation"] == "max",
+                    "v4 multi-view metadata changed unexpectedly")
 
     op_model_path = SHOW / "vla_operational_audit" / "summary_by_model.csv"
     op_cond_path = SHOW / "vla_operational_audit" / "summary_by_condition.csv"

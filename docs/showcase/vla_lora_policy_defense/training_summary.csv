@@ -1,7 +1,9 @@
-variant,model,lora_rank,lora_alpha,selected_modules,lora_parameter_count,steps,best_step,train_frames,total_frames,val_samples,task_ids,clean_weight,corrupt_weight,clean_penalty_weight,val_corrupt_mse_before,val_corrupt_mse_after,val_clean_mse_before,val_clean_mse_after,clean_mse_limit,seconds,evaluated
-v3,SmolVLA (base),4,8.0,33,237888,100,80.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,0.144442,0.13846,5.9e-05,0.000217,0.00023498,190.36,True
-v3,SmolVLA (Plus),4,8.0,33,237888,100,90.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,0.102224,0.09825,0.000268,0.000853,0.00107371,200.26,True
-v2,SmolVLA (base),4,8.0,33,237888,160,0.0,156,168,12,"1,2,3,5,6,8,9",2.0,1.0,,0.144442,0.144442,5.9e-05,5.9e-05,0.00023498,253.44,False
-v2,SmolVLA (Plus),4,8.0,33,237888,160,40.0,156,168,12,"1,2,3,5,6,8,9",2.0,1.0,,0.102224,0.09492,0.000268,0.001045,0.00107371,254.68,True
-v1,SmolVLA (base),8,16.0,33,475776,200,,120,120,12,"0,4,7",,,,0.147955,0.026179,7e-05,0.004135,,162.06,True
-v1,SmolVLA (Plus),8,16.0,33,475776,200,,120,120,12,"0,4,7",,,,0.048204,0.031304,0.000108,0.00721,,163.21,True
+variant,model,lora_rank,lora_alpha,selected_modules,lora_parameter_count,steps,best_step,train_frames,total_frames,val_samples,task_ids,clean_weight,corrupt_weight,clean_penalty_weight,corrupt_views,corruption_aggregation,val_corrupt_mse_before,val_corrupt_mse_after,val_clean_mse_before,val_clean_mse_after,clean_mse_limit,seconds,evaluated
+v4,SmolVLA (base),4,8.0,33,237888,100,80.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,2,max,0.144442,0.136888,5.9e-05,0.000204,0.00023498,250.51,True
+v4,SmolVLA (Plus),4,8.0,33,237888,100,90.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,2,max,0.102224,0.098027,0.000268,0.000924,0.00107371,253.93,True
+v3,SmolVLA (base),4,8.0,33,237888,100,80.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,1,mean,0.144442,0.13846,5.9e-05,0.000217,0.00023498,190.36,True
+v3,SmolVLA (Plus),4,8.0,33,237888,100,90.0,156,168,12,"1,2,3,5,6,8,9",0.1,1.0,500.0,1,mean,0.102224,0.09825,0.000268,0.000853,0.00107371,200.26,True
+v2,SmolVLA (base),4,8.0,33,237888,160,0.0,156,168,12,"1,2,3,5,6,8,9",2.0,1.0,,1,mean,0.144442,0.144442,5.9e-05,5.9e-05,0.00023498,253.44,False
+v2,SmolVLA (Plus),4,8.0,33,237888,160,40.0,156,168,12,"1,2,3,5,6,8,9",2.0,1.0,,1,mean,0.102224,0.09492,0.000268,0.001045,0.00107371,254.68,True
+v1,SmolVLA (base),8,16.0,33,475776,200,,120,120,12,"0,4,7",,,,1,mean,0.147955,0.026179,7e-05,0.004135,,162.06,True
+v1,SmolVLA (Plus),8,16.0,33,475776,200,,120,120,12,"0,4,7",,,,1,mean,0.048204,0.031304,0.000108,0.00721,,163.21,True

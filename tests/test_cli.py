@@ -91,13 +91,16 @@ def test_train_vla_lora_cli_passes_clean_constraints(tmp_path, monkeypatch):
     assert main([
         "train-vla-lora", "--model-path", "/tmp/model", "--task-ids", "1,2,5",
         "--clean-penalty-weight", "500", "--grad-clip-norm", "1.0",
-        "--val-every", "10", "--clean-weight", "0.1", "--out", str(out),
+        "--val-every", "10", "--clean-weight", "0.1", "--corrupt-views", "2",
+        "--corruption-aggregation", "max", "--out", str(out),
     ]) == 0
     assert captured["task_ids"] == (1, 2, 5)
     assert captured["clean_penalty_weight"] == 500.0
     assert captured["grad_clip_norm"] == 1.0
     assert captured["val_eval_every"] == 10
     assert captured["clean_weight"] == 0.1
+    assert captured["corrupt_views"] == 2
+    assert captured["corruption_aggregation"] == "max"
     assert captured["out"] == str(out)
 
 

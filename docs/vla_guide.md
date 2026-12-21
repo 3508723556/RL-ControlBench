@@ -834,4 +834,15 @@ rlcb vla-eval --config configs/vla_lora_eval.yaml \
 | v2（留出任务 + 双视图 + clean 约束） | 1/2/3/5/6/8/9 训练，0/4/7 留出；156 训练/12 验证帧；rank 4、160 步、lr 8e-5 | base 选 step 0（恒等）；Plus 0.1022→0.0949 / 2.7e-4→1.05e-3 | Plus clean 12、blur 9→10、strong 6→7；0/6 Holm |
 | v3（+ clean 预算惩罚 + 梯度裁剪） | v2 + penalty 500、clip 1.0、每 10 步验证、100 步、lr 5e-5 | base step 80：0.1444→0.1385 / 5.9e-5→2.17e-4；Plus step 90：0.1022→0.0983 / 2.7e-4→8.5e-4 | 两模型 clean 12/12；Plus blur 9→10、delay 8→9；base 自适应梯度 5→6；0/12 Holm |
 
-解读：clean 约束解决了 v1 的标称行为崩溃，但非恒等适配器的验证扰动动作 MSE 仅下降 3.9%–7.1%（v2 Plus 7.1%，v3 base/Plus 3.9%–4.1%），闭环变化都是 +1 回合且不显著。自适应梯度补丁针对各自适配后策略重新优化（`configs/vla_gradient_attack*.yaml`，seed 1000），并非防御感知端到端攻击。完整报告与配置在 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)；当前尚未覆盖 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传、多种子 LoRA 训练或真实机器人验证。
+解读：clean 约束解决了 v1 的标称行为崩溃，但非恒等适配器的验证扰动动作 MSE 仅下降 3.9%–7.1%（v2 Plus 7.1%，v3 base/Plus 3.9%–4.1%），闭环变化都是 +1 回合且不显著。自适应梯度补丁针对各自适配后策略重新优化（`configs/vla_gradient_attack*.yaml`，seed 1000），并非防御感知端到端攻击。完整报告与配置在 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)。
+
+## 17. v1.10.0：全 10 任务确认、3 种子方差与 v4 多视图消融
+
+为回应“只有 3 个任务、n=12、单 seed、单视图训练”的局限，v1.10.0 增加：
+
+- `scripts/build_showcase_lora_tasks10.py`：在 LIBERO Goal 任务 0–9 × 4 初始状态（40 个匹配聚类，n=40/条件）上成对比较 v3 LoRA 与 no-LoRA baseline，包含 clean / blur_r8 / delay_5 / strong compound / sensor+language / 自适应 24px 梯度补丁，并同时计算单元级聚类 bootstrap/置换检验与 10 任务精确任务级符号翻转（1024 模式）；
+- `configs/vla_lora_baseline_extra.yaml`：补齐 strong compound 与 sensor+language 的 10 任务无 LoRA 对照（clean/blur/delay 复用 v1.8 完整 10 任务协议 episodes 0–3）；
+- `--corrupt-views N` 与 `--corruption-aggregation {mean,max}`：每步从同一批样本生成 N 个独立 corrupt 视图，并按均值或最坏（max）聚合；v4 消融使用 2 视图 + max + clean 惩罚 500 + 梯度裁剪 1.0；
+- seed 1/2 的 v3 adapter（`models/vla_lora_smolvla_{base,plus}_v3_seed{1,2}.pt`）在 Goal 0/4/7 n=12 上评测，用于量化训练 seed 方差。
+
+全 10 任务结果（baseline→LoRA v3，/40）：base clean 36→35、blur 0→0、delay 20→18、strong 1→1、sensor 0→0、自适应梯度 11→15；Plus clean 37→37、blur 16→16、delay 14→15、strong 6→6、sensor 0→0、自适应梯度 18→19。12 组配对在单元级 Holm 和 10 任务任务级 Holm 后均为 **0/12 显著**；base 自适应梯度 +10 pts 的单元 p=0.3083、任务 p=0.4375，且主要来自已见任务（held-out −8.3、seen +17.9）。3 个训练 seed 的 3 任务复核：Plus blur 10/9/9、delay 9/8/8、strong 6/5/5，base clean 12/11/12、delay 8/7/6，seed 0 的 +1 改善无法稳定复现。v4 验证 perturbed MSE base 0.1444→0.1369（−5.2%）、Plus 0.1022→0.0980（−4.1%），闭环仅 Plus blur 9→10、梯度 10→11，base 梯度 5→6、delay 8→7，12 组 Holm 后全不显著。完整结果见 [vla_lora_tasks10/report.html](showcase/vla_lora_tasks10/report.html)，配对/逐任务/多种子/遥测 CSV 同目录；仍未覆盖端到端 LoRA 对抗微调、多攻击联合优化、pi0、跨仿真器或真机。

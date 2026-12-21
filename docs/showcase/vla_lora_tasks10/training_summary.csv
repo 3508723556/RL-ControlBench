@@ -1,0 +1,7 @@
+variant,seed,model,checkpoint,best_step,steps,train_frames,val_frames,task_ids,lora_parameter_count,val_corrupt_mse_before,val_corrupt_mse_after,val_clean_mse_before,val_clean_mse_after,clean_mse_limit,seconds
+v3,0,SmolVLA (base),vla_lora_smolvla_base_v3.pt,80,100,156,12,"1,2,3,5,6,8,9",237888,0.144442,0.13846,5.9e-05,0.000217,0.00023498,190.36
+v3,0,SmolVLA (Plus),vla_lora_smolvla_plus_v3.pt,90,100,156,12,"1,2,3,5,6,8,9",237888,0.102224,0.09825,0.000268,0.000853,0.00107371,200.26
+v3,1,SmolVLA (base),vla_lora_smolvla_base_v3_seed1.pt,100,100,156,12,"1,2,3,5,6,8,9",237888,0.175977,0.164903,4.1e-05,0.000103,0.00016395,217.77
+v3,1,SmolVLA (Plus),vla_lora_smolvla_plus_v3_seed1.pt,70,100,156,12,"1,2,3,5,6,8,9",237888,0.067379,0.063114,0.000216,0.000506,0.00086468,205.42
+v3,2,SmolVLA (base),vla_lora_smolvla_base_v3_seed2.pt,100,100,156,12,"1,2,3,5,6,8,9",237888,0.186448,0.166342,5.6e-05,0.000166,0.00022355,206.14
+v3,2,SmolVLA (Plus),vla_lora_smolvla_plus_v3_seed2.pt,100,100,156,12,"1,2,3,5,6,8,9",237888,0.107019,0.101865,0.000158,0.000364,0.00063075,215.35
