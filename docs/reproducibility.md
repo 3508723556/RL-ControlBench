@@ -53,6 +53,7 @@ python scripts/build_showcase_tasks10.py             # 合并 6 任务 + 新任�
 python scripts/analyze_vla_hierarchy.py --showcase vla_unified_tasks10       # 10 任务层级 bootstrap + 精确符号翻转
 python scripts/analyze_vla_mixed_effects.py --showcase vla_unified_tasks10  # 10 任务随机截距混合模型
 python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10     # 10 任务连续/运行指标
+python scripts/build_showcase_lora_defense.py        # v1–v3 策略权重级 LoRA 防御报告、CSV 与对比图（优先读 runs/，否则读已提交 experiments）
 ```
 
 `scripts/check_docs_numbers.py` 会检查：
@@ -61,7 +62,8 @@ python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10     # 10
 - 6 任务评分卡/配对差是否与 `docs/showcase/vla_unified_tasks6/*.csv` 一致；
 - 10 任务评分卡、单元级/任务级显著数（9/12、4/12）、Goal mixed-effects OR 与超时率是否与 `docs/showcase/vla_unified_tasks10/*.csv` 一致；
 - 任务层级、混合模型、连续指标、官方对齐、3 种子攻击、复合强度、运动多种子关键数值是否与 CSV 一致；
-- Walker2d / Ant / Hopper / Humanoid 多种子数值与 VLA lock 关键版本。
+- Walker2d / Ant / Hopper / Humanoid 多种子数值与 VLA lock 关键版本；
+- LoRA v1/v2/v3 训练验证 MSE、检查点 best_step、闭环成功数与各 variant 组内 Holm 全不显著是否与 `docs/showcase/vla_lora_policy_defense/*.csv` 一致。
 
 ## 3. 仅用仓库文件重建展示页
 
@@ -94,6 +96,20 @@ rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip \
   --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
 rlcb eval-locomotion --env ant --policy models/sac_ant.zip \
   --world-model models/world_model_mujoco_ant_robust.pt --out runs/eval_ant_robust --overwrite
+
+# 策略权重级 LoRA 防御（v2/v3 配置：训练任务 1/2/3/5/6/8/9，评测 0/4/7 留出）
+rlcb train-vla-lora --model-path ~/vla_env/models/smolvla_libero \
+  --task-suite libero_goal --task-ids 1,2,3,5,6,8,9 --frames-per-task 24 \
+  --steps 100 --batch-size 2 --rank 4 --alpha 8 --lr 5e-5 \
+  --corrupt-fraction 1.0 --random-patch-prob 0.35 --clean-weight 0.1 \
+  --clean-penalty-weight 500.0 --grad-clip-norm 1.0 --val-every 10 \
+  --max-clean-ratio 4.0 --clean-tol 5e-5 --out models/vla_lora_adapter.pt --device cuda
+rlcb vla-eval --config configs/vla_lora_eval.yaml \
+  --model-path ~/vla_env/models/smolvla_libero \
+  --lora-path models/vla_lora_adapter.pt --out runs/lora_eval --overwrite
+rlcb vla-eval --config configs/vla_gradient_attack.yaml \
+  --model-path ~/vla_env/models/smolvla_libero \
+  --lora-path models/vla_lora_adapter.pt --out runs/lora_grad --overwrite
 
 # 官方 LeRobot/LIBERO clean 流程对齐（示例：SmolVLA base Goal）
 # 配置模板见 docs/showcase/vla_official_alignment/config_goal_base.yaml

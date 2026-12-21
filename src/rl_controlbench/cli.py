@@ -104,6 +104,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vla.add_argument("--seed", type=int, default=None, help="Override base evaluation seed in config")
     p_vla.add_argument("--name", default=None, help="Override experiment name in config/manifest")
     p_vla.add_argument("--model-path", default=None, help="Override model_path in config")
+    p_vla.add_argument("--lora-path", default=None, help="Attach a trained LoRA policy adapter checkpoint")
     p_vla.add_argument("--overwrite", action="store_true")
     p_vla.set_defaults(func=_cmd_vla_eval)
 
@@ -154,6 +155,34 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pdef.add_argument("--device", default="cuda")
     p_pdef.add_argument("--out", type=Path, default=Path("models/vla_purifier_policy.pt"))
     p_pdef.set_defaults(func=_cmd_train_vla_defense)
+
+    p_plora = sub.add_parser(
+        "train-vla-lora",
+        help="Train a policy-weight LoRA adapter for a frozen VLA against perturbed observations",
+    )
+    p_plora.add_argument("--model-path", required=True, type=Path)
+    p_plora.add_argument("--task-suite", default="libero_goal")
+    p_plora.add_argument("--task-ids", default="0,4,7")
+    p_plora.add_argument("--frames-per-task", type=int, default=40)
+    p_plora.add_argument("--steps-per-episode", type=int, default=8)
+    p_plora.add_argument("--steps", type=int, default=200)
+    p_plora.add_argument("--batch-size", type=int, default=2)
+    p_plora.add_argument("--rank", type=int, default=8)
+    p_plora.add_argument("--alpha", type=float, default=16.0)
+    p_plora.add_argument("--lr", type=float, default=2e-4)
+    p_plora.add_argument("--corrupt-fraction", type=float, default=0.85)
+    p_plora.add_argument("--random-patch-prob", type=float, default=0.5)
+    p_plora.add_argument("--clean-weight", type=float, default=2.0)
+    p_plora.add_argument("--corrupt-weight", type=float, default=1.0)
+    p_plora.add_argument("--val-every", type=int, default=20)
+    p_plora.add_argument("--max-clean-ratio", type=float, default=4.0)
+    p_plora.add_argument("--clean-tol", type=float, default=5e-5)
+    p_plora.add_argument("--grad-clip-norm", type=float, default=1.0)
+    p_plora.add_argument("--clean-penalty-weight", type=float, default=0.0)
+    p_plora.add_argument("--seed", type=int, default=0)
+    p_plora.add_argument("--device", default="cuda")
+    p_plora.add_argument("--out", type=Path, default=Path("models/vla_lora_adapter.pt"))
+    p_plora.set_defaults(func=_cmd_train_vla_lora)
 
     p_vmerge = sub.add_parser("vla-merge", help="Merge sharded vla-eval outputs into one report")
     p_vmerge.add_argument("--inputs", nargs="+", required=True, type=Path)
@@ -457,6 +486,8 @@ def _cmd_vla_eval(args) -> int:
         config.name = args.name
     if args.model_path:
         config.model_path = os.path.expanduser(os.path.expandvars(args.model_path))
+    if args.lora_path:
+        config.lora_path = os.path.expanduser(os.path.expandvars(args.lora_path))
     out_dir = args.out or (Path("runs") / config.name)
     result = run_vla_benchmark(config, out_dir, overwrite=args.overwrite)
     print(f"Run directory: {result['run_dir']}")
@@ -503,6 +534,32 @@ def _cmd_train_vla_defense(args) -> int:
         f"Saved policy-loss VLA purifier: {meta['out_path']} | frames {meta['frames']} | steps {meta['steps']} | "
         f"arch {meta['architecture']} | val action MSE corrupt {meta['val_action_mse_corrupt']:.6g} -> "
         f"purified {meta['val_action_mse_purified']:.6g} | {meta['seconds']}s"
+    )
+    return 0
+
+
+def _cmd_train_vla_lora(args) -> int:
+    from .embodied.vla_lora_defense import train_lora_defense
+
+    task_ids = tuple(int(x) for x in args.task_ids.split(",") if x.strip())
+    meta = train_lora_defense(
+        args.model_path, args.out, task_suite=args.task_suite, task_ids=task_ids,
+        frames_per_task=args.frames_per_task, steps_per_episode=args.steps_per_episode,
+        steps=args.steps, batch_size=args.batch_size, lora_rank=args.rank,
+        lora_alpha=args.alpha, learning_rate=args.lr, seed=args.seed,
+        device=args.device, corrupt_fraction=args.corrupt_fraction,
+        random_patch_prob=args.random_patch_prob, clean_weight=args.clean_weight,
+        corrupt_weight=args.corrupt_weight, val_eval_every=args.val_every,
+        max_clean_ratio=args.max_clean_ratio, clean_tol=args.clean_tol,
+        grad_clip_norm=args.grad_clip_norm, clean_penalty_weight=args.clean_penalty_weight,
+    )
+    print(
+        f"Saved VLA LoRA adapter: {meta['out_path']} | modules {meta['selected_modules']} | "
+        f"params {meta['lora_parameter_count']} | best step {meta['best_step']}/{meta['steps']} | "
+        f"val corrupt MSE {meta['val_action_mse_corrupt_before']:.6g} -> "
+        f"{meta['val_action_mse_corrupt_after']:.6g} | clean "
+        f"{meta['val_action_mse_clean_before']:.6g} -> {meta['val_action_mse_clean_after']:.6g} | "
+        f"{meta['seconds']}s"
     )
     return 0
 

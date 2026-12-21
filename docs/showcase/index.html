@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v1.8.0 Showcase</title>
+<title>RL-ControlBench v1.9.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,9 +24,22 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.8.0</span></h1>
-<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件<b>完整 10 任务</b>统一协议（n=80/40，共 3600 回合）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、世界模型深度集成不确定性与 h=1–100 长时域、VLA 运行遥测、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
-<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。详见 v1.8.0 小节及各报告。</div>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.9.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件<b>完整 10 任务</b>统一协议（n=80/40，共 3600 回合）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、世界模型深度集成不确定性与 h=1–100 长时域、VLA 运行遥测、**策略权重级 LoRA 防御**、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。v1.9.0 新增策略权重级 LoRA 防御，v2/v3 在 clean 约束下保持 clean 12/12，但闭环仅 +1 回合点估计且 Holm 后不显著。详见 v1.9.0 与 v1.8.0 小节及各报告。</div>
+
+<h2>v1.9.0 新增结果：策略权重级 LoRA 防御（Goal，n=12/条件，试点）</h2>
+<p class="lead">冻结 SmolVLA 基座，在 action expert 最后 4 层与动作投影层训练 LoRA（33 个模块；rank 8 为 475,776 参数，rank 4 为 237,888 参数）。v1 在评测任务 0/4/7 上单视图训练，导致 clean 崩溃；v2/v3 改为留出任务 1/2/3/5/6/8/9、clean/corrupt 双视图、留出验证帧与 clean 约束（v3 加 exact clean-budget penalty 与梯度裁剪）。</p>
+<div class="scroll"><table>
+<tr><th>模型 / 方法</th><th>clean</th><th>blur_r8</th><th>delay_5</th><th>strong compound</th><th>sensor+language</th><th>自适应梯度补丁</th></tr>
+<tr><td>SmolVLA base baseline</td><td>12/12</td><td>0/12</td><td>8/12</td><td>1/12</td><td>0/12</td><td>5/12</td></tr>
+<tr><td>SmolVLA base v1 / v3</td><td>6/12 / <b>12/12</b></td><td>0 / 0</td><td>3 / 8</td><td>0 / 1</td><td>0 / 0</td><td>0 / <b>6</b></td></tr>
+<tr><td>SmolVLA-Plus baseline</td><td>12/12</td><td>9/12</td><td>8/12</td><td>6/12</td><td>0/12</td><td>10/12</td></tr>
+<tr><td>SmolVLA-Plus v1 / v2 / v3</td><td>12 / 12 / <b>12</b></td><td>11 / 10 / <b>10</b></td><td>4 / 8 / <b>9</b></td><td>2 / <b>7</b> / 6</td><td>0 / 0 / 0</td><td>10 / 10 / 10</td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">v1 的 12 组、v2 Plus 的 6 组与 v3 的 12 组配对在各自组内 Holm 校正后均为 <b>0 显著</b>；v3 两模型 clean 均保持 12/12，Plus blur/delay 与 base 自适应梯度均为 +1 回合点估计，属小样本初步信号，不能宣称可靠净收益。</p>
+<p><img src="vla_lora_policy_defense/plots/lora_success_overview.png" alt="LoRA policy-weight defense success rates" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px"></p>
+<div class="links"><a class="btn" href="vla_lora_policy_defense/report.html">LoRA 防御报告</a><a class="btn" href="vla_lora_policy_defense/paired_summary.csv">配对 CSV</a><a class="btn" href="vla_lora_policy_defense/training_summary.csv">训练摘要</a><a class="btn" href="../release_notes_v1.9.0.md">v1.9.0 发布说明</a></div>
 
 <h2>0. v1.8.0 新增结果：完整 10 任务统一 VLA 协议</h2>
 <p class="lead">四个 LIBERO 套件全部 10 个任务（0–9）× 5 条件 × 三模型，统一 <code>action_steps=10</code>、seed=1000：Spatial/Goal 10 任务 × 8 初始状态 = 80 聚类（n=80/条件，400 回合/模型/套件）；Object/Long-10 10 任务 × 4 初始状态 = 40 聚类（n=40/条件，200 回合/模型/套件）；每模型 1200 回合，共 <b>3600 回合</b>。</p>

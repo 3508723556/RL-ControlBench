@@ -47,7 +47,8 @@ def check() -> list[str]:
     power = normalize((ROOT / "docs" / "statistical_power.md").read_text(encoding="utf-8"))
     release17 = normalize((ROOT / "docs" / "release_notes_v1.7.0.md").read_text(encoding="utf-8"))
     release18 = normalize((ROOT / "docs" / "release_notes_v1.8.0.md").read_text(encoding="utf-8"))
-    combined = "\n".join([readme, report, baseline, power, release17, release18])
+    release19 = normalize((ROOT / "docs" / "release_notes_v1.9.0.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power, release17, release18, release19])
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     require(version is not None, "pyproject.toml version not found")
     if version:
@@ -222,9 +223,53 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-98%20passed" in readme, "README tests badge is not 98")
+    require("tests-101%20passed" in readme, "README tests badge is not 101")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
-    require(template_count == 18, f"expected 18 bundled templates, found {template_count}")
+    require(template_count == 19, f"expected 19 bundled templates, found {template_count}")
+
+    lora_dir = SHOW / "vla_lora_policy_defense"
+    lora_train_path = lora_dir / "training_summary.csv"
+    lora_pairs_path = lora_dir / "paired_summary.csv"
+    require(lora_train_path.exists() and lora_pairs_path.exists(), "LoRA defense summaries missing")
+    require((lora_dir / "report.html").exists(), "LoRA defense report missing")
+    require((lora_dir / "plots" / "lora_success_overview.png").exists(), "LoRA defense overview plot missing")
+    if lora_train_path.exists() and lora_pairs_path.exists():
+        lora_train = pd.read_csv(lora_train_path).set_index(["variant", "model"])
+        lora_pairs = pd.read_csv(lora_pairs_path)
+        require(int(lora_train.loc[("v2", "SmolVLA (base)"), "best_step"]) == 0,
+                "v2 base should remain the identity step-0 adapter")
+        require(int(lora_train.loc[("v2", "SmolVLA (Plus)"), "best_step"]) == 40,
+                "v2 Plus best_step changed unexpectedly")
+        require(int(lora_train.loc[("v3", "SmolVLA (base)"), "best_step"]) == 80,
+                "v3 base best_step changed unexpectedly")
+        require(int(lora_train.loc[("v3", "SmolVLA (Plus)"), "best_step"]) == 90,
+                "v3 Plus best_step changed unexpectedly")
+        require(abs(float(lora_train.loc[("v3", "SmolVLA (base)"), "val_corrupt_mse_after"]) - 0.13846) < 1e-4,
+                "v3 base validation corrupt MSE changed unexpectedly")
+        require(abs(float(lora_train.loc[("v3", "SmolVLA (Plus)"), "val_corrupt_mse_after"]) - 0.09825) < 1e-4,
+                "v3 Plus validation corrupt MSE changed unexpectedly")
+        require(abs(float(lora_train.loc[("v1", "SmolVLA (base)"), "val_clean_mse_after"]) - 0.004135) < 1e-5,
+                "v1 base clean MSE change missing")
+        require(set(lora_pairs["variant"]) == {"v1", "v2", "v3"}, "LoRA variants changed unexpectedly")
+        for variant_id, expected_n in (("v1", 12), ("v2", 6), ("v3", 12)):
+            sub = lora_pairs[lora_pairs["variant"] == variant_id]
+            require(len(sub) == expected_n, f"LoRA {variant_id} pair count changed unexpectedly")
+            require(float(sub["p_holm"].min()) > 0.05, f"LoRA {variant_id} unexpectedly has a Holm-significant pair")
+        v3 = lora_pairs[lora_pairs["variant"] == "v3"]
+        v3_clean = v3[v3["condition"] == "clean"].set_index("model")
+        require(all(abs(float(v3_clean.loc[model, "success_b"]) - 1.0) < 1e-9 for model in v3_clean.index),
+                "v3 clean success should remain 12/12 for both models")
+        v3_plus = v3[v3["model"] == "SmolVLA (Plus)"].set_index("condition")
+        require(abs(float(v3_plus.loc["blur_r8", "success_b"]) - 10 / 12) < 1e-6,
+                "v3 Plus blur_r8 count changed unexpectedly")
+        require(abs(float(v3_plus.loc["action_delay_5", "success_b"]) - 9 / 12) < 1e-6,
+                "v3 Plus delay_5 count changed unexpectedly")
+        v3_base_grad = v3[(v3["model"] == "SmolVLA (base)") & (v3["condition"] == "gradient_patch_adaptive")].iloc[0]
+        require(abs(float(v3_base_grad["success_b"]) - 0.5) < 1e-6,
+                "v3 base adaptive gradient success changed unexpectedly")
+        for token in ("0.138460", "0.098250", "0.004135", "0.007210", "5/12→6/12", "9/12→10/12"):
+            require(token in combined, f"docs missing LoRA result token {token}")
+        require("vla_lora_policy_defense/report.html" in combined, "docs missing LoRA defense report link")
 
     op_model_path = SHOW / "vla_operational_audit" / "summary_by_model.csv"
     op_cond_path = SHOW / "vla_operational_audit" / "summary_by_condition.csv"

@@ -109,6 +109,7 @@ class VLARunConfig:
     seed: int = 1000
     device: str = "cuda"
     conditions: list[VLACondition] = field(default_factory=list)
+    lora_path: str | None = None
     description: str = ""
 
     def to_dict(self) -> dict[str, Any]:
@@ -116,6 +117,7 @@ class VLARunConfig:
             "name": self.name,
             "description": self.description,
             "model_path": self.model_path,
+            "lora_path": self.lora_path,
             "task_suite": self.task_suite,
             "task_ids": list(self.task_ids),
             "n_episodes": self.n_episodes,
@@ -166,7 +168,7 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
     if not isinstance(raw, dict):
         raise ValueError("VLA config must be a YAML mapping")
     allowed = {
-        "name", "description", "model_path", "task_suite", "task_ids", "n_episodes",
+        "name", "description", "model_path", "lora_path", "task_suite", "task_ids", "n_episodes",
         "episode_start", "max_episode_steps", "action_steps", "observation_height",
         "observation_width", "seed", "device", "conditions",
     }
@@ -176,6 +178,8 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
     if "model_path" not in raw:
         raise ValueError("VLA config requires 'model_path'")
     model_path = os.path.expanduser(os.path.expandvars(str(raw["model_path"])))
+    raw_lora = raw.get("lora_path")
+    lora_path = os.path.expanduser(os.path.expandvars(str(raw_lora))) if raw_lora else None
     task_ids = [int(t) for t in (raw.get("task_ids") or [0])]
     if not task_ids:
         raise ValueError("task_ids must not be empty")
@@ -209,6 +213,7 @@ def load_vla_config(path: str | Path) -> VLARunConfig:
         seed=int(raw.get("seed", 1000)),
         device=str(raw.get("device", "cuda")),
         conditions=conditions,
+        lora_path=lora_path,
     )
 
 
@@ -843,6 +848,15 @@ def run_vla_benchmark(
             )
         policy.config.n_action_steps = int(config.action_steps)
         policy.reset()
+    if config.lora_path:
+        from .vla_lora_defense import load_lora_adapter
+
+        lora_meta = load_lora_adapter(policy, config.lora_path, device=device)
+        print(
+            f"Loaded LoRA adapter: {config.lora_path} "
+            f"(rank={lora_meta.get('lora_rank')}, params={lora_meta.get('lora_parameter_count')})",
+            flush=True,
+        )
     preprocessor_overrides: dict[str, Any] = {"device_processor": {"device": str(device)}}
     existing_rename = _preprocessor_rename_map(model_path)
     rename_map = _camera_rename_map(_policy_image_keys(policy), existing_rename)
@@ -1211,6 +1225,10 @@ def vla_config_from_dict(data: dict[str, Any]) -> VLARunConfig:
         seed=int(data.get("seed", 1000)),
         device=str(data.get("device", "cuda")),
         conditions=conditions,
+        lora_path=(
+            os.path.expanduser(os.path.expandvars(str(data["lora_path"])))
+            if data.get("lora_path") else None
+        ),
     )
 
 

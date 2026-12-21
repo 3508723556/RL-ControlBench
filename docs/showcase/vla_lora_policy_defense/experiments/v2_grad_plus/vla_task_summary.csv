@@ -1,0 +1,4 @@
+condition,task_id,task_name,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+gradient_patch,0,open_the_middle_drawer_of_the_cabinet,4,2,0.5,0.15003898915214947,0.8499610108478506,206.5,28.532202541828156
+gradient_patch,4,put_the_bowl_on_top_of_the_cabinet,4,4,1.0,0.5101091635454027,1.0,87.5,24.18402636051178
+gradient_patch,7,turn_on_the_stove,4,4,1.0,0.5101091635454027,1.0,77.25,23.489553213119507

@@ -803,3 +803,35 @@ python scripts/analyze_vla_continuous.py --showcase vla_unified_tasks10
 - 评分卡 clean / 平均扰动 / 保持率：Spatial base 90.0/16.6/0.184、Plus 97.5/25.6/0.263、pi0 67.5/46.3/0.685；Goal 90.0/10.9/0.122、96.3/21.3/0.221、86.3/57.5/0.667；Object 87.5/17.5/0.200、97.5/25.6/0.263、87.5/63.1/0.721；Long-10 70.0/12.5/0.179、77.5/18.8/0.242、42.5/35.6/0.838。
 - 10 任务混合模型 OR（vs base）：Goal pi0 5.54 [4.48, 6.85]、Plus 1.53 [1.23, 1.91]；Spatial pi0 2.59 [2.09, 3.22]；Object pi0 4.46 [3.31, 5.99]；Long-10 pi0 1.71 [1.27, 2.30]；任务随机截距 SD 0.333–0.673。
 - 完整结果见 [vla_unified_tasks10/report.html](showcase/vla_unified_tasks10/report.html)、[任务层级](showcase/vla_unified_tasks10/hierarchical/report.html)、[混合模型](showcase/vla_unified_tasks10/extended/mixed_effects_report.html) 与 [连续指标](showcase/vla_unified_tasks10/extended/continuous_metrics_report.html)。6 任务版本留在 `vla_unified_tasks6/` 作为历史对照。
+
+## 16. v1.9.0：策略权重级 LoRA 防御
+
+此前 v1–v3 防御均为测试时输入净化器，策略权重始终保持冻结。v1.9.0 新增 `embodied/vla_lora_defense.py`：
+
+- `LoRALinear` 冻结基座权重，只训练 `lora_A` / `lora_B`（`lora_B` 零初始化，因此加载初始适配器不改变输出）；目标层为 `lm_expert.layers.12–15`、`action_in_proj`、`action_out_proj`、`action_time_mlp` 与 `state_proj`，在 SmolVLA 上匹配 **33 个 Linear 模块**；
+- `rlcb train-vla-lora` 支持 clean/corrupt 配对双视图、留出验证帧、clean 阈值检查点选择（`--max-clean-ratio` / `--clean-tol`）、exact clean-budget penalty（`--clean-penalty-weight`）、梯度裁剪（`--grad-clip-norm`）与 `--val-every`；
+- 适配器保存为 `models/vla_lora_smolvla_*.pt`，闭环时通过 `rlcb vla-eval --lora-path` 或 YAML `lora_path` 加载；`configs/vla_lora_eval.yaml` 提供 Goal 0/4/7 × 5 条件模板。
+
+```bash
+# v2/v3 推荐配方（测试任务 0/4/7 留出）
+rlcb train-vla-lora --model-path ~/vla_env/models/smolvla_libero \
+  --task-suite libero_goal --task-ids 1,2,3,5,6,8,9 \
+  --frames-per-task 24 --steps-per-episode 8 --steps 100 --batch-size 2 \
+  --rank 4 --alpha 8 --lr 5e-5 --corrupt-fraction 1.0 --random-patch-prob 0.35 \
+  --clean-weight 0.1 --corrupt-weight 1.0 --clean-penalty-weight 500.0 \
+  --grad-clip-norm 1.0 --val-every 10 --max-clean-ratio 4.0 --clean-tol 5e-5 \
+  --seed 0 --device cuda --out models/vla_lora_adapter.pt
+rlcb vla-eval --config configs/vla_lora_eval.yaml \
+  --model-path ~/vla_env/models/smolvla_libero \
+  --lora-path models/vla_lora_adapter.pt --out runs/lora_eval --overwrite
+```
+
+三轮试点摘要（Goal n=12/条件）：
+
+| 方法 | 训练/约束 | 局部验证（扰动 MSE / clean MSE） | 闭环结果 |
+|---|---|---|---|
+| v1（同任务单视图，阴性） | 0/4/7 训练，rank 8、200 步、lr 2e-4，无 clean 约束 | base 0.148→0.026 / 7e-5→4.1e-3；Plus 0.048→0.031 / 1.1e-4→7.2e-3 | base clean 12→6、delay 8→3、梯度 5→0；0/12 Holm |
+| v2（留出任务 + 双视图 + clean 约束） | 1/2/3/5/6/8/9 训练，0/4/7 留出；156 训练/12 验证帧；rank 4、160 步、lr 8e-5 | base 选 step 0（恒等）；Plus 0.1022→0.0949 / 2.7e-4→1.05e-3 | Plus clean 12、blur 9→10、strong 6→7；0/6 Holm |
+| v3（+ clean 预算惩罚 + 梯度裁剪） | v2 + penalty 500、clip 1.0、每 10 步验证、100 步、lr 5e-5 | base step 80：0.1444→0.1385 / 5.9e-5→2.17e-4；Plus step 90：0.1022→0.0983 / 2.7e-4→8.5e-4 | 两模型 clean 12/12；Plus blur 9→10、delay 8→9；base 自适应梯度 5→6；0/12 Holm |
+
+解读：clean 约束解决了 v1 的标称行为崩溃，但验证扰动动作 MSE 仅下降 1.4%–4.1%，闭环变化都是 +1 回合且不显著。自适应梯度补丁针对各自适配后策略重新优化（`configs/vla_gradient_attack*.yaml`，seed 1000），并非防御感知端到端攻击。完整报告与配置在 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)；当前尚未覆盖 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传、多种子 LoRA 训练或真实机器人验证。

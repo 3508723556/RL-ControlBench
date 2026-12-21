@@ -1,0 +1,31 @@
+model_a,model_b,task_suite,n_matched_episodes,n_units,n_tasks,n_conditions,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,only_a,only_b,both_success,both_fail,n_resamples,seed,model,condition,kind,variant,variant_label,p_holm,n_holm_tests
+baseline,LoRA,libero_goal,12,12,3,1,1.0,1.0,0.0,0.0,0.0,1.0,0,0,12,0,2000,0,SmolVLA (base),clean,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (base),blur_r8,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.6666666666666666,0.6666666666666666,0.0,0.0,0.0,1.0,0,0,8,4,2000,0,SmolVLA (base),action_delay_5,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.08333333333333333,0.08333333333333333,0.0,0.0,0.0,1.0,0,0,1,11,2000,0,SmolVLA (base),compound_visual_action_strong,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (base),compound_sensor_language,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.4166666666666667,0.5,-0.08333333333333333,-0.25,0.0,1.0,0,1,5,6,2000,0,SmolVLA (base),gradient_patch_adaptive,gradient,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,1.0,1.0,0.0,0.0,0.0,1.0,0,0,12,0,2000,0,SmolVLA (Plus),clean,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.75,0.8333333333333334,-0.08333333333333333,-0.25,0.0,1.0,0,1,9,2,2000,0,SmolVLA (Plus),blur_r8,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.6666666666666666,0.75,-0.08333333333333333,-0.3333333333333333,0.16666666666666666,1.0,1,2,7,2,2000,0,SmolVLA (Plus),action_delay_5,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.5,0.5,0.0,0.0,0.0,1.0,0,0,6,6,2000,0,SmolVLA (Plus),compound_visual_action_strong,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (Plus),compound_sensor_language,eval,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.8333333333333334,0.8333333333333334,0.0,-0.25,0.25,1.0,1,1,9,1,2000,0,SmolVLA (Plus),gradient_patch_adaptive,gradient,v3,v3 留出任务 + clean 预算惩罚 + 梯度裁剪,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,1.0,1.0,0.0,0.0,0.0,1.0,0,0,12,0,2000,0,SmolVLA (Plus),clean,eval,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,0.75,0.8333333333333334,-0.08333333333333333,-0.25,0.0,1.0,0,1,9,2,2000,0,SmolVLA (Plus),blur_r8,eval,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,0.6666666666666666,0.6666666666666666,0.0,-0.25,0.25,1.0,1,1,7,3,2000,0,SmolVLA (Plus),action_delay_5,eval,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,0.5,0.5833333333333334,-0.08333333333333333,-0.25,0.0,1.0,0,1,6,5,2000,0,SmolVLA (Plus),compound_visual_action_strong,eval,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (Plus),compound_sensor_language,eval,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,0.8333333333333334,0.8333333333333334,0.0,-0.25,0.25,1.0,1,1,9,1,2000,0,SmolVLA (Plus),gradient_patch_adaptive,gradient,v2,v2 留出任务 + 配对双视图 + clean 约束,1.0,6
+baseline,LoRA,libero_goal,12,12,3,1,1.0,0.5,0.5,0.25,0.75,0.0384807596201899,6,0,6,0,2000,0,SmolVLA (base),clean,eval,v1,v1 同任务单视图试点（历史阴性）,0.46176911544227883,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (base),blur_r8,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.6666666666666666,0.25,0.4166666666666667,0.16666666666666666,0.6666666666666666,0.059470264867566215,5,0,3,4,2000,0,SmolVLA (base),action_delay_5,eval,v1,v1 同任务单视图试点（历史阴性）,0.6541729135432284,12
+baseline,LoRA,libero_goal,12,12,3,1,0.08333333333333333,0.0,0.08333333333333333,0.0,0.25,1.0,1,0,0,11,2000,0,SmolVLA (base),compound_visual_action_strong,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (base),compound_sensor_language,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.4166666666666667,0.0,0.4166666666666667,0.16666666666666666,0.6666666666666666,0.06746626686656672,5,0,0,7,2000,0,SmolVLA (base),gradient_patch_adaptive,gradient,v1,v1 同任务单视图试点（历史阴性）,0.6746626686656672,12
+baseline,LoRA,libero_goal,12,12,3,1,1.0,1.0,0.0,0.0,0.0,1.0,0,0,12,0,2000,0,SmolVLA (Plus),clean,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.75,0.9166666666666666,-0.16666666666666666,-0.5,0.16666666666666666,0.632183908045977,1,3,8,0,2000,0,SmolVLA (Plus),blur_r8,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.6666666666666666,0.3333333333333333,0.3333333333333333,0.0,0.6666666666666666,0.21239380309845077,5,1,3,3,2000,0,SmolVLA (Plus),action_delay_5,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.5,0.16666666666666666,0.3333333333333333,0.08333333333333333,0.5833333333333334,0.13693153423288357,4,0,2,6,2000,0,SmolVLA (Plus),compound_visual_action_strong,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,12,2000,0,SmolVLA (Plus),compound_sensor_language,eval,v1,v1 同任务单视图试点（历史阴性）,1.0,12
+baseline,LoRA,libero_goal,12,12,3,1,0.8333333333333334,0.8333333333333334,0.0,-0.25,0.25,1.0,1,1,9,1,2000,0,SmolVLA (Plus),gradient_patch_adaptive,gradient,v1,v1 同任务单视图试点（历史阴性）,1.0,12

@@ -158,7 +158,9 @@ output:
 
 ## 命令行覆盖
 
-`rlcb vla-eval` 可在不修改 YAML 的情况下覆盖常用字段：`--task-suite`、`--task-ids`、`--episodes`、`--episode-start`、`--max-steps`、`--action-steps`、`--model-path`、`--seed`、`--name`。其中 `--seed` 会覆盖配置中的 `seed`，便于梯度/防御攻击的多种子重复；实际解析结果写入运行目录的 `config.resolved.json`。
+`rlcb vla-eval` 可在不修改 YAML 的情况下覆盖常用字段：`--task-suite`、`--task-ids`、`--episodes`、`--episode-start`、`--max-steps`、`--action-steps`、`--model-path`、`--seed`、`--name`、`--lora-path`。其中 `--seed` 会覆盖配置中的 `seed`，`--lora-path` 会加载 `train-vla-lora` 产出的策略权重 LoRA 适配器；实际解析结果写入运行目录的 `config.resolved.json`。
+
+`rlcb train-vla-lora` 的训练选项包括：`--task-ids`、`--frames-per-task`、`--steps-per-episode`、`--steps`、`--batch-size`、`--rank`、`--alpha`、`--lr`、`--corrupt-fraction`、`--random-patch-prob`、`--clean-weight`、`--corrupt-weight`、`--clean-penalty-weight`、`--grad-clip-norm`、`--val-every`、`--max-clean-ratio`、`--clean-tol`、`--seed`、`--device`、`--out`。训练默认保留 12 帧留出验证集，并在满足 clean 动作 MSE 约束的检查点中保存验证扰动动作 MSE 最低者；`--lora-path` 同时支持在 YAML 中直接写 `lora_path`。
 
 ## 内置配置
 
@@ -185,6 +187,7 @@ output:
 | `configs/vla_compound_adaptive.yaml` | LIBERO Goal 复合多扰动（视觉+动作、传感器+语言）与黑盒自适应视觉补丁试点配置 |
 | `configs/vla_compound_strength.yaml` | 复合扰动强度对照：mild / medium / strong 视觉+动作组合与 sensor+language（Goal，n=12/条件） |
 | `configs/vla_operational_audit.yaml` | 运行遥测审计：clean / blur / delay / language / strong compound / sensor+language（Goal，n=12/条件；记录动作平滑度、饱和率、分位延迟与峰值显存） |
+| `configs/vla_lora_eval.yaml` | 策略权重 LoRA 适配器闭环评估：clean / blur_r8 / action_delay_5 / strong compound / sensor+language（Goal，n=12/条件；配合 `--lora-path` 使用） |
 | `configs/vla_adaptive_iterative.yaml` | 迭代式自适应补丁 12 vs 36 查询（Goal，n=6/条件） |
 | `configs/vla_defense.yaml` | 防御 v1（CNN purifier / median3+EMA / 12/36 查询防御感知补丁，Goal，n=12/条件） |
 | `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |

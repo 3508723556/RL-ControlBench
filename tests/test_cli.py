@@ -55,15 +55,50 @@ def test_vla_eval_seed_override(tmp_path, monkeypatch, capsys):
 
     def fake_run(config, out_dir, overwrite=False):
         captured["seed"] = config.seed
+        captured["lora_path"] = config.lora_path
         captured["out"] = str(out_dir)
         return {"run_dir": str(out_dir), "summary": pd.DataFrame([{"condition": "clean", "n": 1, "n_success": 1}])}
 
     monkeypatch.setattr(embodied, "run_vla_benchmark", fake_run)
     out_dir = tmp_path / "out"
-    assert main(["vla-eval", "--config", str(config_path), "--seed", "4242", "--out", str(out_dir)]) == 0
+    assert main([
+        "vla-eval", "--config", str(config_path), "--seed", "4242",
+        "--lora-path", str(tmp_path / "adapter.pt"), "--out", str(out_dir),
+    ]) == 0
     assert captured["seed"] == 4242
+    assert captured["lora_path"].endswith("adapter.pt")
     assert captured["out"] == str(out_dir)
     assert "Run directory:" in capsys.readouterr().out
+
+
+def test_train_vla_lora_cli_passes_clean_constraints(tmp_path, monkeypatch):
+    import rl_controlbench.embodied.vla_lora_defense as lora
+
+    captured = {}
+
+    def fake_train(model_path, out_path, **kwargs):
+        captured.update(kwargs)
+        captured["out"] = str(out_path)
+        return {
+            "out_path": str(out_path), "selected_modules": 33, "lora_parameter_count": 237888,
+            "best_step": 40, "steps": 100, "val_action_mse_corrupt_before": 0.1,
+            "val_action_mse_corrupt_after": 0.09, "val_action_mse_clean_before": 0.0001,
+            "val_action_mse_clean_after": 0.0002, "seconds": 1.0,
+        }
+
+    monkeypatch.setattr(lora, "train_lora_defense", fake_train)
+    out = tmp_path / "adapter.pt"
+    assert main([
+        "train-vla-lora", "--model-path", "/tmp/model", "--task-ids", "1,2,5",
+        "--clean-penalty-weight", "500", "--grad-clip-norm", "1.0",
+        "--val-every", "10", "--clean-weight", "0.1", "--out", str(out),
+    ]) == 0
+    assert captured["task_ids"] == (1, 2, 5)
+    assert captured["clean_penalty_weight"] == 500.0
+    assert captured["grad_clip_norm"] == 1.0
+    assert captured["val_eval_every"] == 10
+    assert captured["clean_weight"] == 0.1
+    assert captured["out"] == str(out)
 
 
 def test_init_config_writes_bundled_examples(tmp_path, capsys):
@@ -83,6 +118,7 @@ def test_init_config_writes_bundled_examples(tmp_path, capsys):
     assert (target / "vla_gradient_attack_v3_defended_plus.yaml").exists()
     assert (target / "vla_compound_strength.yaml").exists()
     assert (target / "vla_operational_audit.yaml").exists()
+    assert (target / "vla_lora_eval.yaml").exists()
     output = capsys.readouterr().out
     assert "Example configs written:" in output
     before = (target / "demo.yaml").read_text(encoding="utf-8")

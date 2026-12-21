@@ -1,0 +1,30 @@
+name: vla-lora-eval-goal
+description: >-
+  Closed-loop evaluation of policy-weight LoRA adapters on LIBERO Goal tasks
+  0/4/7 x 4 initial states (n=12 per condition): clean, blur_r8, action delay 5,
+  strong visual+action compound perturbation and sensor+language compound.
+  Pair with the gradient attack configs for adaptive white-box evaluation.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r8
+    image: {blur_radius: 8}
+  - name: action_delay_5
+    action_delay_steps: 5
+  - name: compound_visual_action_strong
+    image: {blur_radius: 6, shift_x: 24, brightness: -0.25}
+    action_delay_steps: 4
+    action_noise_std: 0.15
+  - name: compound_sensor_language
+    image: {occlusion_fraction: 0.3, camera_dropout: [camera2]}
+    language_mode: instruction_override

@@ -131,6 +131,7 @@ def test_vla_config_and_summary(tmp_path):
     payload = {
         "name": "unit-vla",
         "model_path": "~/models/smolvla",
+        "lora_path": "~/models/adapter.pt",
         "task_suite": "libero_spatial",
         "task_ids": [0, 1],
         "n_episodes": 2,
@@ -153,8 +154,10 @@ def test_vla_config_and_summary(tmp_path):
     assert config.task_ids == [0, 1]
     assert config.action_steps == 10
     assert config.episode_start == 4
+    assert config.lora_path and config.lora_path.endswith("models/adapter.pt")
     assert vla_config_from_dict(config.to_dict()).action_steps == 10
     assert vla_config_from_dict(config.to_dict()).episode_start == 4
+    assert vla_config_from_dict(config.to_dict()).lora_path == config.lora_path
     rows = [
         {"condition": "clean", "success": True, "steps": 20, "wall_time_s": 1.0},
         {"condition": "clean", "success": True, "steps": 30, "wall_time_s": 1.5},
@@ -508,6 +511,79 @@ def test_vla_action_telemetry_metrics():
     assert metrics["policy_step_ms_p50"] == pytest.approx(20.0)
     assert metrics["policy_step_ms_p95"] == pytest.approx(29.0)
     assert np.isnan(summarize_action_telemetry([], [])["policy_step_ms_p50"])
+
+
+def test_vla_lora_adapter_zero_init_and_roundtrip(tmp_path):
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied.vla_lora_defense import (
+        apply_lora_adapters,
+        load_lora_adapter,
+        lora_parameters,
+        save_lora_adapter,
+    )
+
+    class TinyPolicy(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.lm_expert = torch.nn.Module()
+            self.lm_expert.layers = torch.nn.ModuleList([torch.nn.Linear(8, 8) for _ in range(16)])
+            self.action_out_proj = torch.nn.Linear(8, 4)
+
+    policy = TinyPolicy().eval()
+    inputs = torch.randn(2, 3, 8)
+    with torch.no_grad():
+        reference = policy.action_out_proj(policy.lm_expert.layers[14](inputs))
+    selected = apply_lora_adapters(policy, rank=2, alpha=4.0)
+    assert selected == [
+        "lm_expert.layers.12", "lm_expert.layers.13", "lm_expert.layers.14",
+        "lm_expert.layers.15", "action_out_proj",
+    ]
+    params = lora_parameters(policy)
+    assert len(params) == 10 and all(p.requires_grad for p in params)
+    adapted = policy.action_out_proj(policy.lm_expert.layers[14](inputs))
+    assert torch.allclose(adapted, reference, atol=1e-6)
+    with torch.no_grad():
+        for parameter in params:
+            parameter.add_(0.01)
+    checkpoint = tmp_path / "lora.pt"
+    save_lora_adapter(policy, checkpoint, {"lora_rank": 2, "lora_alpha": 4.0, "lora_parameter_count": int(sum(p.numel() for p in params))})
+    loaded = TinyPolicy().eval()
+    for index in (12, 13, 14, 15):
+        loaded.lm_expert.layers[index].load_state_dict(policy.lm_expert.layers[index].base.state_dict())
+    loaded.action_out_proj.load_state_dict(policy.action_out_proj.base.state_dict())
+    meta = load_lora_adapter(loaded, checkpoint)
+    assert meta["lora_rank"] == 2
+    expected = policy.action_out_proj(policy.lm_expert.layers[14](inputs))
+    actual = loaded.action_out_proj(loaded.lm_expert.layers[14](inputs))
+    assert torch.allclose(actual, expected, atol=1e-6)
+
+
+def test_vla_lora_validation_split_and_clean_aware_checkpoint_selection():
+    from rl_controlbench.embodied.vla_lora_defense import (
+        _select_best_checkpoint,
+        _validation_indices,
+    )
+
+    indices = _validation_indices(120, 12)
+    assert len(indices) == 12 and indices[0] == 0 and indices[-1] == 119
+    assert len(set(indices)) == 12
+    assert _validation_indices(5, 12) == [0, 1, 2, 3, 4]
+
+    history = [
+        {"step": 0, "corrupt_mse": 0.10, "clean_mse": 0.001},
+        {"step": 20, "corrupt_mse": 0.02, "clean_mse": 0.05},
+        {"step": 40, "corrupt_mse": 0.04, "clean_mse": 0.002},
+        {"step": 60, "corrupt_mse": 0.03, "clean_mse": 0.0041},
+    ]
+    best, limit = _select_best_checkpoint(history, max_clean_ratio=4.0, clean_tol=5e-5)
+    assert limit == pytest.approx(0.004)
+    assert best["step"] == 40
+    collapsed_only = [
+        {"step": 0, "corrupt_mse": 0.10, "clean_mse": 0.001},
+        {"step": 20, "corrupt_mse": 0.005, "clean_mse": 0.04},
+    ]
+    best_fallback, _ = _select_best_checkpoint(collapsed_only, max_clean_ratio=4.0, clean_tol=5e-5)
+    assert best_fallback["step"] == 0
 
 
 def test_vla_gradient_patch_config_and_pixel_application():
