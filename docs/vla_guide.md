@@ -834,4 +834,4 @@ rlcb vla-eval --config configs/vla_lora_eval.yaml \
 | v2（留出任务 + 双视图 + clean 约束） | 1/2/3/5/6/8/9 训练，0/4/7 留出；156 训练/12 验证帧；rank 4、160 步、lr 8e-5 | base 选 step 0（恒等）；Plus 0.1022→0.0949 / 2.7e-4→1.05e-3 | Plus clean 12、blur 9→10、strong 6→7；0/6 Holm |
 | v3（+ clean 预算惩罚 + 梯度裁剪） | v2 + penalty 500、clip 1.0、每 10 步验证、100 步、lr 5e-5 | base step 80：0.1444→0.1385 / 5.9e-5→2.17e-4；Plus step 90：0.1022→0.0983 / 2.7e-4→8.5e-4 | 两模型 clean 12/12；Plus blur 9→10、delay 8→9；base 自适应梯度 5→6；0/12 Holm |
 
-解读：clean 约束解决了 v1 的标称行为崩溃，但验证扰动动作 MSE 仅下降 1.4%–4.1%，闭环变化都是 +1 回合且不显著。自适应梯度补丁针对各自适配后策略重新优化（`configs/vla_gradient_attack*.yaml`，seed 1000），并非防御感知端到端攻击。完整报告与配置在 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)；当前尚未覆盖 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传、多种子 LoRA 训练或真实机器人验证。
+解读：clean 约束解决了 v1 的标称行为崩溃，但非恒等适配器的验证扰动动作 MSE 仅下降 3.9%–7.1%（v2 Plus 7.1%，v3 base/Plus 3.9%–4.1%），闭环变化都是 +1 回合且不显著。自适应梯度补丁针对各自适配后策略重新优化（`configs/vla_gradient_attack*.yaml`，seed 1000），并非防御感知端到端攻击。完整报告与配置在 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)；当前尚未覆盖 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传、多种子 LoRA 训练或真实机器人验证。

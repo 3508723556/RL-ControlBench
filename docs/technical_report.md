@@ -237,7 +237,7 @@ v1.4.0 的梯度攻击只支持无防御条件；v1.5.0 新增 `run_defense_awar
 | SmolVLA-Plus | v2 | 12 | 10 | 8 | 7 | 0 | 10 |
 | SmolVLA-Plus | v3 | 12 | 10 | 9 | 6 | 0 | 10 |
 
-结论：策略权重级 LoRA 已完整跑通训练—保存—加载—闭环—自适应梯度评测；clean 约束确实避免了 v1 的标称行为崩溃，但当前局部验证扰动 MSE 仅下降 1.4%–4.1%，闭环最多 +1 个成功回合且经 Holm 校正均不显著。报告与逐回合 CSV 见 `docs/showcase/vla_lora_policy_defense/`。
+结论：策略权重级 LoRA 已完整跑通训练—保存—加载—闭环—自适应梯度评测；clean 约束确实避免了 v1 的标称行为崩溃，但当前非恒等适配器的局部验证扰动 MSE 仅下降 3.9%–7.1%（v2 Plus 7.1%，v3 base/Plus 3.9%–4.1%），闭环最多 +1 个成功回合且经 Holm 校正均不显著。报告与逐回合 CSV 见 `docs/showcase/vla_lora_policy_defense/`。
 
 ### 4.7 足式/四足/人形运动：多随机种子鲁棒性、噪声增广与 Humanoid 探索
 
