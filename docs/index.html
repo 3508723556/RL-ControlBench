@@ -48,8 +48,8 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.0.0</span>
-    <span class="badge">77 pytest tests</span>
+    <span class="badge">version v1.1.0</span>
+    <span class="badge">81 pytest tests</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
     <span class="badge">Linux + RTX 4090 verified</span>
@@ -61,7 +61,7 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="stat"><b>4</b><span>LIBERO 套件（Spatial / Object / Goal / Long-10）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
   <div class="stat"><b>2240</b><span>世界模型多步 rollout 评测样本</span></div>
-  <div class="stat"><b>77</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>81</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
@@ -115,6 +115,14 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     </div>
   </article>
   <article class="card">
+    <a href="showcase/hopper_world_model/report.html"><img src="showcase/hopper_world_model/plots/hopper_rollout_error_vs_horizon.png" alt="Hopper 世界模型 rollout 误差"></a>
+    <div class="body">
+      <h3>Hopper 足式运动世界模型 <span class="pill green">v1.1.0 new</span></h3>
+      <p>MuJoCo Hopper-v5 + SAC（120k 步）+ 11 维观测/3 维动作动力学集成；7 条件 rollout 误差与生存步数、跌倒率、前进速度、回报、能耗评测。动作延迟 2 步影响最大。</p>
+      <div class="links"><a href="showcase/hopper_world_model/report.html">Hopper 报告</a><a href="hopper_guide.md">指南</a></div>
+    </div>
+  </article>
+  <article class="card">
     <a href="showcase/mujoco_world_model/report.html"><img src="showcase/mujoco_world_model/plots/robustness_delay_steps.png" alt="MuJoCo 世界模型策略延迟鲁棒性"></a>
     <div class="body">
       <h3>MuJoCo 倒立摆与世界模型策略 <span class="pill">world model</span></h3>
@@ -160,8 +168,12 @@ rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite<
   <tr><td>完整成果展示（控制 / VLA / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
   <tr><td>可复现基线汇总</td><td><a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">GitHub 渲染版</a></td></tr>
   <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、自适应补丁）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
-  <tr><td>世界模型指南</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a></td></tr>
-  <tr><td>v1.0.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.0.0">GitHub Release</a></td></tr>
+  <tr><td>世界模型指南（倒立摆 + Hopper 足式运动）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/hopper_guide.md">hopper_guide.md</a></td></tr>
+  <tr><td>技术报告（方法、结果、统计与局限）</td><td><a href="technical_report.md">docs/technical_report.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/technical_report.md">GitHub 渲染版</a></td></tr>
+  <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
+  <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
+  <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
+  <tr><td>v1.1.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.1.0">GitHub Release</a></td></tr>
 </table></div>
 
 <footer>

@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v1.0.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。小样本结果仅用于展示评测能力和建立可复现基线，不构成排行榜或显著性结论。
+本文档汇总截至 v1.1.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。小样本结果仅用于展示评测能力和建立可复现基线，不构成排行榜或显著性结论。
 
 ## 1. 运行环境
 
@@ -102,7 +102,7 @@
 | Spatial | SmolVLA base vs Plus | 40.0% | 33.3% | +6.7 pts | [-6.7, +23.3] | 0.741 |
 | Long-10 | SmolVLA base vs Plus | 16.7% | 23.3% | -6.7 pts | [-13.3, 0.0] | 0.491 |
 
-完整 13 组对比与逐条件结果见 [vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 和 [summary.csv](showcase/vla_paired_stats/summary.csv)。多重比较未校正；若做 Bonferroni/Holm 校正，13 组比较均不显著，因此应把 p≈0.03–0.05 视作探索性信号。
+完整 13 组对比与逐条件结果见 [vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 和 [summary.csv](showcase/vla_paired_stats/summary.csv)。汇总表现在同时提供原始 p 与 13 组 family 的 Holm 校正 p（`p_holm`）；Holm 校正后全部不显著，因此 p≈0.03–0.05 只能视作探索性信号。功效与样本量说明见 [statistical_power.md](statistical_power.md)。
 
 ### 6.1 统一动作分块与扩展样本（v1.0.0）
 
@@ -114,7 +114,7 @@
 | SmolVLA (Plus) | 91.7% / 27.1% / 0.295 | 100.0% / 41.7% / 0.417 |
 | pi0 (finetuned) | 66.7% / 47.9% / 0.719 | 83.3% / 47.9% / 0.575 |
 
-12 个聚类单元的配对检验：Goal 上 SmolVLA base vs Plus 配对差 -18.3 pts（95% CI [-26.7, -10.0], p=0.0075），base vs pi0 -20.0 pts（[-31.7, -8.3], p=0.014），Plus vs pi0 -1.7 pts（p=1.000）；Spatial 上三组配对 p 值分别为 0.545 / 0.079 / 0.283，均未达 0.05。完整结果见 [vla_unified/scorecard/report.html](showcase/vla_unified/scorecard/report.html)、[paired_summary.csv](showcase/vla_unified/paired_summary.csv)。
+12 个聚类单元的配对检验：Goal 上 SmolVLA base vs Plus 配对差 -18.3 pts（95% CI [-26.7, -10.0], 原始 p=0.0075, Holm p=0.045），base vs pi0 -20.0 pts（[-31.7, -8.3], 原始 p=0.014, Holm p=0.070），Plus vs pi0 -1.7 pts（p=1.000）；Spatial 上三组配对原始 p 值分别为 0.545 / 0.079 / 0.283，均未达 0.05。完整结果见 [vla_unified/scorecard/report.html](showcase/vla_unified/scorecard/report.html)、[paired_summary.csv](showcase/vla_unified/paired_summary.csv)。
 
 ### 6.2 复合扰动与黑盒自适应补丁试点（v1.0.0）
 
@@ -127,6 +127,21 @@ LIBERO Goal，任务 0/4/7 × 2 初始状态，统一 `action_steps=10`，每条
 | pi0 (finetuned) | 5/6 | 4/6 | 2/6 | 5/6 |
 
 自适应补丁为每回合 12 次查询的黑盒动作偏移最大化试点，不代表最强攻击。完整结果见 [vla_compound_adaptive/report.html](showcase/vla_compound_adaptive/report.html)。
+
+### 6.3 Hopper 足式运动世界模型与策略鲁棒性（v1.1.0）
+
+MuJoCo `Hopper-v5`（11 维观测、3 维动作）；SAC 策略 120k 步；世界模型由 60 episode × 200 步 = 12,000 条转移训练（5 模型集成，val_loss 0.00139867）。世界模型每条件 8 episode × 10 起点（每步长 n=80）；策略每条件 5 种子、最多 1000 步：
+
+| 条件 | h=1 NMSE | h=20 NMSE | 策略生存步数 | 平均前进速度 | 平均回报 | 平均能耗 |
+|---|---:|---:|---:|---:|---:|---:|
+| nominal | 0.0015 | 0.1222 | 191.8 | 1.843 | 544.1 | 146.1 |
+| obs_noise_0.05 | 0.0537 | 0.3498 | 187.4 | 1.875 | 537.6 | 229.8 |
+| action_noise_0.2 | 0.0081 | 0.5886 | 183.8 | 1.866 | 525.7 | 179.7 |
+| action_delay_2 | 0.0637 | 1.4052 | 151.2 | 1.855 | 431.4 | 285.4 |
+| mass_0.9 | 0.0014 | 0.1240 | 195.2 | 1.883 | 561.7 | 155.6 |
+| mass_1.1 | 0.0018 | 0.2520 | 193.4 | 1.796 | 539.5 | 149.6 |
+
+策略在所有条件下最终都会在 1000 步上限前因 Hopper 健康终止，因此 `fall_rate=1.0`，平均生存步数更有区分度；动作延迟 2 步影响最大。完整报告见 [hopper_world_model/report.html](showcase/hopper_world_model/report.html) 与 [hopper_guide.md](hopper_guide.md)。
 
 ## 7. 复现与产物索引
 
@@ -153,4 +168,5 @@ rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite
 - VLA 每个跨套件条件只有 n=6，Wilson/bootstrap 区间均较宽；配对置换检验在 6 个聚类下分辨率有限，且未做多重比较校正。
 - 不同模型的动作分块长度、训练数据与本地推理配置不同，比较混合了模型与配置差异。
 - 所有扰动均为确定性规则扰动，不含优化对抗补丁、自适应攻击、复合多扰动或世界模型策略。
+- 世界模型目前覆盖 MuJoCo 倒立摆与 Hopper 预测；Hopper 上尚未训练模型内策略或 MPC 控制器，也未接入人形/四足控制策略。
 - 基线用于可复现对比与回归测试；论文引用时需按实际实验协议、样本量和版本号报告。

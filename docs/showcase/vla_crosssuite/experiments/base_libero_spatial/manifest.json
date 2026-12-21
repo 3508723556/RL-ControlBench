@@ -2,11 +2,11 @@
   "experiment": "vla-smolvla-libero-subset",
   "description": "Matched 30-episode subset extracted from the full 10-task SmolVLA run (tasks 0/4/7, episodes 0/1, five conditions) for cross-model comparison.",
   "n_episodes": 30,
-  "rl_controlbench_version": "1.0.0",
+  "rl_controlbench_version": "1.1.0",
   "model_path": "~/vla_env/models/smolvla_libero",
   "device": "cuda",
   "model_load_s": 0.0,
-  "updated_utc": "2026-12-21T02:28:52+00:00",
+  "updated_utc": "2026-12-21T03:28:07+00:00",
   "outputs": {
     "episodes": "vla_episodes.csv",
     "summary": "vla_summary.csv",

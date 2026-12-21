@@ -248,4 +248,34 @@ Spatial / Goal 每模型 60 回合；3 模型 × 2 套件共 360 回合。分数
 
 ### CEM/MPC 规划器调参结果（仍为实验性）
 
-`configs/mujoco_pendulum_world_model_mpc.yaml` 在 MuJoCo 倒立摆 13 工况 × 5 种子下评估调参后的 MPC：标称成功率为 0/5、控制能耗明显偏高；因此 MPC 不纳入正式基线，世界模型目前仍只覆盖 MuJoCo 倒立摆。
+`configs/mujoco_pendulum_world_model_mpc.yaml` 在 MuJoCo 倒立摆 13 工况 × 5 种子下评估调参后的 MPC：标称成功率为 0/5、控制能耗明显偏高；因此 MPC 不纳入正式基线，世界模型的策略级验证仍来自 `WorldModelPolicy`（v1.1.0 起新增 Hopper 足式运动世界模型预测与策略评测）。
+
+## v1.1.0 Hopper 足式运动世界模型与统计补强
+
+### Hopper 世界模型 rollout（7 条件 × 8 回合 × 10 起点）
+
+SAC 策略 120k 步（约 709 秒训练；5 种子回报约 544、生存约 192 步）；世界模型 12,000 条转移、5 模型集成、val_loss 0.00139867（训练 8.65 秒）。
+
+| 条件 | h=1 NMSE | h=5 NMSE | h=10 NMSE | h=20 NMSE |
+|---|---:|---:|---:|---:|
+| nominal | 0.0015 | 0.0103 | 0.0203 | 0.1222 |
+| obs_noise_0.02 | 0.0099 | 0.0207 | 0.0387 | 0.1521 |
+| obs_noise_0.05 | 0.0537 | 0.0802 | 0.1293 | 0.3498 |
+| action_noise_0.2 | 0.0081 | 0.0387 | 0.1036 | 0.5886 |
+| action_delay_2 | 0.0637 | 0.3211 | 0.4984 | 1.4052 |
+| mass_0.9 | 0.0014 | 0.0107 | 0.0236 | 0.1240 |
+| mass_1.1 | 0.0018 | 0.0152 | 0.0259 | 0.2520 |
+
+### Hopper 策略鲁棒性（每条件 5 种子）
+
+| 条件 | 平均生存步数 | 平均前进速度 | 平均回报 | 平均能耗 |
+|---|---:|---:|---:|---:|
+| nominal | 191.8 | 1.843 | 544.1 | 146.1 |
+| obs_noise_0.02 | 191.0 | 1.846 | 542.2 | 181.8 |
+| obs_noise_0.05 | 187.4 | 1.875 | 537.6 | 229.8 |
+| action_noise_0.2 | 183.8 | 1.866 | 525.7 | 179.7 |
+| action_delay_2 | 151.2 | 1.855 | 431.4 | 285.4 |
+| mass_0.9 | 195.2 | 1.883 | 561.7 | 155.6 |
+| mass_1.1 | 193.4 | 1.796 | 539.5 | 149.6 |
+
+完整报告见 [showcase/hopper_world_model/report.html](showcase/hopper_world_model/report.html)；说明见 [hopper_guide.md](hopper_guide.md)。统计方面，v1.1.0 为配对检验聚合表增加 Holm 校正 p，并补充 [statistical_power.md](statistical_power.md)：统一协议 Goal 上 base vs Plus 原始 p=0.0075、Holm p=0.045；跨套件 13 组经 Holm 校正后均不显著。

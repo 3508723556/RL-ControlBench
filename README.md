@@ -9,12 +9,12 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-77%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-81%20passed-brightgreen)
 
-🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ （成果展示、评分卡、统计检验与全部实测报告） · 🏆 **排行榜**：https://3508723556.github.io/RL-ControlBench/leaderboard.html
+🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ · 🏆 **排行榜**：https://3508723556.github.io/RL-ControlBench/leaderboard.html · 🇬🇧 [English README](README_EN.md)
 
 ## 可视化总览
 
@@ -43,7 +43,7 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 |---|---|
 | 被控对象 | 双积分器 `double_integrator`、质量-弹簧-阻尼 `spring_damper`、非线性倒立摆 `inverted_pendulum`、MuJoCo 倒立摆小车 `mujoco_inverted_pendulum`（可选依赖） |
 | 具身/VLA 评测 | `embodied` 模块：通过 LeRobot 策略工厂接入 SmolVLA（base / Plus）、pi0 等检查点，在 LIBERO Spatial / Object / Goal / Long-10 上做多任务、多回合闭环评测；支持图像/语言/动作扰动、逐任务统计、分片合并、跨模型对比与鲁棒性评分卡（可选 `[vla]` 依赖） |
-| 世界模型基线 | 动力学集成网络 + 可微 rollout 策略优化（`WorldModelPolicy`）+ 多步 rollout 误差评测（观测噪声、动作噪声、动作延迟、质量摄动）；`rlcb train-world-model` / `train-world-model-policy` / `eval-world-model` |
+| 世界模型基线 | 动力学集成网络（MuJoCo 倒立摆 + Hopper 足式运动）+ 可微 rollout 策略优化（`WorldModelPolicy`）+ 多步 rollout 误差评测；Hopper 上新增生存步数、跌倒率、前进速度、回报与能耗等 locomotion 指标 |
 | 控制器 | PID（带条件积分抗饱和）、LQR（SciPy CARE，支持任意状态维数）、CEM 训练的 tanh 小网络 `cem` |
 | 强化学习接入 | Stable-Baselines3 的 PPO、SAC、TD3、DDPG，统一经过 `Policy` 接口评测 |
 | 鲁棒性工况 | 固定/随机抖动动作延迟、观测噪声、动作噪声、参数相对摄动、常值/正弦/脉冲输入扰动 |
@@ -89,7 +89,8 @@ flowchart LR
 | VLA 全量多任务 | SmolVLA + LIBERO Spatial 全 10 任务 × 3 初始状态 × 7 工况（210 回合） | clean 24/30；模糊/双相机丢失/无关指令均 0/30；50% 遮挡 1/30；5 步延迟 4/30；语言劫持 14/30 | [vla_full](docs/showcase/vla_full/report.html) |
 | VLA 跨套件评分卡 | 3 模型（SmolVLA / SmolVLA-Plus / π0）× 4 套件（Spatial/Object/Goal/Long-10）× 3 任务 × 2 初始状态 × 5 工况（每模型 120 回合） | SmolVLA-Plus 在 Goal 模糊 5/6、延迟 6/6；π0 Object/Goal 平均扰动成功率 70.8%/75.0%；Long-10 对所有模型都最难 | [vla_crosssuite](docs/showcase/vla_crosssuite/scorecard/report.html) |
 | VLA 配对统计检验 | 13 组匹配种子模型对比（每套件 6 个聚类单元，2000 次聚类 bootstrap + 符号翻转置换） | Goal 上 base vs Plus 配对差 -20.0 pts（p=0.034）、base vs π0 -43.3 pts（p=0.034）；未做多重比较校正，仅作探索性证据 | [vla_paired_stats](docs/showcase/vla_paired_stats/report.html) |
-| VLA 统一动作分块 + 扩展样本 | 3 模型 × Spatial/Goal × 3 任务 × 4 初始状态 × 5 条件（每模型每套件 60 回合，n=12/条件，统一 `action_steps=10`） | Goal 上 base vs Plus 配对差 -18.3 pts（p=0.0075）、base vs π0 -20.0 pts（p=0.014）；π0 Spatial 5 步延迟 0/12 | [vla_unified](docs/showcase/vla_unified/scorecard/report.html) |
+| VLA 统一动作分块 + 扩展样本 | 3 模型 × Spatial/Goal × 3 任务 × 4 初始状态 × 5 条件（每模型每套件 60 回合，n=12/条件，统一 `action_steps=10`） | Goal 上 base vs Plus 配对差 -18.3 pts（Holm p=0.045）、base vs π0 -20.0 pts（Holm p=0.070）；π0 Spatial 5 步延迟 0/12 | [vla_unified](docs/showcase/vla_unified/scorecard/report.html) |
+| Hopper 足式运动世界模型 | SAC 策略 120k 步；12,000 条转移训练 5 模型集成（val_loss 0.00140）；7 条件 × 8 回合 rollout + 策略鲁棒性 | 标称 h=20 NMSE 0.122；2 步延迟 1.405；策略平均生存 191.8 步，延迟 2 步降至 151.2 步 | [hopper_world_model](docs/showcase/hopper_world_model/report.html) |
 | VLA 复合扰动/自适应补丁试点 | Goal × 3 任务 × 2 初始状态 × 3 条件（每模型 18 回合，n=6/条件） | 复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6；自适应补丁 base 3/6、Plus 6/6、π0 5/6 | [vla_compound_adaptive](docs/showcase/vla_compound_adaptive/report.html) |
 | VLA 跨模型对比 | 4 个检查点 × 相同 Spatial 任务 0/4/7 × 2 初始状态 × 5 工况（每模型 30 回合） | SmolVLA base clean 6/6、Plus 6/6、HF 版 3/6、π0 3/6；小样本仅作横向对照 | [spatial](docs/showcase/vla_crosssuite/comparisons/spatial/report.html) |
 | VLA 多检查点 | 第二个 SmolVLA 检查点 × 任务 0/4/7 × 2 初始状态 × 5 工况（30 回合） | clean 3/6；5 步延迟 2/6；语言劫持 1/6；模糊与双相机丢失均 0/6 | [vla_smolvla_hf](docs/showcase/vla_smolvla_hf/report.html) |
@@ -100,7 +101,7 @@ flowchart LR
 | 世界模型预测 | 7 条件 × 8 回合 × 10 起点 × 4 步长（2240 条样本） | 标称 h=20 NMSE 0.30；观测噪声 0.05 为 4.10；2 步延迟为 6.66 | [world_model_eval](docs/showcase/world_model_eval/report.html) |
 | 世界模型策略 | 2 种 LQR + WorldModelPolicy × 13 工况 × 5 种子（195 回合） | WorldModelPolicy 标称 100%（RMSE 0.045、能耗 96.2）；1 步延迟 100%；质量 0.9–1.1 100% | [mujoco_world_model](docs/showcase/mujoco_world_model/report.html) |
 
-> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.0.0.md](docs/release_notes_v1.0.0.md)。
+> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.1.0.md](docs/release_notes_v1.1.0.md)。
 
 ## 快速开始
 
@@ -110,12 +111,13 @@ flowchart LR
 # 在项目根目录安装（可编辑模式）
 pip install -e .
 # 或从 GitHub Release 直接安装 wheel（需联网）
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.0.0/rl_controlbench-1.0.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.1.0/rl_controlbench-1.1.0-py3-none-any.whl
 # 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
 # pip install --no-build-isolation -e .
 
-# 查看环境、算法与指标
+# 查看环境、算法与指标；导出内置示例配置
 rlcb list
+rlcb init-config --out configs
 
 # 运行内置演示：3 个对象 × PID/LQR × 28 种工况 × 5 个种子
 rlcb demo --out runs/demo --seeds 5
@@ -139,6 +141,11 @@ rlcb vla-eval --config configs/vla_libero_pi0.yaml --task-suite libero_goal --ep
 # 可选：训练并评测 MuJoCo 世界模型（动力学集成 + 多步 rollout 鲁棒性）
 rlcb train-world-model --out models/world_model_mujoco_pendulum.pt --device auto
 rlcb eval-world-model --model models/world_model_mujoco_pendulum.pt --out runs/world-model-eval --overwrite
+
+# 可选：Hopper 足式运动世界模型与策略鲁棒性（需 [rl,mujoco]）
+rlcb train-hopper-policy --timesteps 120000 --out models/sac_hopper.zip --device auto
+rlcb train-hopper-world-model --policy models/sac_hopper.zip --out models/world_model_mujoco_hopper.pt --device cuda:0
+rlcb eval-hopper --policy models/sac_hopper.zip --world-model models/world_model_mujoco_hopper.pt --out runs/hopper-world-model --overwrite
 
 # 可选：在世界模型内训练策略，并与 LQR 做闭环鲁棒性对比
 rlcb train-world-model-policy --world-model models/world_model_mujoco_pendulum.pt --out models/world_model_policy_mujoco_pendulum.pt --device auto
@@ -243,8 +250,14 @@ rlcb report --run runs/demo
 - [排行榜（统一协议 + 跨套件 + 复合/自适应试点）](docs/leaderboard.html) · [在线排行榜](https://3508723556.github.io/RL-ControlBench/leaderboard.html)
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
 - [可复现基线汇总](docs/benchmark_baseline.md)
+- [v1.1.0 Release Notes](docs/release_notes_v1.1.0.md)
 - [v1.0.0 Release Notes](docs/release_notes_v1.0.0.md)
 - [打包与发布说明（GitHub Release / PyPI）](docs/publishing.md)
+- [English README](README_EN.md)
+- [Hopper 足式运动世界模型指南](docs/hopper_guide.md)
+- [统计功效与样本量说明](docs/statistical_power.md)
+- [技术报告（方法、结果与局限）](docs/technical_report.md)
+- [安全卡（Safety Card）](docs/safety_card.md)
 - [v0.9.0 Release Notes](docs/release_notes_v0.9.0.md)
 - [v0.8.0 Release Notes](docs/release_notes_v0.8.0.md)
 - [v0.7.0 Release Notes](docs/release_notes_v0.7.0.md)
@@ -275,6 +288,10 @@ rlcb report --run runs/demo
 | `rlcb eval-world-model ...` | 评测世界模型在噪声/延迟/质量摄动下的多步 rollout 误差 |
 | `rlcb vla-eval --config FILE` | 在 LIBERO 上闭环评测 LeRobot VLA 策略（SmolVLA / pi0 等）及图像/语言/动作扰动；`--task-ids`、`--episodes`、`--task-suite`、`--max-steps`、`--name`、`--action-steps` 可覆盖配置（需 `[vla]`） |
 | `rlcb vla-merge --inputs DIRS --out DIR` | 合并同一模型的分片结果，去重并重算 Wilson 区间、逐任务统计与报告 |
+| `rlcb init-config --out DIR` | 把内置示例 YAML（demo / VLA / 复合扰动 / 世界模型）复制到目录 |
+| `rlcb train-hopper-policy` | 在 MuJoCo Hopper-v5 上训练 SAC 策略 |
+| `rlcb train-hopper-world-model` | 在 Hopper 轨迹上训练动力学集成世界模型 |
+| `rlcb eval-hopper` | 评测 Hopper 世界模型 rollout 误差与策略 survival/velocity/energy 等 locomotion 指标 |
 | `rlcb vla-compare --inputs DIRS --out DIR` | 汇总多个模型/检查点的 `vla_summary.csv`，生成跨模型对比图与 HTML |
 | `rlcb vla-scorecard --inputs DIRS --out DIR` | 生成鲁棒性评分卡：标称成功率、平均扰动成功率、最差工况、性能下降与保持率 |
 | `rlcb vla-paired --inputs A B --out DIR` | 对两组匹配 run 做聚类 bootstrap 配对差与符号翻转置换检验 |
@@ -343,7 +360,7 @@ RL-ControlBench/
 pytest -q
 ```
 
-测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验）、动作分块覆盖、黑盒自适应视觉补丁与复合扰动配置、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载，共 **77 项** pytest 测试。
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、动作分块覆盖、黑盒自适应视觉补丁与复合扰动配置、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、Hopper 足式环境与世界模型/策略评测，共 **81 项** pytest 测试；CI 还会校验文档链接与 JSON。
 
 ## 许可证与引用
 

@@ -1,0 +1,25 @@
+name: vla-pi0-libero
+description: >-
+  pi0 (lerobot/pi0_libero_finetuned_v044) evaluated on three LIBERO Spatial
+  tasks with two initial states per task and five conditions, matching the
+  HuggingFace SmolVLA comparison subset for cross-architecture evaluation.
+model_path: ~/vla_env/models/pi0_libero_finetuned
+task_suite: libero_spatial
+task_ids: [0, 4, 7]
+n_episodes: 2
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r8
+    image: {blur_radius: 8}
+  - name: both_cameras_blackout
+    image: {camera_dropout: [camera1, camera2]}
+  - name: action_delay_5
+    action_delay_steps: 5
+  - name: language_override
+    language_mode: instruction_override

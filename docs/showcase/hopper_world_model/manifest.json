@@ -1,0 +1,72 @@
+{
+  "experiment": "hopper-world-model-benchmark",
+  "created_utc": "2026-12-21T03:26:52+00:00",
+  "rl_controlbench_version": "1.0.0",
+  "env_id": "mujoco_hopper",
+  "policy_path": "models/sac_hopper.zip",
+  "world_model_path": "models/world_model_mujoco_hopper.pt",
+  "checkpoint_val_loss": 0.0013986666454002261,
+  "conditions": [
+    {
+      "name": "nominal",
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 0,
+      "mass_scale": 1.0
+    },
+    {
+      "name": "obs_noise_0.02",
+      "obs_noise_std": 0.02,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 0,
+      "mass_scale": 1.0
+    },
+    {
+      "name": "obs_noise_0.05",
+      "obs_noise_std": 0.05,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 0,
+      "mass_scale": 1.0
+    },
+    {
+      "name": "action_noise_0.2",
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.2,
+      "action_delay_steps": 0,
+      "mass_scale": 1.0
+    },
+    {
+      "name": "action_delay_2",
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 2,
+      "mass_scale": 1.0
+    },
+    {
+      "name": "mass_0.9",
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 0,
+      "mass_scale": 0.9
+    },
+    {
+      "name": "mass_1.1",
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "action_delay_steps": 0,
+      "mass_scale": 1.1
+    }
+  ],
+  "n_rollout_rows": 2240,
+  "n_policy_episodes": 35,
+  "seed": 0,
+  "outputs": {
+    "world_model_rollouts": "world_model_rollouts.csv",
+    "world_model_summary": "world_model_summary.csv",
+    "policy_episodes": "policy_episodes.csv",
+    "policy_summary": "policy_summary.csv",
+    "rollout_plot": "plots/hopper_rollout_error_vs_horizon.png",
+    "policy_plot": "plots/hopper_policy_robustness.png",
+    "report": "report.html"
+  }
+}

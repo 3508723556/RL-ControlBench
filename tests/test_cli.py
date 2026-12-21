@@ -33,6 +33,22 @@ def test_list_and_validate(capsys):
     assert "planned episodes: 840" in output
 
 
+def test_init_config_writes_bundled_examples(tmp_path, capsys):
+    target = tmp_path / "configs"
+    assert main(["init-config", "--out", str(target)]) == 0
+    assert (target / "demo.yaml").exists()
+    assert (target / "vla_libero_plus.yaml").exists()
+    assert (target / "vla_compound_adaptive.yaml").exists()
+    output = capsys.readouterr().out
+    assert "Example configs written:" in output
+    before = (target / "demo.yaml").read_text(encoding="utf-8")
+    (target / "demo.yaml").write_text("custom", encoding="utf-8")
+    assert main(["init-config", "--out", str(target)]) == 0
+    assert (target / "demo.yaml").read_text(encoding="utf-8") == "custom"
+    assert main(["init-config", "--out", str(target), "--overwrite"]) == 0
+    assert (target / "demo.yaml").read_text(encoding="utf-8") == before
+
+
 def test_run_cli_creates_episode_table(tmp_path, capsys):
     config = _write_tiny_config(tmp_path)
     out_dir = tmp_path / "out"

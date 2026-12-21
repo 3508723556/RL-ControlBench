@@ -2,7 +2,7 @@
 
 本项目面向 2026–2027 年度开源安全奖励计划「原创开源软件赛道·新开发开源项目」。官方通知给出的关键节点是：报名截止 2026-12-24 12:00；2027-03-15 前提交初始数据与项目地址链接且中途不得更换；计分统计周期至 2027-05-31。下列计划按这些节点倒排（具体评分细则以钉钉群资料为准）。
 
-## 当前状态（2026-12-21，v1.0.0）
+## 当前状态（2026-12-21，v1.1.0）
 
 已完成并验证：
 
@@ -11,10 +11,10 @@
 - 固定延迟、随机抖动延迟（`delay_jitter`）、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动
 - 多随机种子、公共随机数、OFAT/网格扫描、95% 置信区间
 - 论文图（PNG/PDF）、Plotly 交互页、PDF/Excel/LaTeX/HTML 报告
-- FastAPI 仪表盘与 JSON API、CLI、77 项 pytest 测试（含 SB3、MuJoCo、世界模型、VLA 多任务/合并/跨模型/评分卡/配对统计/自适应补丁测试）
+- FastAPI 仪表盘与 JSON API、CLI、81 项 pytest 测试 + CI 文档链接/JSON 校验（含 SB3、MuJoCo、世界模型、Hopper、VLA 多任务/合并/跨模型/评分卡/配对统计/自适应补丁测试）
 - **具身/VLA 评测（多模型/多任务/多回合/跨套件/配对统计/自适应试点）**：通用 LeRobot 策略加载（SmolVLA、SmolVLA-Plus、pi0）、统一 `--action-steps`、逐任务统计与热力图、`vla-merge`、`vla-compare`、`vla-scorecard`、`vla-paired`、复合多扰动与黑盒自适应视觉补丁试点；完成 Spatial 10 任务 210 回合、跨套件 4 套件 × 3 模型 360 模型-回合、Spatial/Goal 扩展样本 360 模型-回合（n=12/条件，统一 action_steps=10）、13 组配对检验与复合/自适应 54 回合试点；静态排行榜见 `docs/leaderboard.html`
 - **发布**：v1.0.0 GitHub Release 附 wheel/sdist；**尚未上传 PyPI**（需维护者 PyPI token/Trusted Publisher，见 `docs/publishing.md`）
-- **世界模型评测**：自包含动力学集成网络（7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测（观测噪声、动作噪声、动作延迟、质量摄动）；4090 上完成 2240 条 rollout 样本；**世界模型策略 `WorldModelPolicy`** 在动力学模型内用可微 rollout 训练后在真实 MuJoCo 倒立摆标称 5/5 成功、1 步延迟与 0.9–1.1 质量摄动下 100% 成功（195 回合对比，见 `docs/showcase/mujoco_world_model`）；实验性 CEM/MPC 规划器保留但尚未达到 LQR 级闭环表现
+- **世界模型评测**：自包含动力学集成网络（7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测；**WorldModelPolicy** 在 MuJoCo 倒立摆内训练并对比（195 回合）；**v1.1.0 新增 MuJoCo Hopper 足式运动世界模型与 SAC 策略鲁棒性评测**（12,000 条转移，val_loss 0.00140；7 条件 rollout + survival/velocity/return/energy 指标）；实验性 CEM/MPC 调参后正式测试仍为 0/5 标称成功，继续保留为实验性组件
 - `pip install -e .` 可安装的包结构与复现 manifest
 - 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、世界模型与世界模型策略报告在 `docs/showcase/`（`vla_stress`、`vla_multitask`、`vla_attacks`、`vla_full`、`vla_smolvla_hf`、`vla_pi0`、`vla_model_comparison`、`world_model_eval`、`mujoco_world_model`）
 
@@ -33,6 +33,8 @@
 - [x] 跨 LIBERO 套件（Spatial/Object/Goal/Long-10）评测、SmolVLA-Plus 检查点、鲁棒性评分卡与展示报告（v0.8.0）。
 - [x] 匹配种子配对统计检验（聚类 bootstrap + 符号翻转置换）、`docs/benchmark_baseline.md` 与项目主页（v0.9.0）。
 - [x] 统一动作分块 + Spatial/Goal 扩展样本（n=12）、复合多扰动、黑盒自适应视觉补丁试点、静态排行榜、v1.0.0 wheel/sdist 发布（v1.0.0）。
+- [x] Hopper 足式运动环境、SAC 策略、动力学世界模型、rollout 误差与 survival/velocity/return/energy 指标（v1.1.0）；人形/四足完整控制策略仍待接入。
+- [x] Holm 多重比较校正、统计功效与样本量说明、`rlcb init-config`、英文 README、安全卡与 CI 文档校验（v1.1.0）。
 - [x] 自包含动力学集成世界模型训练与多步 rollout 鲁棒性评测（4090 实测，2240 条 rollout 样本）；规划器闭环效果仍待改进。
 - [ ] 增加足式/人形 MuJoCo 环境的 locomotion 指标族（速度跟踪、生存时间、跌倒率）与适配示例；世界模型目前仍只覆盖倒立摆。
 - [ ] 增加基准回归：`configs/` 中提供可一键复现的延迟、噪声、摄动、扰动四组实验。

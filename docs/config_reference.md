@@ -180,3 +180,5 @@ output:
 | `configs/vla_crosssuite_smolvla.yaml` | SmolVLA base 跨套件评测配置（默认 Object，可用 `--task-suite`/`--max-steps` 覆盖） |
 | `configs/vla_compound_adaptive.yaml` | LIBERO Goal 复合多扰动（视觉+动作、传感器+语言）与黑盒自适应视觉补丁试点配置 |
 | `configs/mujoco_pendulum_world_model_mpc.yaml` | MuJoCo 倒立摆 LQR / WorldModelPolicy / 调参后 CEM-MPC 对比（MPC 仍为实验性） |
+
+Hopper 足式运动通过 CLI 参数配置（`rlcb train-hopper-policy` / `train-hopper-world-model` / `eval-hopper`），条件集合定义在 `embodied/locomotion_world_model.py` 的 `default_hopper_conditions()`；详见 `docs/hopper_guide.md`。

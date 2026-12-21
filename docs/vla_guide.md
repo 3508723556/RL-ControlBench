@@ -412,7 +412,8 @@ conditions:
 - **聚类单元**：`(task_suite, task_id, episode, seed)`（即同一初始状态下的 5 个条件作为一个整体），避免把同一初始状态的重复评测当作独立样本。
 - **置信区间**：对聚类单元做 2000 次 percentile bootstrap，得到配对差的 95% CI。
 - **p 值**：在同一聚类层级做双侧符号翻转置换检验（`(extreme + 1) / (resamples + 1)`）。
-- **多重比较**：`vla-paired` 单独检验一对模型，报告中的 p 值为未校正的探索性结果；同时检验多组时应明确说明并考虑 Holm/Bonferroni 校正。
+- **多重比较**：`vla-paired` 单独检验一对模型；对多组配对做 family 汇总时使用 `adjust_pvalues_holm` 计算 Holm-Bonferroni 校正 p 值（已写入 `paired_summary.csv` 与排行榜）。`vla-paired` 单次报告仍以原始 p 为准，并应同时说明 family 范围。
+- **功效与样本量**：近似功效模拟、最小可达 p 值及“需要多少聚类单元才能稳定检出 15–20 个百分点差异”的说明见 [statistical_power.md](statistical_power.md)。
 
 ### 8.2 跨套件配对结果摘录
 
@@ -431,7 +432,7 @@ conditions:
 解读时必须注意：
 
 - **Goal 套件上的差异在聚类置换检验下出现探索性信号**（p≈0.034–0.050），但在 Object/Spatial/Long-10 上的多数对比未达到 0.05；
-- 这些结果**未做多重比较校正**；13 组比较若做 Bonferroni/Holm 校正，全部不再显著，因此只能作为小样本探索性证据；
+- 这 13 组比较的汇总表同时给出 `p_holm`；经 Holm-Bonferroni 校正后全部不再显著（例如 Goal 上 base vs Plus 的 p_holm=0.483），因此这些结果只能作为小样本探索性证据；
 - 6 个聚类下置换检验的分辨率有限，零宽度的 bootstrap CI（如 `[-20.0, -20.0]`）反映的是每个聚类内差值完全一致，不代表总体不确定性为零；
 - 所有配对检验都混合了动作分块长度、训练数据与模型规模差异，不能据此单独归因于某一因素。
 
@@ -482,22 +483,22 @@ rlcb vla-eval --config configs/vla_libero_pi0.yaml \
 | SmolVLA (Plus) | Goal | 12/12 | 9/12 | 0/12 | 8/12 | 3/12 |
 | pi0 (finetuned) | Goal | 10/12 | 7/12 | 3/12 | 6/12 | 7/12 |
 
-配对统计（12 个聚类单元，2000 次聚类 bootstrap + 双侧符号翻转置换；未做多重比较校正）：
+配对统计（12 个聚类单元，2000 次聚类 bootstrap + 双侧符号翻转置换；同时给出 6 组 family 内的 Holm 校正 p）：
 
-| 套件 | 对比 | A 成功 | B 成功 | 配对差 | 95% bootstrap CI | 置换 p |
-|---|---|---:|---:|---:|---|---:|
-| Spatial | SmolVLA base vs Plus | 35.0% | 40.0% | -5.0 pts | [-15.0, +3.3] | 0.545 |
-| Spatial | SmolVLA base vs pi0 | 35.0% | 51.7% | -16.7 pts | [-30.0, -1.7] | 0.079 |
-| Spatial | SmolVLA Plus vs pi0 | 40.0% | 51.7% | -11.7 pts | [-26.7, +5.0] | 0.283 |
-| Goal | SmolVLA base vs Plus | 35.0% | 53.3% | -18.3 pts | [-26.7, -10.0] | **0.0075** |
-| Goal | SmolVLA base vs pi0 | 35.0% | 55.0% | -20.0 pts | [-31.7, -8.3] | **0.014** |
-| Goal | SmolVLA Plus vs pi0 | 53.3% | 55.0% | -1.7 pts | [-18.3, +16.7] | 1.000 |
+| 套件 | 对比 | A 成功 | B 成功 | 配对差 | 95% bootstrap CI | 原始置换 p | Holm p |
+|---|---|---:|---:|---:|---|---:|---:|
+| Spatial | SmolVLA base vs Plus | 35.0% | 40.0% | -5.0 pts | [-15.0, +3.3] | 0.545 | 1.000 |
+| Spatial | SmolVLA base vs pi0 | 35.0% | 51.7% | -16.7 pts | [-30.0, -1.7] | 0.079 | 0.316 |
+| Spatial | SmolVLA Plus vs pi0 | 40.0% | 51.7% | -11.7 pts | [-26.7, +5.0] | 0.283 | 0.850 |
+| Goal | SmolVLA base vs Plus | 35.0% | 53.3% | -18.3 pts | [-26.7, -10.0] | 0.0075 | **0.045** |
+| Goal | SmolVLA base vs pi0 | 35.0% | 55.0% | -20.0 pts | [-31.7, -8.3] | 0.014 | 0.070 |
+| Goal | SmolVLA Plus vs pi0 | 53.3% | 55.0% | -1.7 pts | [-18.3, +16.7] | 1.000 | 1.000 |
 
 观察与提醒：
 
-- 在统一 `action_steps=10`、4 个初始状态后，Goal 上 SmolVLA-Plus 和 π0 相对 base 的优势更稳定（p=0.0075 / 0.014，12 个聚类下最小可达 p≈0.0005）；Spatial 上的差异仍不显著。
+- 在统一 `action_steps=10`、4 个初始状态后，Goal 上 SmolVLA-Plus 和 π0 相对 base 的优势更稳定（原始 p=0.0075 / 0.014；Goal base vs Plus 经 6 组 Holm 校正后 p=0.045，base vs pi0 为 0.070）；Spatial 上的差异校正后仍不显著。
 - π0 在 `action_steps=10` 时 Spatial 的 5 步延迟为 0/12、语言劫持为 10/12，与之前 `action_steps=50`、2 个初始状态的结果（延迟 3/6、语言劫持 2/6）不同；由于样本量和动作分块同时变化，不能把差异单独归因于动作分块，但这明确说明**动作分块设置会改变跨模型结论**，横向对比应固定 `action_steps`。
-- 6 组配对仍为未校正的探索性检验；Spatial 上 p=0.079 等边缘结果不应被当作确定差异。
+- 即使 Goal base vs Plus 在 Holm 校正后 p=0.045，仍只有 12 个聚类单元且仅覆盖 3 个任务；应结合 [statistical_power.md](statistical_power.md) 的功效分析与置信区间谨慎解读，Spatial 上 p=0.079 等边缘结果不应被当作确定差异。
 
 ### 9.2 复合多扰动
 

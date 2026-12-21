@@ -1,0 +1,26 @@
+name: vla-crosssuite-smolvla
+description: >-
+  Base LIBERO-finetuned SmolVLA (lerobot/smolvla_libero) used for cross-suite
+  robustness evaluation on LIBERO Object, Goal and Long-10 tasks 0/4/7 with
+  two initial states per task and five conditions. The same config is reused
+  with --task-suite and --max-steps overrides.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_object
+task_ids: [0, 4, 7]
+n_episodes: 2
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r8
+    image: {blur_radius: 8}
+  - name: both_cameras_blackout
+    image: {camera_dropout: [camera1, camera2]}
+  - name: action_delay_5
+    action_delay_steps: 5
+  - name: language_override
+    language_mode: instruction_override

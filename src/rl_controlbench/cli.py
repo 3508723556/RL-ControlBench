@@ -42,6 +42,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_validate.add_argument("--config", required=True, type=Path)
     p_validate.set_defaults(func=_cmd_validate)
 
+    p_init = sub.add_parser("init-config", help="Copy bundled example YAML configs to a directory")
+    p_init.add_argument("--out", type=Path, default=Path("configs"))
+    p_init.add_argument("--overwrite", action="store_true")
+    p_init.set_defaults(func=_cmd_init_config)
+
     p_run = sub.add_parser("run", help="Run an experiment from a YAML configuration")
     p_run.add_argument("--config", required=True, type=Path)
     p_run.add_argument("--out", type=Path, default=None)
@@ -167,6 +172,43 @@ def _build_parser() -> argparse.ArgumentParser:
     p_wmp.add_argument("--seed", type=int, default=0)
     p_wmp.add_argument("--device", default="auto")
     p_wmp.set_defaults(func=_cmd_train_world_model_policy)
+
+    p_hopper_policy = sub.add_parser("train-hopper-policy", help="Train a SAC policy on MuJoCo Hopper-v5")
+    p_hopper_policy.add_argument("--timesteps", type=int, default=120000)
+    p_hopper_policy.add_argument("--seed", type=int, default=0)
+    p_hopper_policy.add_argument("--device", default="auto")
+    p_hopper_policy.add_argument("--out", type=Path, default=Path("models/sac_hopper.zip"))
+    p_hopper_policy.set_defaults(func=_cmd_train_hopper_policy)
+
+    p_hopper_wm = sub.add_parser("train-hopper-world-model", help="Train a dynamics world model on Hopper trajectories")
+    p_hopper_wm.add_argument("--policy", type=Path, default=Path("models/sac_hopper.zip"))
+    p_hopper_wm.add_argument("--out", type=Path, default=Path("models/world_model_mujoco_hopper.pt"))
+    p_hopper_wm.add_argument("--episodes", type=int, default=60)
+    p_hopper_wm.add_argument("--steps", type=int, default=200)
+    p_hopper_wm.add_argument("--epochs", type=int, default=30)
+    p_hopper_wm.add_argument("--hidden", type=int, default=256)
+    p_hopper_wm.add_argument("--ensemble-size", type=int, default=5)
+    p_hopper_wm.add_argument("--batch-size", type=int, default=256)
+    p_hopper_wm.add_argument("--lr", type=float, default=1e-3)
+    p_hopper_wm.add_argument("--seed", type=int, default=0)
+    p_hopper_wm.add_argument("--explore-std", type=float, default=0.1)
+    p_hopper_wm.add_argument("--device", default="auto")
+    p_hopper_wm.set_defaults(func=_cmd_train_hopper_world_model)
+
+    p_hopper_eval = sub.add_parser("eval-hopper", help="Evaluate Hopper world-model rollouts and policy robustness")
+    p_hopper_eval.add_argument("--policy", type=Path, default=Path("models/sac_hopper.zip"))
+    p_hopper_eval.add_argument("--world-model", type=Path, default=Path("models/world_model_mujoco_hopper.pt"))
+    p_hopper_eval.add_argument("--out", type=Path, default=Path("runs/hopper-world-model"))
+    p_hopper_eval.add_argument("--episodes", type=int, default=8)
+    p_hopper_eval.add_argument("--steps", type=int, default=200)
+    p_hopper_eval.add_argument("--starts", type=int, default=10)
+    p_hopper_eval.add_argument("--horizons", default="1,5,10,20")
+    p_hopper_eval.add_argument("--policy-episodes", type=int, default=5)
+    p_hopper_eval.add_argument("--policy-steps", type=int, default=1000)
+    p_hopper_eval.add_argument("--seed", type=int, default=0)
+    p_hopper_eval.add_argument("--device", default="auto")
+    p_hopper_eval.add_argument("--overwrite", action="store_true")
+    p_hopper_eval.set_defaults(func=_cmd_eval_hopper)
     return parser
 
 
@@ -195,6 +237,27 @@ def _cmd_validate(args) -> int:
         f"{len(config.policies)} policies | planned episodes: "
         f"{applicable * len(config.conditions) * len(config.seeds)}"
     )
+    return 0
+
+
+def _cmd_init_config(args) -> int:
+    from importlib import resources
+
+    destination = Path(args.out)
+    destination.mkdir(parents=True, exist_ok=True)
+    templates = resources.files("rl_controlbench").joinpath("templates")
+    written = 0
+    for entry in sorted(templates.iterdir(), key=lambda item: item.name):
+        if not entry.name.endswith((".yaml", ".yml")):
+            continue
+        target = destination / entry.name
+        if target.exists() and not args.overwrite:
+            print(f"Skip existing: {target}")
+            continue
+        target.write_text(entry.read_text(encoding="utf-8"), encoding="utf-8")
+        written += 1
+        print(f"Wrote: {target}")
+    print(f"Example configs written: {written} -> {destination}")
     return 0
 
 
@@ -411,6 +474,51 @@ def _cmd_train_world_model_policy(args) -> int:
         f"Saved world-model policy: {meta['out_path']} | iterations {meta['iterations']} | "
         f"final_loss {meta['final_loss']:.4g} | seconds {meta['seconds']} | device {meta['device']}"
     )
+    return 0
+
+
+def _cmd_train_hopper_policy(args) -> int:
+    from .embodied.locomotion_world_model import train_sac_hopper
+
+    out = train_sac_hopper(
+        timesteps=args.timesteps, seed=args.seed, out_path=args.out, device=args.device
+    )
+    print(f"Saved Hopper SAC policy: {out}")
+    return 0
+
+
+def _cmd_train_hopper_world_model(args) -> int:
+    from .embodied.locomotion_world_model import train_hopper_world_model
+
+    meta = train_hopper_world_model(
+        policy_path=args.policy, episodes=args.episodes, max_steps=args.steps,
+        epochs=args.epochs, hidden=args.hidden, ensemble_size=args.ensemble_size,
+        batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
+        device=args.device, out_path=args.out, action_explore_std=args.explore_std,
+    )
+    print(
+        f"Saved Hopper world model: {meta['out_path']} | transitions {meta['n_transitions']} | "
+        f"val_loss {meta['val_loss']:.6g} | collect {meta['collect_s']}s | total {meta['total_s']}s | "
+        f"device {meta['device']}"
+    )
+    return 0
+
+
+def _cmd_eval_hopper(args) -> int:
+    from .embodied.locomotion_world_model import run_hopper_benchmark
+
+    horizons = tuple(int(x) for x in args.horizons.split(",") if x.strip())
+    result = run_hopper_benchmark(
+        policy_path=args.policy, world_model_path=args.world_model, out_dir=args.out,
+        episodes=args.episodes, episode_steps=args.steps, starts=args.starts,
+        horizons=horizons, policy_episodes=args.policy_episodes,
+        policy_steps=args.policy_steps, seed=args.seed, device=args.device,
+        overwrite=args.overwrite,
+    )
+    print(f"Run directory: {result['run_dir']}")
+    print("Policy summary:")
+    print(result["policy_summary"].to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
     return 0
 
 

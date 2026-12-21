@@ -42,6 +42,24 @@ CONDITION_COLUMNS = [
 ]
 
 
+def adjust_pvalues_holm(pvalues: list[float] | np.ndarray) -> list[float]:
+    """Holm-Bonferroni step-down adjusted p-values (family-wise error control)."""
+    values = np.asarray(pvalues, dtype=float).reshape(-1)
+    if values.size == 0:
+        return []
+    if np.any(~np.isfinite(values)) or np.any(values < 0.0) or np.any(values > 1.0):
+        raise ValueError("p-values must be finite and within [0, 1]")
+    order = np.argsort(values, kind="stable")
+    n = values.size
+    adjusted = np.empty(n, dtype=float)
+    running = 0.0
+    for rank, index in enumerate(order):
+        candidate = min(1.0, (n - rank) * float(values[index]))
+        running = max(running, candidate)
+        adjusted[index] = running
+    return [float(v) for v in adjusted]
+
+
 def _read_run(path: str | Path) -> pd.DataFrame:
     run_dir = Path(path)
     episodes_path = run_dir / "vla_episodes.csv"

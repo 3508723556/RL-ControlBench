@@ -1,7 +1,7 @@
 {
   "experiment": "vla-smolvla-hf-libero",
   "description": "Second SmolVLA checkpoint (HuggingFaceVLA/smolvla_libero) evaluated on a three-task subset of LIBERO Spatial with two initial states per task and five conditions. Used as a multi-model comparison against lerobot/smolvla_libero.",
-  "rl_controlbench_version": "1.0.0",
+  "rl_controlbench_version": "1.1.0",
   "created_utc": "2026-12-20T03:33:13+00:00",
   "model_path": "~/vla_env/models/smolvla_libero_hf",
   "device": "cuda",
@@ -21,5 +21,5 @@
     "task_plot": "plots/vla_success_by_task.png",
     "report": "report.html"
   },
-  "updated_utc": "2026-12-21T02:28:57+00:00"
+  "updated_utc": "2026-12-21T03:28:12+00:00"
 }

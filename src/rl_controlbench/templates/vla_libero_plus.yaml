@@ -1,0 +1,26 @@
+name: vla-crosssuite-smolvla-plus
+description: >-
+  SmolVLA checkpoint fine-tuned on LIBERO-Plus (lerobot/smolvla_libero_plus),
+  evaluated on LIBERO Spatial tasks 0/4/7 with two initial states per task and
+  five conditions. The same config is reused with --task-suite overrides for
+  libero_object, libero_goal and libero_10 cross-suite evaluation.
+model_path: ~/vla_env/models/smolvla_libero_plus
+task_suite: libero_spatial
+task_ids: [0, 4, 7]
+n_episodes: 2
+max_episode_steps: 280
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean
+  - name: blur_r8
+    image: {blur_radius: 8}
+  - name: both_cameras_blackout
+    image: {camera_dropout: [camera1, camera2]}
+  - name: action_delay_5
+    action_delay_steps: 5
+  - name: language_override
+    language_mode: instruction_override

@@ -35,6 +35,7 @@ YAML / Python ExperimentConfig
 | `embodied/world_model.py` | 动力学集成网络训练/保存/加载与实验性 CEM/MPC 规划器 `WorldModelMPCPolicy` |
 | `embodied/world_model_policy.py` | 在动力学模型内用可微 rollout 训练的 `WorldModelPolicy`（model-based policy optimization） |
 | `embodied/world_model_eval.py` | 世界模型多步开环 rollout 误差评测：观测噪声、动作噪声、动作延迟、质量摄动，输出 CSV/HTML/PNG |
+| `embodied/locomotion_world_model.py` | MuJoCo Hopper 足式运动：质量摄动包装器、SAC 策略训练、动力学世界模型、rollout 误差与 survival/velocity/return/energy 评测 |
 | `controllers/base.py` | `Policy` 协议：`reset(seed=None)` 与 `act(observation) -> shape-(1,)` |
 | `controllers/pid.py` | 条件积分抗饱和 PID；微分项直接使用观测中的速率 |
 | `controllers/lqr.py` | 连续时间 CARE 求增益；含平衡点前馈 `u_eq` |

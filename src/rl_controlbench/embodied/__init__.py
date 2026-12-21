@@ -22,7 +22,7 @@ from .vla_eval import (
     vla_config_from_dict,
 )
 from .vla_scorecard import build_vla_scorecard, run_vla_scorecard
-from .vla_stats import build_paired_vla_tables, run_paired_vla_comparison
+from .vla_stats import adjust_pvalues_holm, build_paired_vla_tables, run_paired_vla_comparison
 
 __all__ = [
     "LANGUAGE_MODES",
@@ -30,6 +30,7 @@ __all__ = [
     "ImagePerturbation",
     "VLACondition",
     "VLARunConfig",
+    "adjust_pvalues_holm",
     "build_paired_vla_tables",
     "build_vla_scorecard",
     "compare_vla_runs",

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rl-controlbench"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reproducible robustness evaluation and visualization for reinforcement learning and classical control policies."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -48,6 +48,9 @@ rlcb = "rl_controlbench.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+rl_controlbench = ["templates/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -2,6 +2,16 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.1.0] - 2026-12-21
+
+### Added
+
+- MuJoCo Hopper-v5 locomotion support (`embodied/locomotion_world_model.py`, `train-hopper-policy`, `train-hopper-world-model`, `eval-hopper`): mass-perturbable wrapper, SAC policy, dynamics-ensemble world model, rollout-error evaluation and survival/fall-rate/velocity/return/energy policy metrics; checkpoints `models/sac_hopper.zip` and `models/world_model_mujoco_hopper.pt`.
+- Hopper guide and real report (`docs/hopper_guide.md`, `docs/showcase/hopper_world_model/`): 12,000 transitions, val_loss 0.00139867, 7-condition rollout + policy robustness tables.
+- Holm-Bonferroni adjusted p-values (`adjust_pvalues_holm`) in paired aggregate CSVs and leaderboard; `docs/statistical_power.md` + `scripts/power_analysis.py`.
+- `rlcb init-config` with bundled YAML templates in package data; package metadata URLs; `scripts/check_docs.py` and CI docs/JSON/link validation.
+- `README_EN.md`, `docs/safety_card.md`; 81 pytest tests.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

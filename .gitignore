@@ -9,5 +9,6 @@ dist/
 htmlcov/
 runs/
 models/*.zip
+!models/sac_hopper.zip
 *.log
 .DS_Store

@@ -8,6 +8,7 @@ from rl_controlbench.embodied import (
     ImagePerturbation,
     VLACondition,
     VLARunConfig,
+    adjust_pvalues_holm,
     build_paired_vla_tables,
     build_vla_scorecard,
     compare_vla_runs,
@@ -257,6 +258,17 @@ def test_compare_vla_runs_writes_comparison(tmp_path):
         compare_vla_runs([model_a, model_b], tmp_path / "compare2", labels=["same", "same"])
     with pytest.raises(FileExistsError):
         compare_vla_runs([model_a, model_b], tmp_path / "compare", labels=["A", "B"], overwrite=False)
+
+
+def test_holm_pvalue_adjustment():
+    adjusted = adjust_pvalues_holm([0.01, 0.04, 0.03])
+    assert adjusted == pytest.approx([0.03, 0.06, 0.06])
+    assert adjust_pvalues_holm([]) == []
+    assert adjust_pvalues_holm([0.5, 0.9]) == pytest.approx([1.0, 1.0])
+    with pytest.raises(ValueError):
+        adjust_pvalues_holm([0.1, -0.01])
+    with pytest.raises(ValueError):
+        adjust_pvalues_holm([0.1, float("nan")])
 
 
 def test_adaptive_patch_candidates_and_condition_roundtrip():
