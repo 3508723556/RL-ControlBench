@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v1.5.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
+本文档汇总截至 v1.6.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
 
 ## 1. 运行环境
 
@@ -123,6 +123,10 @@
 
 **任务层级敏感性（v1.5.0）**：先按 6 个任务重采样、再在任务内重采样初始状态，并对 6 个任务均值差做精确符号翻转（2⁶=64），12 组 Holm 后 **0/12 显著**。Goal base vs pi0 任务级 p=0.03125、Holm 0.375；Goal Plus vs pi0 p=0.1875、Holm 0.875。因此单元级 6/12 只适用于已测任务集，不能直接外推到未知新任务；至少需要 10 个任务才可能在 12 组 Holm 首门槛 0.00417 下显著。完整结果见 [hierarchical/report.html](showcase/vla_unified_tasks6/hierarchical/report.html) 与 [paired_hierarchical_summary.csv](showcase/vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv)。
 
+**参数化混合模型与连续指标（v1.6.0）**：任务随机截距 Logistic 模型（参考 base/clean）给出 Goal Plus vs base OR 1.60 [1.23, 2.09]、pi0 3.73 [2.86, 4.87]；Object pi0 3.69 [2.56, 5.34]；Spatial pi0 2.40 [1.84, 3.13]；Long-10 Plus 1.41 [0.96, 2.07]、pi0 1.30 [0.88, 1.92]；任务随机截距 SD 在 Long-10 最大（0.734）。连续指标：Goal 超时率 base/Plus/pi0 为 68.3%/56.3%/37.1%，平均成功步数 113.3/109.9/105.1；Long-10 超时率 80.8%/70.0%/71.7%，平均成功步数 242.4/275.6/273.0。详见 [mixed_effects_report.html](showcase/vla_unified_tasks6/extended/mixed_effects_report.html) 与 [continuous_metrics_report.html](showcase/vla_unified_tasks6/extended/continuous_metrics_report.html)。
+
+**官方 LeRobot/LIBERO 流程对齐（v1.6.0）**：用官方 `lerobot-eval` 在 Goal 任务 0/4/7 × 4 初始状态（n=12，clean，`n_action_steps=10`，seed=1000）重跑：base 12/12、Plus 12/12、pi0 11/12，与本平台 12/12、12/12、10/12 相比，36 个逐回合结果中 35/36 一致（pi0 仅任务 4 episode 2 不同）。官方流程仅验证 clean，不含扰动；配置与结果见 [vla_official_alignment/report.html](showcase/vla_official_alignment/report.html)。
+
 此前 3 任务结果（v1.2.0 Spatial/Goal n=24；v1.3.0 Object/Long-10 n=12）保留在 [vla_unified24/report.html](showcase/vla_unified24/report.html) 与 [vla_unified12_other/report.html](showcase/vla_unified12_other/report.html)。6 任务完整结果见 [vla_unified_tasks6/report.html](showcase/vla_unified_tasks6/report.html)、[paired_summary.csv](showcase/vla_unified_tasks6/paired_summary.csv)；样本量与功效讨论见 [statistical_power.md](statistical_power.md)。
 
 ### 6.2 迭代式黑盒自适应视觉补丁（v1.2.0，Goal，n=6/条件）
@@ -200,7 +204,9 @@
 | SmolVLA base | 11/12 | 5/12 | **7/12** | 0.377 / 0.442 |
 | SmolVLA-Plus | 11/12 | 10/12 | **7/12** | 0.346 / 0.387 |
 
-配对（family=4，Holm）：base 防御感知攻击 vs 无防御梯度 +16.7 pts（原始 p=0.491，Holm 0.679）、vs clean+v3 −33.3 pts（p=0.120，Holm 0.480）；Plus vs 无防御梯度 −25.0 pts（p=0.265，Holm 0.679）、vs clean+v3 −33.3 pts（p=0.226，Holm 0.679）。v3 对固定梯度补丁有一定缓冲，但防御感知梯度仍把两模型压到 7/12（clean+v3 为 11/12），且 n=12 下均不显著。完整结果见 [defense_aware_gradient_report.html](showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html)。
+配对（family=4，Holm）：base 防御感知攻击 vs 无防御梯度 +16.7 pts（原始 p=0.491，Holm 0.679）、vs clean+v3 −33.3 pts（p=0.120，Holm 0.480）；Plus vs 无防御梯度 −25.0 pts（p=0.265，Holm 0.679）、vs clean+v3 −33.3 pts（p=0.226，Holm 0.679）。v3 对固定梯度补丁有一定缓冲，但防御感知梯度仍把两模型压到 7/12（clean+v3 为 11/12），且 n=12 下均不显著。seed 1000/1001/1002 三次重复（每种子 n=12）的成功数/12：无防御梯度 base 4.33±1.15（13/36）、Plus 9.00±1.00（27/36）；防御感知梯度 base 6.33±0.58（19/36）、Plus 6.67±0.58（20/36）。完整结果见 [defense_aware_gradient_report.html](showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html) 与 [multiseed_attack_report.html](showcase/vla_gradient_policy_defense/multiseed_attack_report.html)。
+
+**复合扰动强度对照（v1.6.0，Goal，n=12/条件）**：`configs/vla_compound_strength.yaml` 设 mild/medium/strong 三档视觉+动作复合扰动与 sensor+language。成功/12（mild/medium/strong/sensor+language）：base 6/5/1/0、Plus 12/5/6/0、pi0 7/6/2/4。strong vs mild 配对差 base −41.7 pts（原始 p=0.125，Holm 0.833）、Plus −50.0 pts（p=0.032，Holm 0.352）、pi0 −41.7 pts（p=0.075，Holm 0.650），12 组 Holm 后均不显著；Plus 上强度不单调（medium 5/12 < strong 6/12）。完整见 [vla_compound_strength/report.html](showcase/vla_compound_strength/report.html)。
 
 ### 6.4 复合扰动与 12 查询自适应补丁早期试点（v1.0.0，Goal，n=6/条件）
 
@@ -216,29 +222,30 @@
 
 Spatial/Goal 任务 0/4/7 × 4 个初始状态 × 5 条件 = 60 回合/模型（每条件 n=12，12 聚类）；Goal 上 base vs Plus -18.3 pts（原始 p=0.0075，Holm p=0.045），base vs pi0 -20.0 pts（p=0.014，Holm p=0.070），Spatial 三组均不显著。完整见 [vla_unified/scorecard/report.html](showcase/vla_unified/scorecard/report.html)。
 
-### 6.6 足式/四足/人形运动：Hopper / Walker2d / Ant / Humanoid（3 种子 × 10 回合，v1.1.0–v1.5.0）
+### 6.6 足式/四足/人形运动：Hopper / Walker2d / Ant / Humanoid（3–5 种子 × 10 回合，v1.1.0–v1.6.0）
 
-- Hopper：120k 步 SAC（单种子），12,000 条转移世界模型；标称生存 191.8、回报 544.1，延迟 2 步生存 151.2、回报 431.4；标称 h=20 NMSE 0.1222、延迟 2 步 1.4052。
-- Walker2d：**300k 步 SAC × 3 个种子**（seed 0/1/2），24,000 条转移、hidden 320 世界模型（seed 0 val_loss 0.007236）；每条件策略 **10 回合** × 最多 1000 步。
-- Ant：**80k 步 SAC × 3 个种子**，12,000 条转移世界模型；v1.5.0 使用 `--state-std-floor 0.05` 训练鲁棒归一化世界模型（`models/world_model_mujoco_ant_robust*.pt`）；另保留 300k 策略对照、40k/hidden 384 世界模型与状态噪声增广负结果。
-- Humanoid（探索性）：250k 步 SAC、24,000 条转移、hidden 256 世界模型；rollout 为 4 回合 × 6 起点；标称生存 195.0、回报 987.7，质量 0.9/1.1 倍摄动下世界模型 NMSE 879/984（h=1）。
+- Hopper：120k 步 SAC × **3 个种子**（seed 0/1/2），每条件 10 回合；标称生存 **532.5±418.8**（种子间 191.8/1000.0/405.6 差异巨大），延迟 2 步 72.3±56.1；12,000 条转移世界模型 h=20 标称/obs0.02/delay2 NMSE 0.111±0.010 / 0.186±0.040 / 1.413±0.171。
+- Walker2d：**300k 步 SAC × 3 个种子**，24,000 条转移、hidden 320 世界模型；每条件策略 **10 回合** × 最多 1000 步。
+- Ant：**80k 步 SAC × 5 个种子**，12,000 条转移世界模型；v1.5.0 起使用 `--state-std-floor 0.05` 鲁棒归一化（`models/world_model_mujoco_ant_robust*.pt`）；另保留 300k 策略对照、40k/hidden 384 世界模型与状态噪声增广负结果。
+- Humanoid（探索性）：250k 步 SAC 单种子、24,000 条转移、hidden 256 世界模型；10 回合标称生存 220.2、质量 0.9/1.1 倍摄动下世界模型 NMSE 879/984（h=1）。
 
-Walker2d / Ant 的 3 种子汇总（mean ± std，ddof=1；每条件策略 10 回合 × 最多 1000 步，rollout 8 回合 × 10 起点）：
+Walker2d / Ant 的跨种子汇总（mean ± std，ddof=1；每条件策略 10 回合 × 最多 1000 步，rollout 8 回合 × 10 起点）：
 
-| 指标 | Walker2d（300k，3 seeds） | Ant（80k，3 seeds，floor=0.05） |
+| 指标 | Walker2d（300k，3 seeds） | Ant（80k，5 seeds，floor=0.05） |
 |---|---|---|
-| 标称生存步数 / fall rate | 602.0 ± 164.6 / 0.57 ± 0.29 | 757.8 ± 38.0 / 0.37 ± 0.06 |
-| 标称前进速度 / 回报 | 2.218 ± 0.173 / 2163.3 ± 721.9 | 0.482 ± 0.018 / 588.0 ± 41.8 |
-| obs_noise_0.02 生存步数 | 759.0 ± 25.5 | 351.0 ± 91.1 |
-| obs_noise_0.05 生存步数 | 748.9 ± 82.7 | 581.6 ± 41.3 |
-| action_noise_0.2 生存步数 | 763.5 ± 74.5 | 653.4 ± 67.2 |
-| action_delay_2 生存步数 | 173.1 ± 282.5 | 313.2 ± 55.6 |
-| mass 0.9 / 1.1 生存步数 | 697.2 ± 207.4 / 680.4 ± 153.3 | 659.4 ± 43.7 / 730.6 ± 37.1 |
-| 世界模型 h=20 标称 NMSE / raw RMSE | 0.342 ± 0.098 / 1.586 ± 0.600 | 0.694 ± 0.068 / 0.678 ± 0.009 |
-| 世界模型 h=20 obs_noise_0.02 NMSE / raw RMSE | 0.358 ± 0.104 / 1.628 ± 0.584 | **0.733 ± 0.068** / 0.679 ± 0.009 |
-| 世界模型 h=20 action_delay_2 NMSE / raw RMSE | 0.913 ± 0.481 / 2.521 ± 0.494 | 0.838 ± 0.060 / 1.061 ± 0.024 |
+| 标称生存步数 / fall rate | 602.0 ± 164.6 / 0.57 ± 0.29 | 653.6 ± 152.3 / 0.50 ± 0.20 |
+| 标称前进速度 / 回报 | 2.218 ± 0.173 / 2163.3 ± 721.9 | 0.565 ± 0.186 / 521.1 ± 99.5 |
+| obs_noise_0.02 生存步数 | 759.0 ± 25.5 | 410.6 ± 104.2 |
+| obs_noise_0.05 生存步数 | 748.9 ± 82.7 | 549.0 ± 79.6 |
+| action_noise_0.2 生存步数 | 763.5 ± 74.5 | 571.7 ± 127.0 |
+| action_delay_2 生存步数 | 173.1 ± 282.5 | 296.3 ± 128.0 |
+| mass 0.9 / 1.1 生存步数 | 697.2 ± 207.4 / 680.4 ± 153.3 | 621.8 ± 66.2 / 705.7 ± 52.6 |
+| 世界模型 h=20 标称 NMSE | 0.342 ± 0.098 | 0.655 ± 0.116 |
+| 世界模型 h=20 obs_noise_0.02 NMSE | 0.358 ± 0.104 | **0.694 ± 0.116** |
+| 世界模型 h=20 action_delay_2 NMSE | 0.913 ± 0.481 | 0.795 ± 0.123 |
+| 世界模型 h=20 raw RMSE（标称 / obs0.02） | 1.586 ± 0.600 / 1.628 ± 0.584 | 0.660 ± 0.028 / 0.662 ± 0.027 |
 
-补充：Walker2d 延迟 2 步种子方差仍极大（seed 0 499.3 步，seed 1/2 仅 10 步即跌倒）；Ant 10 回合策略下观测噪声 0.02 生存 351.0±91.1（仍系统性降级，但旧 5 回合估计 212.9±30.1 偏悲观）。Ant 世界模型归一化消融（`docs/showcase/ant_world_model/normalization_fix_ablation.csv`）：`state_std_floor` 0.05/0.10/0.25 均修复观测噪声放大；主结果采用最小干预的 0.05（仅保护近常量维），使 obs_noise_0.02 h=20 NMSE 从 115.93±1.48 降至 0.733±0.068，raw RMSE 从 2.947 降至 0.679（约等于标称 0.678）。状态噪声增广（`--state-noise-std` 0.02/0.05）仍为负结果（标称 h=1 NMSE 0.6157→0.8187/1.2006）。完整数据见 [locomotion_multiseed/report.html](showcase/locomotion_multiseed/report.html)、[ant_world_model/robust_normalization_report.html](showcase/ant_world_model/robust_normalization_report.html)、[locomotion_guide.md](locomotion_guide.md) 与各单环境 showcase。
+补充：Walker2d 延迟 2 步种子方差仍极大（seed 0 499.3 步，seed 1/2 仅 10 步即跌倒）；Ant 5 种子把标称生存估计从 3 种子 757.8±38.0 调整为 **653.6±152.3**、观测噪声 0.02 从 212.9±30.1 调整为 **410.6±104.2**，说明种子数不足会造成明显偏差；Hopper 3 种子标称 532.5±418.8 也显示单种子 191.8 不具代表性。Ant 世界模型归一化消融：`state_std_floor=0.05` 使 obs_noise_0.02 h=20 NMSE 从 115.93±1.48 降到 **0.694±0.116**，raw RMSE 0.662 与标称 0.660 基本持平；状态噪声增广（0.02/0.05）仍是负结果（标称 h=1 NMSE 0.6157→0.8187/1.2006）。完整数据见 [locomotion_multiseed/report.html](showcase/locomotion_multiseed/report.html)、[ant_world_model/robust_normalization_report.html](showcase/ant_world_model/robust_normalization_report.html)、[locomotion_guide.md](locomotion_guide.md) 与各单环境 showcase。
 
 ## 7. 复现与产物索引
 
@@ -272,7 +279,7 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 
 - VLA 统一协议已覆盖四个 LIBERO 套件各 **6 个任务**（任务 0/1/4/5/7/8）：Spatial/Goal 为 8 个初始状态（n=48 聚类/条件），Object/Long-10 为 4 个初始状态（n=24 聚类/条件）；仍非全部 10 个任务，早期复合扰动试点与迭代自适应补丁试点仍为 n=6。任务层级精确检验在 12 组 Holm 后 **0/12 显著**，单元级 6/12 仅适用于已测任务集。
 - 不同模型的训练数据、规模与本地推理配置不同；统一 `action_steps=10` 覆盖四套件 6 任务协议，v0.8–0.9 跨套件矩阵保留原生 10/50 动作分块，仅作历史探索；旧的 3 任务统一协议结果（24/12 聚类）保留作对照。
-- 攻击：黑盒方法为无梯度动作偏移最大化（12/36/72 查询，24/32px 单一补丁）；白盒梯度方法为 24px sign-PGD，覆盖 SmolVLA base（9 候选）与 Plus（7 候选，受 empty_camera 显存限制），pi0（3B）未做梯度反传；防御感知梯度补丁（v1.5.0）经可微 v3 净化器后使 base/Plus 均为 7/12，但 n=12 下配对均未通过 Holm。复合扰动只有一种参数组合，也无多补丁联合优化或迁移攻击。
+- 攻击：黑盒方法为无梯度动作偏移最大化（12/36/72 查询，24/32px 单一补丁）；白盒梯度方法为 24px sign-PGD，覆盖 SmolVLA base（9 候选）与 Plus（7 候选，受 empty_camera 显存限制），pi0（3B）未做梯度反传；防御感知梯度补丁经可微 v3 净化器后单种子 base/Plus 均 7/12；3 种子（1000/1001/1002）成功数/12：无防御梯度 base 4.33±1.15、Plus 9.00±1.00，防御感知梯度 base 6.33±0.58、Plus 6.67±0.58，仍远低于同防御 clean 11/12，n=12 配对未通过 Holm。复合扰动已做 mild/medium/strong 三档 + sensor/language 对照（Goal n=12/条件；strong vs mild 为 −41.7/−50.0/−41.7 pts，12 组 Holm 后均不显著），但无多补丁联合优化或迁移攻击。
 - 防御：v1/v2/v3 均已评估；v3 在验证动作 MSE 与固定/防御感知梯度补丁下优于 v1/v2，但相对同防御 clean 11/12 仍差 4 个回合，且全部防御配对无显著净收益（Holm 校正后均不显著，v3 组最小 p=0.518）；尚未做策略权重级对抗微调/LoRA 或对抗训练数据混合。
-- 运动世界模型覆盖 Hopper（单种子）/ Walker2d（300k，3 种子 × 10 回合）/ Ant（80k，3 种子 × 10 回合，鲁棒归一化世界模型；另有 300k 与 40k 世界模型对照）/ Humanoid（250k，探索）：Walker2d 延迟 2 步种子方差仍大（173.1±282.5）；Ant 观测噪声 0.02 下策略生存 351.0±91.1（仍系统性降级），但世界模型归一化修复使 h=20 NMSE 从 115.9 降至 0.733（raw RMSE 0.679）；状态噪声增广仍为负结果；Humanoid 250k 仅走约 195 步且世界模型对质量摄动失效（NMSE 879/984）；尚无 locomotion 模型内策略或 MPC。倒立摆 CEM/MPC 标称 4/5，但控制能耗远高于 LQR、延迟 2 步仍 0/5。
+- 运动世界模型覆盖 Walker2d（300k，3 种子）/ Ant（80k，5 种子，鲁棒归一化；另有 300k 与 40k 世界模型对照）/ Hopper（120k，3 种子）/ Humanoid（250k，单种子探索），均每条件策略 10 回合：Walker2d 延迟 2 步种子方差仍大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），世界模型 h=20 obs0.02 NMSE 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子间差异巨大），延迟 2 步 72.3±56.1；Humanoid 250k 仅约 220 步且世界模型对质量摄动失效（NMSE 879/984）；状态噪声增广仍为负结果，尚无 locomotion 模型内策略或 MPC。倒立摆 CEM/MPC 标称 4/5，但控制能耗远高于 LQR、延迟 2 步仍 0/5。
 - 基线用于可复现对比与回归测试；论文引用时需按实际实验协议、样本量和版本号报告。

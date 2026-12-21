@@ -156,6 +156,10 @@ output:
 
 若输出目录非空且未指定 `--overwrite`，运行器会拒绝覆盖。
 
+## 命令行覆盖
+
+`rlcb vla-eval` 可在不修改 YAML 的情况下覆盖常用字段：`--task-suite`、`--task-ids`、`--episodes`、`--episode-start`、`--max-steps`、`--action-steps`、`--model-path`、`--seed`、`--name`。其中 `--seed` 会覆盖配置中的 `seed`，便于梯度/防御攻击的多种子重复；实际解析结果写入运行目录的 `config.resolved.json`。
+
 ## 内置配置
 
 | 配置 | 用途 |
@@ -179,6 +183,7 @@ output:
 | `configs/vla_libero_plus.yaml` | SmolVLA-Plus（LIBERO-Plus 微调）× 任务 0/4/7 × 2 初始状态 × 5 工况 |
 | `configs/vla_crosssuite_smolvla.yaml` | SmolVLA base 跨套件评测配置（默认 Object，可用 `--task-suite`/`--max-steps` 覆盖） |
 | `configs/vla_compound_adaptive.yaml` | LIBERO Goal 复合多扰动（视觉+动作、传感器+语言）与黑盒自适应视觉补丁试点配置 |
+| `configs/vla_compound_strength.yaml` | 复合扰动强度对照：mild / medium / strong 视觉+动作组合与 sensor+language（Goal，n=12/条件） |
 | `configs/vla_adaptive_iterative.yaml` | 迭代式自适应补丁 12 vs 36 查询（Goal，n=6/条件） |
 | `configs/vla_defense.yaml` | 防御 v1（CNN purifier / median3+EMA / 12/36 查询防御感知补丁，Goal，n=12/条件） |
 | `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |

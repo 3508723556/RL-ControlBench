@@ -2,6 +2,20 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.6.0] - 2026-12-21
+
+### Added
+
+- Task random-intercept mixed model (`scripts/analyze_vla_mixed_effects.py`, `docs/showcase/vla_unified_tasks6/extended/mixed_effects_report.html`): per-suite Bernoulli-logit `success ~ model + condition + (1 | task_id)` with `statsmodels.BinomialBayesMixedGLM`. Task random-intercept SD 0.368 (Spatial), 0.320 (Goal), 0.323 (Object), 0.734 (Long-10); Goal OR vs SmolVLA base 1.60 [1.23, 2.09] (Plus) and 3.73 [2.86, 4.87] (pi0). This is a parametric complement to the exact task-level test (still 0/12 Holm-significant), not proof of generalization to unseen tasks.
+- Continuous and runtime VLA metrics (`scripts/analyze_vla_continuous.py`, `docs/showcase/vla_unified_tasks6/extended/continuous_metrics_report.html`): Goal timeout rates 68.3% / 56.3% / 37.1% (base / Plus / pi0), Long-10 80.8% / 70.0% / 71.7%; mean successful steps Goal 113.3 / 109.9 / 105.1 and Long-10 242.4 / 275.6 / 273.0; mean episode wall time 8.6–19.3 s. New `vla_episodes.csv` runs add `preprocess_time_s`, `policy_forward_time_s`, `policy_step_ms_mean` (older committed 6-task CSVs lack these telemetry columns).
+- Official `lerobot-eval` clean LIBERO Goal alignment (`docs/showcase/vla_official_alignment/report.html`, configs + per-model official JSON): tasks 0/4/7 × 4 initial states, `n_action_steps=10`, seed=1000. Base 12/12 vs our 12/12, Plus 12/12 vs our 12/12, pi0 11/12 vs our 10/12 — **35/36 episode outcomes agree**; official run covers clean only.
+- 3-seed gradient / defense-aware gradient attack repeat (seeds 1000/1001/1002 → `docs/showcase/vla_gradient_policy_defense/multiseed_attack_report.html`): success per 12, mean±sd: undefended gradient base 4.33±1.15 (pooled 13/36), Plus 9.00±1.00 (27/36); defense-aware gradient base 6.33±0.58 (19/36), Plus 6.67±0.58 (20/36). Defense remains purifier-only and does not close the gap to same-defense clean 11/12.
+- Compound perturbation strength sweep (`configs/vla_compound_strength.yaml`, `docs/showcase/vla_compound_strength/report.html`): Goal n=12/condition; mild/medium/strong visual+action + sensor_language. Success /12: base 6/5/1/0, Plus 12/5/6/0, pi0 7/6/2/4. Strong vs mild is −41.7 / −50.0 / −41.7 pts, none Holm-significant (minimum Holm 0.352); Plus severity response is non-monotonic.
+- Locomotion multi-seed expansion (`docs/showcase/locomotion_multiseed/`): Ant 80k × **5 seeds** nominal survival 653.6±152.3, obs-noise 0.02 410.6±104.2, delay-2 296.3±128.0; robust WM (`state_std_floor=0.05`) h=20 obs0.02 NMSE 0.694±0.116, raw RMSE 0.662. Hopper 120k × **3 seeds** nominal 532.5±418.8 (seeds 191.8/1000.0/405.6), delay-2 72.3±56.1. Walker2d stays 3 seeds (nominal 602.0±164.6, delay-2 173.1±282.5); Humanoid stays 1 seed (10-episode nominal 220.2 steps).
+- CLI `rlcb vla-eval --seed` override plus `tests/test_cli.py::test_vla_eval_seed_override`; `statsmodels==0.14.6` / `patsy==1.0.2` added to `requirements-core.lock.txt` and `statsmodels>=0.14` to dev extras.
+- Versioned showcase builders in `scripts/`: `build_showcase_multiseed.py`, `build_showcase_attack_seeds.py`, `build_showcase_compound_strength.py`, `build_showcase_official_alignment.py`; `check_docs_numbers.py` expanded to ~85 assertions; leaderboard prints `(1 seed)` instead of `nan±nan`.
+- Docs: `docs/release_notes_v1.6.0.md`; updated README/README_EN, technical report, benchmark baseline, statistical power, vla guide, locomotion guide, safety card, config reference, roadmap, publishing, landing/showcase/leaderboard. 96 pytest tests.
+
 ## [1.5.0] - 2026-12-21
 
 ### Added

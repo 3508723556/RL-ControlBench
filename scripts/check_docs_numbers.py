@@ -72,6 +72,29 @@ def check() -> list[str]:
             "docs missing link to task-hierarchical report")
     require((SHOW / "vla_unified_tasks6" / "hierarchical" / "report.html").exists(),
             "task-hierarchical report.html missing")
+    me_path = SHOW / "vla_unified_tasks6" / "extended" / "mixed_effects_model_effects.csv"
+    cont_path = SHOW / "vla_unified_tasks6" / "extended" / "continuous_scope_summary.csv"
+    require(me_path.exists() and cont_path.exists(), "extended VLA analysis outputs missing")
+    if me_path.exists():
+        me = pd.read_csv(me_path).set_index(["task_suite", "comparison"])
+        goal_pi0 = me.loc[("libero_goal", "pi0 (finetuned) vs SmolVLA (base)"), "odds_ratio"]
+        require(abs(float(goal_pi0) - 3.73) < 0.05, "Goal pi0 mixed-effects OR changed unexpectedly")
+        require("3.73" in combined, "docs missing mixed-effects OR 3.73")
+        require("mixed_effects_report.html" in combined, "docs missing mixed-effects report link")
+    if cont_path.exists():
+        cont = pd.read_csv(cont_path).set_index(["model", "task_suite", "scope"])
+        require(abs(float(cont.loc[("SmolVLA (base)", "libero_goal", "overall"), "timeout_rate"]) - 0.683) < 0.01,
+                "Goal base timeout rate changed unexpectedly")
+        require("continuous_metrics_report.html" in combined, "docs missing continuous metrics report link")
+    official_path = SHOW / "vla_official_alignment" / "official_clean_goal_summary.csv"
+    require(official_path.exists(), "official LeRobot alignment summary missing")
+    if official_path.exists():
+        official = pd.read_csv(official_path)
+        require(int(official["episode_outcomes_agreed"].sum()) == 35,
+                "official alignment episode agreement changed unexpectedly")
+        require(int(official["official_n_success"].sum()) == 35 and int(official["ours_n_success"].sum()) == 34,
+                "official alignment success totals changed unexpectedly")
+        require("35/36" in combined, "docs missing official alignment 35/36 result")
 
     attack = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "attack_summary.csv")
     for model in ("SmolVLA (base)", "SmolVLA (Plus)"):
@@ -95,6 +118,24 @@ def check() -> list[str]:
                 f"clean+v3 reference changed for {model}")
     gd_pairs = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "gradient_defense_v3_paired.csv")
     require(float(gd_pairs["p_holm"].min()) > 0.05, "defense-aware gradient Holm results changed unexpectedly")
+    ms_attack_path = SHOW / "vla_gradient_policy_defense" / "multiseed_attack_summary.csv"
+    require(ms_attack_path.exists(), "multi-seed attack summary missing")
+    if ms_attack_path.exists():
+        ms_attack = pd.read_csv(ms_attack_path).set_index(["model", "family"])
+        require(abs(float(ms_attack.loc[("SmolVLA (base)", "gradient"), "success_count_mean"]) - 4.333) < 0.01,
+                "multi-seed base gradient success changed")
+        require("4.33±1.15" in combined and "6.67±0.58" in combined,
+                "docs missing multi-seed attack results")
+    compound_path = SHOW / "vla_compound_strength" / "summary.csv"
+    require(compound_path.exists(), "compound strength summary missing")
+    if compound_path.exists():
+        compound = pd.read_csv(compound_path)
+        base_vals = [
+            str(int(compound[(compound["model"] == "SmolVLA (base)") & (compound["condition"] == c)].iloc[0]["n_success"]))
+            for c in ("compound_visual_action_mild", "compound_visual_action_medium", "compound_visual_action_strong", "compound_sensor_language")
+        ]
+        require(base_vals == ["6", "5", "1", "0"], "compound strength counts changed unexpectedly")
+        require("6/5/1/0" in combined, "docs missing compound strength 6/5/1/0")
 
     policy_ms = pd.read_csv(SHOW / "locomotion_multiseed" / "policy_multiseed.csv").set_index(["env", "condition"])
     wm_ms = pd.read_csv(SHOW / "locomotion_multiseed" / "wm_multiseed.csv").set_index(["env", "condition", "horizon"])

@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient attack multi-seed variance</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1120px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.82rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.35rem;text-align:center}
+th{background:#f0f4f8}img{max-width:100%;border:1px solid #e4e7eb}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>白盒/防御感知梯度补丁的随机种子方差（Goal，每种子 n=12）</h1>
+<p><a href="report.html">← 返回梯度攻击与防御报告</a> · <a href="defense_aware_gradient_report.html">防御感知梯度报告</a> · CSV：<a href="multiseed_attack_summary.csv">汇总</a> / <a href="multiseed_attack_per_seed.csv">逐种子</a></p>
+<div class="note">每个种子使用相同任务 0/4/7 与 episode 0–3，但改变 <code>--seed</code>（1000/1001/1002），从而改变补丁初始化与策略流匹配噪声。表中每种子成功数 mean±std（n=3 seeds），并给出池化 36 回合成功率；这是对单一 seed 攻击结果的稳健性检查，不是更大任务覆盖。</div>
+<img src="plots/multiseed_attack_overview.png" alt="Gradient attack multi-seed overview">
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>family</th>
+      <th>seeds</th>
+      <th>success_mean</th>
+      <th>success_std</th>
+      <th>pooled</th>
+      <th>shift</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>gradient</td>
+      <td>3</td>
+      <td>4.3/12</td>
+      <td>1.15</td>
+      <td>13/36 (36.1%)</td>
+      <td>0.363</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>gradient</td>
+      <td>3</td>
+      <td>9.0/12</td>
+      <td>1.00</td>
+      <td>27/36 (75.0%)</td>
+      <td>0.323</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>defense_aware_v3</td>
+      <td>3</td>
+      <td>6.3/12</td>
+      <td>0.58</td>
+      <td>19/36 (52.8%)</td>
+      <td>0.489</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>defense_aware_v3</td>
+      <td>3</td>
+      <td>6.7/12</td>
+      <td>0.58</td>
+      <td>20/36 (55.6%)</td>
+      <td>0.397</td>
+    </tr>
+  </tbody>
+</table>
+</body></html>

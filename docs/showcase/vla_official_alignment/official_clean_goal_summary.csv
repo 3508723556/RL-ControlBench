@@ -1,0 +1,4 @@
+model,official_n_success,official_n,ours_n_success,ours_n,exact_success_count_match,episode_outcomes_agreed,episode_outcomes_compared
+SmolVLA base,12,12,12,12,True,12,12
+SmolVLA-Plus,12,12,12,12,True,12,12
+pi0 finetuned,11,12,10,12,False,11,12

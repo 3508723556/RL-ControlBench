@@ -1,0 +1,20 @@
+{
+  "experiment": "compound-strength-plus",
+  "description": "Compound visual+action perturbation strength sweep on LIBERO Goal tasks 0/4/7 x episodes 0-3 (n=12 per condition): mild, medium and strong blur+shift+brightness+delay+action-noise combinations, plus the sensor+language compound pilot. Evaluated on SmolVLA base, SmolVLA-Plus and pi0 fine-tuned with unified action_steps=10.",
+  "rl_controlbench_version": "1.1.0",
+  "created_utc": "2026-12-21T10:05:27+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.53,
+  "n_episodes": 48,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  }
+}

@@ -1,0 +1,18 @@
+policy:
+  path: /path/to/pi0_libero_finetuned
+  n_action_steps: 10
+env:
+  type: libero
+  task: libero_goal
+  task_ids: [0, 4, 7]
+  observation_height: 128
+  observation_width: 128
+  init_states: true
+  hard_reset: true
+eval:
+  n_episodes: 4
+  batch_size: 1
+  use_async_envs: false
+output_dir: runs/official_goal_pi0
+job_name: official_goal_pi0
+seed: 1000

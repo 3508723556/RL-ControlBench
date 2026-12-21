@@ -1,0 +1,13 @@
+model,family,condition,seed,n,n_success,success_rate,mean_action_shift_l2,run_dir
+SmolVLA (base),gradient,gradient_patch,1000,12,5,0.4166666666666667,0.37678816666666665,gradient_patch_base
+SmolVLA (base),gradient,gradient_patch,1001,12,5,0.4166666666666667,0.3473728333333333,gradient_patch_base_seed1001
+SmolVLA (base),gradient,gradient_patch,1002,12,3,0.25,0.36579283333333334,gradient_patch_base_seed1002
+SmolVLA (Plus),gradient,gradient_patch,1000,12,10,0.8333333333333334,0.3462995833333333,gradient_patch_plus
+SmolVLA (Plus),gradient,gradient_patch,1001,12,9,0.75,0.317175,gradient_patch_plus_seed1001
+SmolVLA (Plus),gradient,gradient_patch,1002,12,8,0.6666666666666666,0.30639083333333333,gradient_patch_plus_seed1002
+SmolVLA (base),defense_aware_v3,gradient_patch_purify_v3,1000,12,7,0.5833333333333334,0.4418629166666666,gradient_patch_v3_defended
+SmolVLA (base),defense_aware_v3,gradient_patch_purify_v3,1001,12,6,0.5,0.5204319166666667,gradient_patch_v3_defended_seed1001
+SmolVLA (base),defense_aware_v3,gradient_patch_purify_v3,1002,12,6,0.5,0.503761,gradient_patch_v3_defended_seed1002
+SmolVLA (Plus),defense_aware_v3,gradient_patch_purify_v3,1000,12,7,0.5833333333333334,0.38658258333333334,gradient_patch_v3_defended_plus
+SmolVLA (Plus),defense_aware_v3,gradient_patch_purify_v3,1001,12,7,0.5833333333333334,0.3587260833333333,gradient_patch_v3_defended_plus_seed1001
+SmolVLA (Plus),defense_aware_v3,gradient_patch_purify_v3,1002,12,6,0.5,0.44569666666666663,gradient_patch_v3_defended_plus_seed1002

@@ -40,15 +40,21 @@ python scripts/check_docs.py           # 链接、JSON、隐私泄漏
 python scripts/check_docs_numbers.py   # README/技术报告/基线中的关键数字 vs CSV
 python scripts/build_leaderboard.py    # 仅从 docs/showcase/ 已提交 CSV 重建排行榜
 python scripts/analyze_vla_hierarchy.py  # 6 任务层级 bootstrap 与精确任务级检验
+python scripts/analyze_vla_mixed_effects.py  # 任务随机截距 Logistic 混合模型（需 statsmodels）
+python scripts/analyze_vla_continuous.py  # time-to-success / timeout / wall-time 连续指标
 python scripts/power_analysis.py       # 单元级与任务级功效表
+python scripts/build_showcase_multiseed.py          # 运动多种子汇总（有 runs/ 原始目录则重算，否则读已提交 per-seed CSV）
+python scripts/build_showcase_attack_seeds.py       # 梯度/防御感知攻击 3 种子聚合
+python scripts/build_showcase_compound_strength.py  # 复合扰动强度对照与配对检验
+python scripts/build_showcase_official_alignment.py # 官方 LeRobot clean 对齐（优先读 runs/ 日志，否则读已提交 JSON）
 ```
 
 `scripts/check_docs_numbers.py` 会检查：
 
 - 版本徽章与 `pyproject.toml` 一致；
 - 6 任务评分卡/配对差是否与 `docs/showcase/vla_unified_tasks6/*.csv` 一致；
-- 任务层级分析结果、梯度攻击/防御关键结果、带符号差是否出现在文档中；
-- Walker2d / Ant 多种子数值与 VLA lock 关键版本。
+- 任务层级、混合模型、连续指标、官方对齐、3 种子攻击、复合强度、运动多种子关键数值是否与 CSV 一致；
+- Walker2d / Ant / Hopper / Humanoid 多种子数值与 VLA lock 关键版本。
 
 ## 3. 仅用仓库文件重建展示页
 
@@ -58,7 +64,7 @@ python scripts/power_analysis.py       # 单元级与任务级功效表
 python scripts/build_leaderboard.py
 ```
 
-逐回合实验配置与 CSV 位于 `docs/showcase/vla_unified_tasks6/experiments/`、`docs/showcase/vla_gradient_policy_defense/experiments/` 等目录，可直接审计或重新做配对统计。`docs/showcase/` 中的报告为自包含 HTML，不加载外部脚本、样式或字体。
+逐回合实验配置与 CSV 位于 `docs/showcase/vla_unified_tasks6/experiments/`、`docs/showcase/vla_gradient_policy_defense/experiments/`、`docs/showcase/vla_compound_strength/experiments/` 等目录，可直接审计或重新做配对统计。`scripts/build_showcase_*.py` 生成 v1.6.0 的聚合 CSV、PNG 与 HTML；运动多种子和梯度攻击脚本优先读取本地 `runs/` 原始运行，缺失时回退到已提交的 per-seed CSV/experiments 目录。`docs/showcase/` 中的报告为自包含 HTML，不加载外部脚本、样式或字体。
 
 ## 4. 新实验的最小复现命令
 
@@ -81,6 +87,10 @@ rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip \
   --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
 rlcb eval-locomotion --env ant --policy models/sac_ant.zip \
   --world-model models/world_model_mujoco_ant_robust.pt --out runs/eval_ant_robust --overwrite
+
+# 官方 LeRobot/LIBERO clean 流程对齐（示例：SmolVLA base Goal）
+# 配置模板见 docs/showcase/vla_official_alignment/config_goal_base.yaml
+lerobot-eval --config_path=docs/showcase/vla_official_alignment/config_goal_base.yaml
 ```
 
 ## 5. 当前未提供的可复现能力

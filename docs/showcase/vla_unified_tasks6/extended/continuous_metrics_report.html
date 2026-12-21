@@ -1,0 +1,293 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLA continuous and operational metrics</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1260px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.78rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.3rem;text-align:center}
+th{background:#f0f4f8}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>VLA 连续与运行指标（6 任务协议）</h1>
+<p><a href="../report.html">← 返回 6 任务总览</a> · <a href="mixed_effects_report.html">混合效应模型</a> · CSV：<a href="continuous_scope_summary.csv">clean/perturbed 汇总</a> / <a href="continuous_condition_summary.csv">逐条件</a></p>
+<div class="note">从已提交的逐回合 CSV 直接计算，无需重跑模型。指标包括：成功率、平均成功步数（time-to-success）、超时率（失败且跑满 max_steps）、早失败率（失败且未跑满）、平均回合 wall time（包含环境步进与策略推理，不能等同于纯推理延迟）和平均最大绝对动作。仍缺逐任务轨迹偏差、任务进度与约束违反等需要额外遥测的指标。</div>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>task_suite</th>
+      <th>scope</th>
+      <th>success</th>
+      <th>success_steps</th>
+      <th>timeout</th>
+      <th>early_fail</th>
+      <th>wall_time</th>
+      <th>max_action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_spatial</td>
+      <td>clean</td>
+      <td>85.4%</td>
+      <td>103.2</td>
+      <td>14.6%</td>
+      <td>0.0%</td>
+      <td>8.6</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_spatial</td>
+      <td>perturbed</td>
+      <td>15.1%</td>
+      <td>111.6</td>
+      <td>84.9%</td>
+      <td>0.0%</td>
+      <td>12.4</td>
+      <td>0.997</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_spatial</td>
+      <td>clean</td>
+      <td>95.8%</td>
+      <td>108.0</td>
+      <td>4.2%</td>
+      <td>0.0%</td>
+      <td>8.4</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_spatial</td>
+      <td>perturbed</td>
+      <td>21.4%</td>
+      <td>162.8</td>
+      <td>78.6%</td>
+      <td>0.0%</td>
+      <td>12.7</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_spatial</td>
+      <td>clean</td>
+      <td>66.7%</td>
+      <td>109.7</td>
+      <td>33.3%</td>
+      <td>0.0%</td>
+      <td>10.1</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_spatial</td>
+      <td>perturbed</td>
+      <td>45.3%</td>
+      <td>116.2</td>
+      <td>54.7%</td>
+      <td>0.0%</td>
+      <td>10.7</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_goal</td>
+      <td>clean</td>
+      <td>100.0%</td>
+      <td>97.2</td>
+      <td>0.0%</td>
+      <td>0.0%</td>
+      <td>6.2</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_goal</td>
+      <td>perturbed</td>
+      <td>14.6%</td>
+      <td>140.9</td>
+      <td>85.4%</td>
+      <td>0.0%</td>
+      <td>10.9</td>
+      <td>0.996</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_goal</td>
+      <td>clean</td>
+      <td>100.0%</td>
+      <td>93.2</td>
+      <td>0.0%</td>
+      <td>0.0%</td>
+      <td>6.7</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_goal</td>
+      <td>perturbed</td>
+      <td>29.7%</td>
+      <td>123.9</td>
+      <td>70.3%</td>
+      <td>0.0%</td>
+      <td>11.2</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_goal</td>
+      <td>clean</td>
+      <td>93.8%</td>
+      <td>99.1</td>
+      <td>6.2%</td>
+      <td>0.0%</td>
+      <td>6.8</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_goal</td>
+      <td>perturbed</td>
+      <td>55.2%</td>
+      <td>107.6</td>
+      <td>44.8%</td>
+      <td>0.0%</td>
+      <td>9.1</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_object</td>
+      <td>clean</td>
+      <td>95.8%</td>
+      <td>134.1</td>
+      <td>4.2%</td>
+      <td>0.0%</td>
+      <td>7.8</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_object</td>
+      <td>perturbed</td>
+      <td>18.8%</td>
+      <td>184.7</td>
+      <td>81.2%</td>
+      <td>0.0%</td>
+      <td>11.3</td>
+      <td>0.998</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_object</td>
+      <td>clean</td>
+      <td>95.8%</td>
+      <td>134.9</td>
+      <td>4.2%</td>
+      <td>0.0%</td>
+      <td>7.5</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_object</td>
+      <td>perturbed</td>
+      <td>25.0%</td>
+      <td>190.4</td>
+      <td>75.0%</td>
+      <td>0.0%</td>
+      <td>10.7</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_object</td>
+      <td>clean</td>
+      <td>91.7%</td>
+      <td>135.2</td>
+      <td>8.3%</td>
+      <td>0.0%</td>
+      <td>8.2</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_object</td>
+      <td>perturbed</td>
+      <td>64.6%</td>
+      <td>142.6</td>
+      <td>35.4%</td>
+      <td>0.0%</td>
+      <td>9.2</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_10</td>
+      <td>clean</td>
+      <td>58.3%</td>
+      <td>233.0</td>
+      <td>41.7%</td>
+      <td>0.0%</td>
+      <td>17.6</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_10</td>
+      <td>perturbed</td>
+      <td>9.4%</td>
+      <td>257.0</td>
+      <td>90.6%</td>
+      <td>0.0%</td>
+      <td>19.8</td>
+      <td>0.996</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_10</td>
+      <td>clean</td>
+      <td>75.0%</td>
+      <td>223.9</td>
+      <td>25.0%</td>
+      <td>0.0%</td>
+      <td>14.7</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_10</td>
+      <td>perturbed</td>
+      <td>18.8%</td>
+      <td>327.3</td>
+      <td>81.2%</td>
+      <td>0.0%</td>
+      <td>19.6</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_10</td>
+      <td>clean</td>
+      <td>33.3%</td>
+      <td>273.6</td>
+      <td>66.7%</td>
+      <td>0.0%</td>
+      <td>19.6</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_10</td>
+      <td>perturbed</td>
+      <td>27.1%</td>
+      <td>272.8</td>
+      <td>72.9%</td>
+      <td>0.0%</td>
+      <td>18.5</td>
+      <td>1.000</td>
+    </tr>
+  </tbody>
+</table>
+<p>复现：<code>python scripts/analyze_vla_continuous.py</code>。</p>
+</body></html>

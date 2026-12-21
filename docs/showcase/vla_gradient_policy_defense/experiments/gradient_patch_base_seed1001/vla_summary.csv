@@ -1,0 +1,2 @@
+condition,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+gradient_patch,12,5,0.4166666666666667,0.19326031365875665,0.6804886874504503,214.16666666666666,36.73167657852173

@@ -1,0 +1,47 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Official LeRobot/LIBERO clean alignment</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1120px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.36rem;text-align:center}
+th{background:#f0f4f8}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>官方 LeRobot/LIBERO 评测流程对齐检查（Goal clean）</h1>
+<p><a href="../vla_unified_tasks6/report.html">← 返回 6 任务总览</a> · 数据：<a href="official_clean_goal_summary.csv">official_clean_goal_summary.csv</a></p>
+<div class="note">使用官方 <code>lerobot-eval</code> 对 LIBERO Goal 任务 0/4/7 × 4 个初始状态（n=12）做无扰动评测，<code>n_action_steps=10</code>、seed=1000；SmolVLA 两个检查点使用 <code>rename_map</code> 将 image/image2 映射到 camera1/camera2，pi0 不需要该映射。官方流程仅覆盖 clean 条件；鲁棒性扰动仍是本平台的扩展协议。</div>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>Official</th>
+      <th>Ours</th>
+      <th>exact_success_count_match</th>
+      <th>Episode agreement</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA base</td>
+      <td>12/12</td>
+      <td>12/12</td>
+      <td>True</td>
+      <td>12/12</td>
+    </tr>
+    <tr>
+      <td>SmolVLA-Plus</td>
+      <td>12/12</td>
+      <td>12/12</td>
+      <td>True</td>
+      <td>12/12</td>
+    </tr>
+    <tr>
+      <td>pi0 finetuned</td>
+      <td>11/12</td>
+      <td>10/12</td>
+      <td>False</td>
+      <td>11/12</td>
+    </tr>
+  </tbody>
+</table>
+<p>3 个模型共比较 36 个逐回合结果，其中 <b>35/36</b> 个结果一致（97.2%）。SmolVLA base/Plus 的 clean 成功数完全一致（12/12）；pi0 官方为 11/12、本平台为 10/12，差异在任务 4 的 episode 2（本平台失败、官方成功），其余 11 个 pi0 回合结果一致。</p>
+<p>复现配置见 <code>config_goal_base.yaml</code> / <code>config_goal_plus.yaml</code> / <code>config_goal_pi0.yaml</code>（模型路径替换为本地路径后运行 <code>lerobot-eval --config_path=...</code>）。</p>
+</body></html>

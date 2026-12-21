@@ -8,6 +8,7 @@ th{background:#f0f4f8}img{max-width:100%;border:1px solid #e4e7eb}code{backgroun
 </head><body><h1>Ant 世界模型常量特征归一化修复</h1>
 <p><a href="report.html">← 返回 Ant 基线报告</a> · <a href="robust/report.html">鲁棒归一化完整运行</a> · 数据：<a href="normalization_fix_ablation.csv">normalization_fix_ablation.csv</a></p>
 <div class="note">原实现用 <code>max(std, 1e-3)</code> 归一化状态；Ant 的 105 维观测中有 24 维近似常量（多为接触力），0.02 原始观测噪声会被放大到约 20 个标准化单位，导致观测噪声下 h=1 NMSE 达 96.13、h=20 达 117.49。将 <code>state_std_floor</code> 上调到 0.05（仅保护近常量维）后，同一策略/数据/种子的 h=1 NMSE 降至 0.648、h=20 降至 0.810；更重要的是原始 RMSE 也由 2.094 降到 0.509，说明改善来自模型训练本身，而不只是 NMSE 分母变化。</div>
+<div class="note">本页保留 v1.5.0 的归一化消融（单种子 / 3 种子 × 10 回合）。v1.6.0 的 Ant 5 种子主结果（标称生存 653.6±152.3；世界模型 h=20 obs0.02 NMSE 0.694±0.116，raw RMSE 0.662）见 <a href="../locomotion_multiseed/report.html">locomotion_multiseed/report.html</a>。</div>
 <img src="plots/ant_normalization_fix.png" alt="Ant world model normalization ablation">
 <table class="dataframe">
   <thead>

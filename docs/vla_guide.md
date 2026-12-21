@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）；v1.6.0 新增任务随机截距混合模型、连续/运行指标、官方 LeRobot clean 流程对齐（35/36 逐回合一致）、梯度/防御感知攻击 3 种子重复与复合扰动三档强度对照，并新增 CLI `--seed` 覆盖与运行计时字段。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -713,7 +713,7 @@ rlcb vla-eval --config configs/vla_defense_v3.yaml --model-path ~/vla_env/models
 - 训练：每个 step 对 batch=4 帧施加 `eval_matched` 扰动（15% 保持干净），经 `resunet_v2` 净化后送入冻结 SmolVLA 的 `_get_action_chunk`，损失为“净化后动作块 vs 干净参考动作块”的 MSE；只更新净化器参数（约 22 万），300 步在 4090 上 204 秒；验证动作 MSE **0.3447→0.1671**（约 52% 下降）。
 - 闭环结果（成功/12，purifier 在 base 上训练并 zero-shot 用于三模型）：复合扰动 base 3/12（无防御 5、v1 1、v2 2）、Plus 6/12（无防御 5、v1 3、v2 1）、pi0 5/12（无防御 6、v1 5、v2 6）；36q 自适应 base 5/12（无防御 7）、Plus 7/12（无防御 8）、pi0 10/12（无防御 11）。v3 在复合扰动上点估计优于 v1/v2（且 Plus 略高于无防御），但相对无防御全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无统计显著净收益。完整见 [vla_gradient_policy_defense/report.html](showcase/vla_gradient_policy_defense/report.html)。
 
-## 13. v1.5.0：任务层级推断与防御感知梯度补丁（2026-12-21）
+## 13. v1.5.0–v1.6.0：任务层级推断、混合模型、连续指标、官方对齐与攻击强度
 
 ### 13.1 任务层级 bootstrap 与精确任务级符号翻转
 
@@ -725,8 +725,14 @@ rlcb vla-eval --config configs/vla_defense_v3.yaml --model-path ~/vla_env/models
 
 ```bash
 python scripts/analyze_vla_hierarchy.py
+python scripts/analyze_vla_mixed_effects.py
+python scripts/analyze_vla_continuous.py
 python scripts/power_analysis.py
 ```
+
+参数化补充：`scripts/analyze_vla_mixed_effects.py` 对每个套件拟合任务随机截距 Logistic 混合模型（参考 base/clean）；Goal Plus vs base OR 1.60 [1.23, 2.09]、pi0 3.73 [2.86, 4.87]，Object pi0 3.69 [2.56, 5.34]，Spatial pi0 2.40 [1.84, 3.13]，Long-10 Plus/pi0 分别 1.41 [0.96, 2.07] / 1.30 [0.88, 1.92]。连续指标补充：Goal 超时率 base/Plus/pi0 68.3%/56.3%/37.1%，Long-10 80.8%/70.0%/71.7%；平均成功步数 105–276 步，平均回合 wall time 8.6–19.3 秒。见 [mixed_effects_report.html](showcase/vla_unified_tasks6/extended/mixed_effects_report.html) 与 [continuous_metrics_report.html](showcase/vla_unified_tasks6/extended/continuous_metrics_report.html)。
+
+官方流程对齐：用 `lerobot-eval` 对 Goal clean（任务 0/4/7 × 4 初始状态，n_action_steps=10，seed=1000）重跑，官方/本平台成功数为 base 12/12 vs 12/12、Plus 12/12 vs 12/12、pi0 11/12 vs 10/12，36 个逐回合结果中 35/36 一致（pi0 任务 4 episode 2 一例差异）；官方流程只覆盖 clean 条件。配置与报告见 [vla_official_alignment/report.html](showcase/vla_official_alignment/report.html)。
 
 主要结果（[hierarchical/report.html](showcase/vla_unified_tasks6/hierarchical/report.html)）：12 组配对在任务级 Holm 校正后 **0/12 显著**。Goal base vs pi0 的单元级结果 −31.3 pts（Holm 0.006）在任务级精确检验中 p=0.03125、Holm 0.375；Goal Plus vs pi0 任务级 p=0.1875、Holm 0.875。Goal Plus 全条件成功率 43.8%，95% CI 从单元级 [39.2%, 48.8%] 扩展到任务层级 [32.1%, 55.4%]。6 任务的最小 p 已大于 12 组 Holm 首门槛 0.00417，至少需 10 个任务才可能通过；因此单元级 6/12 只应表述为当前任务集上的证据。原有评分卡中的 Wilson 区间仍是回合级描述性区间，跨任务推断请使用任务层级 CI。
 
@@ -746,4 +752,16 @@ python scripts/power_analysis.py
 | SmolVLA base | 11/12 | 5/12 | **7/12** | 0.377 / 0.442 |
 | SmolVLA-Plus | 11/12 | 10/12 | **7/12** | 0.346 / 0.387 |
 
-配对（family=4，Holm）：base 防御感知 vs 无防御梯度 +16.7 pts（原始 p=0.491，Holm 0.679），vs clean+v3 −33.3 pts（p=0.120，Holm 0.480）；Plus vs 无防御梯度 −25.0 pts（p=0.265，Holm 0.679），vs clean+v3 −33.3 pts（p=0.226，Holm 0.679）。结论：v3 对固定梯度补丁有一定缓冲，但防御感知梯度仍把两模型压到 7/12（clean+v3 为 11/12），且 n=12 下均不显著；完整报告见 [defense_aware_gradient_report.html](showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html)。
+配对（family=4，Holm）：base 防御感知 vs 无防御梯度 +16.7 pts（原始 p=0.491，Holm 0.679），vs clean+v3 −33.3 pts（p=0.120，Holm 0.480）；Plus vs 无防御梯度 −25.0 pts（p=0.265，Holm 0.679），vs clean+v3 −33.3 pts（p=0.226，Holm 0.679）。结论：v3 对固定梯度补丁有一定缓冲，但防御感知梯度仍把两模型压到 7/12（clean+v3 为 11/12），且 n=12 下均不显著；完整报告见 [defense_aware_gradient_report.html](showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html)。3 种子（1000/1001/1002，每种子 n=12）成功数/12：无防御梯度 base 4.33±1.15（13/36）、Plus 9.00±1.00（27/36）；防御感知梯度 base 6.33±0.58（19/36）、Plus 6.67±0.58（20/36），见 [multiseed_attack_report.html](showcase/vla_gradient_policy_defense/multiseed_attack_report.html)。
+
+### 13.3 复合扰动强度对照（`configs/vla_compound_strength.yaml`）
+
+三档视觉+动作复合扰动（mild：blur2/shift8/brightness-0.08/delay2/noise0.05；medium：blur4/shift16/-0.15/delay3/noise0.1；strong：blur6/shift24/-0.25/delay4/noise0.15）与 sensor+language（30% 遮挡 + wrist 黑屏 + 指令覆盖），Goal 任务 0/4/7 × 4 初始状态，n=12/条件、`action_steps=10`：
+
+| 模型 | mild | medium | strong | sensor+language |
+|---|---:|---:|---:|---:|
+| SmolVLA base | 6/12 | 5/12 | 1/12 | 0/12 |
+| SmolVLA-Plus | 12/12 | 5/12 | 6/12 | 0/12 |
+| pi0 微调 | 7/12 | 6/12 | 2/12 | 4/12 |
+
+strong vs mild 配对差为 base −41.7、Plus −50.0、pi0 −41.7 pts；12 组 family 的 Holm 校正后均不显著（最小 0.352），且 Plus 上 medium 低于 strong，说明强度并不严格单调。完整结果见 [vla_compound_strength/report.html](showcase/vla_compound_strength/report.html)。

@@ -854,6 +854,8 @@ def run_vla_benchmark(
                 steps = 0
                 total_reward = 0.0
                 max_abs_action = 0.0
+                preprocess_time_s = 0.0
+                policy_forward_time_s = 0.0
                 instruction = task.language
                 perturbed = perturb_instruction(instruction, condition.language_mode)
                 try:
@@ -921,9 +923,13 @@ def run_vla_benchmark(
                             purifier_by_condition.get(condition.name),
                         )
                         frame = _to_policy_frame(canonical, perturbed, torch)
+                        preprocess_started = time.perf_counter()
                         batch = preprocess(frame)
+                        policy_started = time.perf_counter()
+                        preprocess_time_s += policy_started - preprocess_started
                         with torch.inference_mode():
                             action = policy.select_action(batch)
+                        policy_forward_time_s += time.perf_counter() - policy_started
                         raw_action = _extract_action(postprocess(action), torch)
                         raw_action = smoother.push(raw_action)
                         delayed = buffer.push(raw_action)
@@ -957,6 +963,11 @@ def run_vla_benchmark(
                         "wall_time_s": float(time.time() - started),
                         "episode_return": float(total_reward),
                         "max_abs_action": float(max_abs_action),
+                        "preprocess_time_s": float(preprocess_time_s),
+                        "policy_forward_time_s": float(policy_forward_time_s),
+                        "policy_step_ms_mean": (
+                            float(1000.0 * policy_forward_time_s / steps) if steps > 0 else float("nan")
+                        ),
                         "language_mode": condition.language_mode,
                         "instruction": instruction,
                         "perturbed_instruction": perturbed,

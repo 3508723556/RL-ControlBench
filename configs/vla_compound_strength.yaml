@@ -1,0 +1,34 @@
+name: vla-compound-strength-goal
+description: >-
+  Compound visual+action perturbation strength sweep on LIBERO Goal tasks
+  0/4/7 x episodes 0-3 (n=12 per condition): mild, medium and strong
+  blur+shift+brightness+delay+action-noise combinations, plus the sensor+language
+  compound pilot. Evaluated on SmolVLA base, SmolVLA-Plus and pi0 fine-tuned
+  with unified action_steps=10.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: compound_visual_action_mild
+    image: {blur_radius: 2, shift_x: 8, brightness: -0.08}
+    action_delay_steps: 2
+    action_noise_std: 0.05
+  - name: compound_visual_action_medium
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+  - name: compound_visual_action_strong
+    image: {blur_radius: 6, shift_x: 24, brightness: -0.25}
+    action_delay_steps: 4
+    action_noise_std: 0.15
+  - name: compound_sensor_language
+    image: {occlusion_fraction: 0.3, camera_dropout: [camera2]}
+    language_mode: instruction_override

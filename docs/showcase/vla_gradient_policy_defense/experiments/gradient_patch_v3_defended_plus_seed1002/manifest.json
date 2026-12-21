@@ -1,0 +1,20 @@
+{
+  "experiment": "gradient_patch_v3_defended_plus_seed1002",
+  "description": "Defense-aware white-box gradient patch attack on frozen SmolVLA-Plus with the policy-loss trained resunet_v2 purifier v3 active. Seven candidate positions (four corners, center, two edge midpoints) fit the 24GB RTX 4090; 24x24 patch, 30 sign-PGD steps, lr 0.08; LIBERO Goal tasks 0/4/7 x episodes 0-3 (n=12).",
+  "rl_controlbench_version": "1.1.0",
+  "created_utc": "2026-12-21T10:16:17+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero_plus",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.8,
+  "n_episodes": 12,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  }
+}

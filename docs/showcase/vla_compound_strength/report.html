@@ -1,0 +1,193 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLA compound perturbation strength sweep</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1120px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.36rem;text-align:center}
+th{background:#f0f4f8}img{max-width:100%;border:1px solid #e4e7eb}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>VLA 复合扰动强度对照（Goal，n=12/条件）</h1>
+<p><a href="../index.html">← 返回成果展示</a> · CSV：<a href="summary.csv">summary.csv</a> / <a href="paired_conditions.csv">paired_conditions.csv</a></p>
+<div class="note">三档视觉+动作复合扰动（mild: blur2/shift8/brightness-0.08/delay2/action_noise0.05；medium: blur4/shift16/brightness-0.15/delay3/noise0.1；strong: blur6/shift24/brightness-0.25/delay4/noise0.15），以及传感器+语言组合（30% 遮挡 + wrist 黑屏 + 指令覆盖）。任务 0/4/7 × 4 初始状态，n=12/条件，action_steps=10；配对检验 family=12，Holm 校正。仍只有 3 个任务与有限参数档位。</div>
+<img src="plots/compound_strength_overview.png" alt="Compound perturbation strength sweep">
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>condition</th>
+      <th>success</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>compound_visual_action_mild</td>
+      <td>6/12 (50.0%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>compound_visual_action_medium</td>
+      <td>5/12 (41.7%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>compound_visual_action_strong</td>
+      <td>1/12 (8.3%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>compound_sensor_language</td>
+      <td>0/12 (0.0%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>compound_visual_action_mild</td>
+      <td>12/12 (100.0%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>compound_visual_action_medium</td>
+      <td>5/12 (41.7%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>compound_visual_action_strong</td>
+      <td>6/12 (50.0%)</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>compound_sensor_language</td>
+      <td>0/12 (0.0%)</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>compound_visual_action_mild</td>
+      <td>7/12 (58.3%)</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>compound_visual_action_medium</td>
+      <td>6/12 (50.0%)</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>compound_visual_action_strong</td>
+      <td>2/12 (16.7%)</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>compound_sensor_language</td>
+      <td>4/12 (33.3%)</td>
+    </tr>
+  </tbody>
+</table>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>comparison</th>
+      <th>diff</th>
+      <th>ci</th>
+      <th>raw_p</th>
+      <th>holm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>medium vs mild</td>
+      <td>-8.3 pts</td>
+      <td>[-50.0, +33.3]</td>
+      <td>1.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>strong vs medium</td>
+      <td>-33.3 pts</td>
+      <td>[-58.3, -8.3]</td>
+      <td>0.122</td>
+      <td>0.833</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>strong vs mild</td>
+      <td>-41.7 pts</td>
+      <td>[-75.0, +0.0]</td>
+      <td>0.125</td>
+      <td>0.833</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>sensor_language vs medium</td>
+      <td>-41.7 pts</td>
+      <td>[-66.7, -16.7]</td>
+      <td>0.065</td>
+      <td>0.650</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>medium vs mild</td>
+      <td>-58.3 pts</td>
+      <td>[-83.3, -33.3]</td>
+      <td>0.014</td>
+      <td>0.168</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>strong vs medium</td>
+      <td>+8.3 pts</td>
+      <td>[-33.3, +50.0]</td>
+      <td>1.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>strong vs mild</td>
+      <td>-50.0 pts</td>
+      <td>[-75.0, -25.0]</td>
+      <td>0.032</td>
+      <td>0.352</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>sensor_language vs medium</td>
+      <td>-41.7 pts</td>
+      <td>[-66.7, -16.7]</td>
+      <td>0.067</td>
+      <td>0.650</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>medium vs mild</td>
+      <td>-8.3 pts</td>
+      <td>[-33.3, +16.7]</td>
+      <td>1.000</td>
+      <td>1.000</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>strong vs medium</td>
+      <td>-33.3 pts</td>
+      <td>[-58.3, -8.3]</td>
+      <td>0.119</td>
+      <td>0.833</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>strong vs mild</td>
+      <td>-41.7 pts</td>
+      <td>[-66.7, -16.7]</td>
+      <td>0.075</td>
+      <td>0.650</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>sensor_language vs medium</td>
+      <td>-16.7 pts</td>
+      <td>[-58.3, +33.3]</td>
+      <td>0.726</td>
+      <td>1.000</td>
+    </tr>
+  </tbody>
+</table>
+</body></html>

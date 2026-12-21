@@ -1,0 +1,25 @@
+{
+  "official":91.7,
+  "n_success":11,
+  "n":12,
+  "per_task":{
+    "0":[
+      false,
+      true,
+      true,
+      true
+    ],
+    "4":[
+      true,
+      true,
+      true,
+      true
+    ],
+    "7":[
+      true,
+      true,
+      true,
+      true
+    ]
+  }
+}

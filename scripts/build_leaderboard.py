@@ -222,6 +222,12 @@ def main() -> None:
         for _, r in gd_pairs.iterrows()
     )
 
+    def ms_pm(mean, std, digits: int) -> str:
+        value = f"{float(mean):.{digits}f}"
+        if pd.isna(std):
+            return f"{value} (1 seed)"
+        return f"{value}±{float(std):.{digits}f}"
+
     ms_policy = pd.read_csv(SHOW / "locomotion_multiseed" / "policy_multiseed.csv")
     ms_world = pd.read_csv(SHOW / "locomotion_multiseed" / "wm_multiseed.csv")
     ms_loco_rows = []
@@ -232,12 +238,12 @@ def main() -> None:
         w20 = ms_world[(ms_world["env"] == env) & (ms_world["condition"] == cond) & (ms_world["horizon"] == 20)]
         ms_loco_rows.append(
             f"<tr><td>{env}</td><td><code>{html.escape(cond)}</code></td><td>{int(r['seeds'])}</td>"
-            f"<td>{float(r['survival_mean']):.1f}±{float(r['survival_std']):.1f}</td>"
-            f"<td>{float(r['fall_mean']):.2f}±{float(r['fall_std']):.2f}</td>"
-            f"<td>{float(r['velocity_mean']):.3f}±{float(r['velocity_std']):.3f}</td>"
-            f"<td>{float(r['return_mean']):.1f}±{float(r['return_std']):.1f}</td>"
-            f"<td>{float(w1['nmse_mean'].iloc[0]):.4f}±{float(w1['nmse_std'].iloc[0]):.4f}</td>"
-            f"<td>{float(w20['nmse_mean'].iloc[0]):.4f}±{float(w20['nmse_std'].iloc[0]):.4f}</td></tr>"
+            f"<td>{ms_pm(r['survival_mean'], r['survival_std'], 1)}</td>"
+            f"<td>{ms_pm(r['fall_mean'], r['fall_std'], 2)}</td>"
+            f"<td>{ms_pm(r['velocity_mean'], r['velocity_std'], 3)}</td>"
+            f"<td>{ms_pm(r['return_mean'], r['return_std'], 1)}</td>"
+            f"<td>{ms_pm(w1['nmse_mean'].iloc[0], w1['nmse_std'].iloc[0], 4)}</td>"
+            f"<td>{ms_pm(w20['nmse_mean'].iloc[0], w20['nmse_std'].iloc[0], 4)}</td></tr>"
         )
 
     loco_rows = []
@@ -326,10 +332,10 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </style></head><body><main>
 <h1>RL-ControlBench Leaderboard</h1>
 <p class="lead">当前仓库可验证结果的静态排行榜。不同实验协议分开展示，所有数字可追溯到各运行目录的逐回合 CSV 与配置。</p>
-<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务，早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 任务最小 p=0.03125 大于首门槛 0.00417，单元级结果不能直接外推到新任务。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务，早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 任务最小 p=0.03125 大于首门槛 0.00417，单元级结果不能直接外推到新任务。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）与复合扰动强度对照（mild/medium/strong + sensor/language）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
 
 <h2>1. 统一动作分块 + 四套件 6 任务协议与任务层级分析（v1.5.0，action_steps=10）</h2>
-<p class="lead"><b>任务层级敏感性：</b>按任务有放回重采样、再在任务内重采样初始状态，并对 6 个任务均值差做精确符号翻转；12 组 Holm 后 <b>0/12 显著</b>。例如 Goal base−pi0 单元级 Holm 0.006，但任务级 p=0.03125、Holm 0.375；Goal Plus−pi0 任务级 p=0.1875、Holm 0.875。完整结果：<a href="showcase/vla_unified_tasks6/hierarchical/report.html">任务层级报告</a> · <a href="showcase/vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv">任务层级配对 CSV</a> · <a href="statistical_power.md">功效分析</a>。</p>
+<p class="lead"><b>任务层级敏感性：</b>按任务有放回重采样、再在任务内重采样初始状态，并对 6 个任务均值差做精确符号翻转；12 组 Holm 后 <b>0/12 显著</b>。例如 Goal base−pi0 单元级 Holm 0.006，但任务级 p=0.03125、Holm 0.375；Goal Plus−pi0 任务级 p=0.1875、Holm 0.875。完整结果：<a href="showcase/vla_unified_tasks6/hierarchical/report.html">任务层级报告</a> · <a href="showcase/vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv">任务层级配对 CSV</a> · <a href="statistical_power.md">功效分析</a>。参数化补充：<a href="showcase/vla_unified_tasks6/extended/mixed_effects_report.html">任务随机截距 Logistic 混合模型</a>（Goal pi0 vs base OR 3.73 [2.86, 4.87]）与 <a href="showcase/vla_unified_tasks6/extended/continuous_metrics_report.html">连续指标</a>（Goal 超时率 base 68.3% / Plus 56.3% / pi0 37.1%）；官方 <code>lerobot-eval</code> clean Goal 对齐 <a href="showcase/vla_official_alignment/report.html">35/36 逐回合一致</a>。</p>
 <p class="lead"><b>Spatial / Goal</b>：6 任务 × 8 初始状态（episode 0–7）× 5 条件 = 240 回合/模型/套件，n=48/条件，48 聚类。评分卡与 12 组 family 内 Holm 校正配对检验（单元级）：</p>
 {unified_blocks_24}
 <p class="lead" style="margin-top:.9rem"><b>Object / Long-10</b>：6 任务 × 4 初始状态（episode 0–3）× 5 条件 = 120 回合/模型/套件，n=24/条件，24 聚类。</p>
@@ -367,7 +373,10 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 <tr><th>模型</th><th>配对比较（A − B）</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（4 组内）</th></tr>
 {gd_pair_rows}
 </table></div>
-<p class="lead">v3 对固定梯度补丁有部分缓冲（base 5/12→7/12；Plus 无防御 10/12→7/12），但相对同防御 clean 11/12 均差 4 个回合，且 n=12 下 Holm 均不显著。完整报告：<a href="showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html">防御感知梯度报告</a> · <a href="showcase/vla_gradient_policy_defense/gradient_defense_v3_paired.csv">配对 CSV</a> · <a href="showcase/vla_gradient_policy_defense/report.html">v1.4.0 梯度与防御 v3 报告</a>。</p>
+<p class="lead">v3 对固定梯度补丁有部分缓冲（base 5/12→7/12；Plus 无防御 10/12→7/12），但相对同防御 clean 11/12 均差 4 个回合，且 n=12 下 Holm 均不显著。3 种子（1000/1001/1002）成功数/12：无防御梯度 base 4.33±1.15、Plus 9.00±1.00；防御感知梯度 base 6.33±0.58、Plus 6.67±0.58。完整报告：<a href="showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html">防御感知梯度报告</a> · <a href="showcase/vla_gradient_policy_defense/multiseed_attack_report.html">3 种子攻击方差</a> · <a href="showcase/vla_gradient_policy_defense/report.html">v1.4.0 梯度与防御 v3 报告</a>。</p>
+
+<h3 style="margin-top:1rem">2.2 复合扰动强度对照（v1.6.0，Goal，n=12/条件）</h3>
+<p class="lead">三档视觉+动作（mild/medium/strong）+ sensor/language 成功数/12：base 6/5/1/0、Plus 12/5/6/0、pi0 7/6/2/4。strong vs mild 为 −41.7 / −50.0 / −41.7 pts，12 组 Holm 后均不显著（最小 0.352）；Plus 上 medium 5/12 &lt; strong 6/12，强度并非严格单调。完整报告：<a href="showcase/vla_compound_strength/report.html">复合扰动强度对照</a>。</p>
 
 <h2>3. 迭代式黑盒补丁与攻击缩放/防御 v1/v2（历史对照）</h2>
 <p class="lead">3.1 迭代式黑盒自适应视觉补丁：12 vs 36 次查询（Goal，n=6/条件）。</p>
@@ -390,13 +399,13 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 </table></div>
 <p class="lead">完整报告：<a href="showcase/vla_adaptive_iterative/report.html">迭代自适应补丁</a> · <a href="showcase/vla_attack_defense_v2/report.html">攻击缩放与防御 v2</a> · <a href="showcase/vla_defense/report.html">防御 v1</a>。</p>
 
-<h2>4. 运动控制：3 种子 × 10 回合、Ant 鲁棒归一化与倒立摆 MPC</h2>
-<p class="lead">Walker2d（300k）与 Ant（80k）各训练 3 个种子，表中为 mean±std（样本标准差 ddof=1）；每条件策略 <b>10 回合</b> × 最多 1000 步；世界模型为 5 模型集成，rollout 每条件 8 回合 × 10 起点（每步长 n=80）。Ant 使用 <code>--state-std-floor 0.05</code> 鲁棒归一化世界模型（保护 24 维近常量接触力特征）。</p>
+<h2>4. 运动控制：多随机种子 × 10 回合、Ant 鲁棒归一化与倒立摆 MPC</h2>
+<p class="lead">Walker2d（300k，3 种子）、Ant（80k，5 种子）、Hopper（120k，3 种子）与 Humanoid（250k，单种子探索）每条件策略 <b>10 回合</b> × 最多 1000 步；表中为 mean±std（样本标准差 ddof=1）；世界模型为 5 模型集成，rollout 每条件 8 回合 × 10 起点（每步长 n=80）。Ant 使用 <code>--state-std-floor 0.05</code> 鲁棒归一化世界模型（保护 24 维近常量接触力特征）。</p>
 <div class="scroll"><table>
 <tr><th>环境</th><th>条件</th><th>种子数</th><th>生存步数</th><th>fall rate</th><th>前进速度</th><th>回报</th><th>WM h=1 NMSE</th><th>WM h=20 NMSE</th></tr>
 {''.join(ms_loco_rows)}
 </table></div>
-<p class="lead" style="margin-top:.8rem">Hopper 与 Humanoid 仍为单种子（Humanoid 为探索性基线）：</p>
+<p class="lead" style="margin-top:.8rem">Humanoid 仍为单种子探索性基线：</p>
 <div class="scroll"><table>
 <tr><th>环境</th><th>条件</th><th>平均生存步数</th><th>fall rate</th><th>平均前进速度</th><th>平均回报</th><th>世界模型 h=1 NMSE</th><th>h=20 NMSE</th></tr>
 {''.join(loco_rows)}
@@ -406,7 +415,7 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 <tr><th>MPC 条件</th><th>成功率</th><th>跌倒率</th><th>RMSE</th><th>平均控制能耗</th></tr>
 {mpc_rows}
 </table></div>
-<p class="lead">报告：<a href="showcase/locomotion_multiseed/report.html">Walker2d/Ant 3 种子 × 10 回合</a> · <a href="showcase/ant_world_model/robust_normalization_report.html">Ant 鲁棒归一化消融</a> · <a href="showcase/ant_world_model/noise_augmentation_ablation.csv">Ant 状态噪声增广（负结果）</a> · <a href="showcase/hopper_world_model/report.html">Hopper</a> · <a href="showcase/humanoid_world_model/report.html">Humanoid</a> · <a href="showcase/walker2d_world_model/report.html">Walker2d seed 0</a> · <a href="showcase/ant_world_model/report.html">Ant seed 0</a> · <a href="showcase/mujoco_world_model_mpc/report.html">MPC</a>。</p>
+<p class="lead">报告：<a href="showcase/locomotion_multiseed/report.html">Walker2d 3 / Ant 5 / Hopper 3 / Humanoid 1 种子 × 10 回合</a> · <a href="showcase/ant_world_model/robust_normalization_report.html">Ant 鲁棒归一化消融</a> · <a href="showcase/ant_world_model/noise_augmentation_ablation.csv">Ant 状态噪声增广（负结果）</a> · <a href="showcase/hopper_world_model/report.html">Hopper</a> · <a href="showcase/humanoid_world_model/report.html">Humanoid</a> · <a href="showcase/walker2d_world_model/report.html">Walker2d seed 0</a> · <a href="showcase/ant_world_model/report.html">Ant seed 0</a> · <a href="showcase/mujoco_world_model_mpc/report.html">MPC</a>。</p>
 
 <h2>5. 跨 LIBERO 四套件矩阵（每条件 n=6，原生动作分块，历史探索）</h2>
 <p class="lead">每格为 <b>clean / 平均扰动 / 保持率</b>；动作分块：SmolVLA base 10、SmolVLA-Plus 50、pi0 50。完整定义见 <a href="showcase/vla_crosssuite/scorecard/report.html">跨套件评分卡</a>。</p>
@@ -427,9 +436,9 @@ footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;colo
 <li>“平均扰动成功率”是 4 个非 clean 条件成功率的等权平均；“保持率”= 平均扰动 / clean；clean 为 0 时无定义。</li>
 <li>统一 VLA 协议：四套件各 6 个任务（0/1/4/5/7/8）；Spatial/Goal 为 8 个初始状态（48 聚类，n=48/条件），Object/Long-10 为 4 个初始状态（24 聚类，n=24/条件）。仍非全部 10 个任务；早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。</li>
 <li>统计：单元级 12 组配对中 6 组通过 Holm，但任务层级精确符号翻转（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 个任务最小 p=0.03125 已大于首门槛 0.00417，至少需 10 任务。单元级结果只适用于已测任务集。</li>
-<li>攻击：黑盒（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12）均非最强攻击；pi0 未反传；防御感知梯度下 base/Plus 均 7/12、同防御 clean 11/12，family=4 Holm 均不显著；复合扰动只有一种参数组合，也没有多补丁联合优化或迁移攻击。</li>
+<li>攻击：黑盒（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，3 种子）均非最强攻击；pi0 未反传；3 种子防御感知梯度为 base 6.33±0.58、Plus 6.67±0.58（/12），仍远低于同防御 clean 11/12；复合扰动已对照 mild/medium/strong 三档 + sensor/language，但 12 组 Holm 后均不显著，且未做多补丁联合优化/迁移攻击。</li>
 <li>防御：v1/v2 为测试时图像净化，v3 为策略动作损失训练的输入净化器（策略权重冻结）；v3 在复合扰动上点估计优于 v1/v2，但相对无防御仍无显著收益（全部 21 组防御配对 Holm 后均不显著，p≥0.518）；尚未实现策略权重对抗微调/LoRA。</li>
-<li>运动控制：Walker2d/Ant 为 3 种子 × 10 回合；Walker2d 延迟 2 步种子方差极大（173.1±282.5，seed1/2 仅 10 步）；Ant 策略观测噪声 0.02 生存 351.0±91.1（仍系统性降级），但 <code>state_std_floor=0.05</code> 把世界模型 h=20 obs0.02 NMSE 从 115.93±1.48 降到 0.733±0.068（raw RMSE 0.679 接近标称 0.678）；状态噪声增广仍为负结果。Hopper/Humanoid 为单种子，Humanoid 250k 仅约 195 步；无运动模型内策略或 locomotion MPC。</li>
+<li>运动控制：Walker2d（3 种子）延迟 2 步种子方差极大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），<code>state_std_floor=0.05</code> 使世界模型 h=20 obs0.02 NMSE 为 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子方差极大），延迟 2 步 72.3±56.1；Humanoid 单种子 10 回合标称 220.2 步；状态噪声增广仍为负结果；无运动模型内策略或 locomotion MPC。</li>
 <li>倒立摆 CEM/MPC 标称 4/5，但能耗高、2 步延迟 0/5、观测噪声 0.05 仅 1/5；无跨仿真器或真机验证；无外部真实用户、未上传 PyPI、无构建验证 Docker 镜像。</li>
 <li>完整可复现基线、环境锁与命令见 <a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> 与 <a href="reproducibility.md">docs/reproducibility.md</a>（GitHub 渲染版：<a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">benchmark_baseline.md</a>）。</li>
 </ul>
