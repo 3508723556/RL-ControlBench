@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v1.6.0 Showcase</title>
+<title>RL-ControlBench v1.7.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,11 +24,35 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.6.0</span></h1>
-<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件每套件 6 任务统一协议（n=48/24）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
-<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个套件各 6 个任务：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；单元级 12 组配对中 6 组 Holm 显著，但任务层级精确检验 0/12 显著，单元级结果不能直接外推到新任务。详见 v1.6.0 小节与各报告。</div>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.7.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件每套件 6 任务统一协议（n=48/24）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、世界模型深度集成不确定性与 h=1–100 长时域、VLA 运行遥测、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个套件各 6 个任务：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；单元级 12 组配对中 6 组 Holm 显著，但任务层级精确检验 0/12 显著，单元级结果不能直接外推到新任务。详见 v1.7.0 与 v1.6.0 小节及各报告。</div>
 
-<h2>0. v1.6.0 新增结果</h2>
+<h2>0. v1.7.0 新增结果</h2>
+
+<h3>0.1 世界模型深度集成不确定性与 h=1–100 长时域</h3>
+<p class="lead">5 成员集成逐成员独立滚动，在 Walker2d / Ant（floor=0.05）/ Hopper / Humanoid 的 7 个条件、8 episode × 10 起点上评测 horizon=1/5/10/20/50/100；偶数 episode 校准残差方差、奇数 episode 留出评估高斯 NLL 与卡方覆盖率。</p>
+<div class="scroll"><table>
+<tr><th>标称 NMSE</th><th>h=1</th><th>h=20</th><th>h=50</th><th>h=100</th><th>obs0.02 h=100</th><th>标称 90% 区间实际覆盖率范围（h=1–100）</th></tr>
+<tr><td>Walker2d</td><td>0.036</td><td>0.311</td><td>0.737</td><td>9.406</td><td>8.871</td><td rowspan="4">0%–87.5%（明显低于名义 90%；集成分歧与误差秩相关在 Walker2d 为 0.70–0.88，但 Ant 标称 h=100 为 −0.307）</td></tr>
+<tr><td>Ant</td><td>0.287</td><td>0.452</td><td>0.442</td><td>0.652</td><td>0.729</td></tr>
+<tr><td>Hopper</td><td>0.003</td><td>0.047</td><td>0.250</td><td>58.954</td><td>187.489</td></tr>
+<tr><td>Humanoid</td><td>0.087</td><td>0.366</td><td>1.257</td><td>400.972</td><td>1.55×10⁶</td></tr>
+</table></div>
+<div class="links"><a class="btn" href="world_model_uncertainty/report.html">不确定性与长时域报告</a><a class="btn" href="world_model_uncertainty/long_horizon_summary.csv">长时域 CSV</a><a class="btn" href="world_model_uncertainty/calibration_summary.csv">校准 CSV</a></div>
+
+<h3>0.2 VLA 运行遥测审计（Goal，6 条件 × n=12 = 72 回合/模型）</h3>
+<p class="lead">记录动作 L2、相邻动作变化 L2、饱和率（|a|≥0.99）、策略前向 P50/P95 延迟与峰值已分配显存；三模型统一 action_steps=10、seed=1000。共享 4090 延迟受竞争影响，不是纯推理基准。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>成功率</th><th>策略 P95</th><th>峰值显存</th><th>clean→strong 动作变化 L2</th><th>失败中高动作变化占比</th></tr>
+<tr><td>SmolVLA base</td><td>30.6%</td><td>156.2 ms</td><td>923 MB</td><td>0.099→0.611</td><td>40.0%</td></tr>
+<tr><td>SmolVLA-Plus</td><td>52.8%</td><td>208.4 ms</td><td>937 MB</td><td>0.107→0.586</td><td>58.8%</td></tr>
+<tr><td>pi0 微调</td><td>50.0%</td><td>211.4 ms</td><td>8617 MB</td><td>0.106→0.543</td><td>30.6%</td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">成功数/12（clean / blur / delay5 / language / strong / sensor+language）：base 12/0/8/1/1/0、Plus 12/9/8/3/6/0、pi0 10/7/6/7/2/4。所有失败均为超时；没有回合达到饱和率≥0.5；高动作变化（&gt;2×clean 均值）在成功中仅占 9.1%/21.1%/5.6%。仍缺任务进度、轨迹偏差与语义失败模式分类。</p>
+<div class="links"><a class="btn" href="vla_operational_audit/report.html">运行遥测报告</a><a class="btn" href="vla_operational_audit/summary_by_model.csv">按模型 CSV</a><a class="btn" href="vla_operational_audit/summary_by_condition.csv">按条件 CSV</a></div>
+
+<h2>1. v1.6.0 新增结果</h2>
 
 <h3>0.1 任务层级 bootstrap 与精确任务级符号翻转</h3>
 <p class="lead">先按 6 个任务有放回重采样、再在任务内重采样初始状态；同时对任务均值差做精确符号翻转（2⁶=64 种模式），并在 12 组 family 内做 Holm 校正。Goal 示例：base vs pi0 单元级 −31.3 pts（Holm 0.006），任务级 p=0.03125、Holm 0.375；Plus vs pi0 任务级 p=0.1875、Holm 0.875。6 个任务的最小双侧 p=0.03125 已大于 12 组 Holm 首门槛 0.00417，至少需要 10 个任务。</p>
@@ -90,7 +114,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <p class="lead">v3 用冻结策略动作块 MSE 训练 <code>resunet_v2</code>（120 帧，验证动作 MSE 0.3447→0.1671），在复合扰动上点估计优于 v1/v2，Plus 6/12 略高于无防御 5/12（vs v2 原始 p=0.074，Holm 0.518）；但全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无显著净收益，且策略权重保持冻结。</p>
 <div class="links"><a class="btn" href="vla_gradient_policy_defense/report.html">梯度与防御报告</a><a class="btn" href="vla_gradient_policy_defense/attack_summary.csv">攻击 CSV</a><a class="btn" href="vla_gradient_policy_defense/defense_summary.csv">防御 CSV</a><a class="btn" href="vla_gradient_policy_defense/defense_paired.csv">配对 CSV</a></div>
 
-<h2>1. v1.3.0 及此前统一协议与攻击/防御演进</h2>
+<h2>2. v1.3.0 及此前统一协议与攻击/防御演进</h2>
 
 <h3>1.1 统一动作分块 + 四套件协议（action_steps=10）</h3>
 <p class="lead"><b>Spatial / Goal（n=24/条件，24 聚类）</b>：任务 0/4/7 × 8 个初始状态 × 5 条件 = 120 回合/模型/套件。评分卡（clean / 平均扰动 / 保持率）：</p>
@@ -172,7 +196,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
   <a class="btn" href="../locomotion_guide.md">运动指南</a>
 </div>
 
-<h2>2. VLA 历史与探索性结果（v0.3–v1.1）</h2>
+<h2>3. VLA 历史与探索性结果（v0.3–v1.1）</h2>
 <div class="scroll"><table>
 <tr><th>实验</th><th>回合</th><th>clean</th><th>重度视觉退化</th><th>动作延迟 5 步</th><th>语言扰动</th><th>报告</th></tr>
 <tr><td>10 任务全量（SmolVLA, 10 任务 × 3 初始状态 × 7 工况）</td><td>210</td><td>24/30</td><td>模糊 0/30；遮挡 1/30；双相机丢失 0/30</td><td>4/30</td><td>劫持 14/30；无关指令 0/30</td><td><a href="vla_full/report.html">HTML</a></td></tr>
@@ -213,7 +237,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
   <a class="btn" href="vla_paired_stats/report.html">v0.9 配对统计（13 组）</a>
 </div>
 
-<h2>3. 控制基准与倒立摆世界模型</h2>
+<h2>4. 控制基准与倒立摆世界模型</h2>
 <div class="grid">
   <div class="card"><h3>标称工况</h3><div class="metric">100%</div><p>三种对象 PID/LQR 全部稳定；双积分器/弹簧阻尼器/倒立摆均通过容差驻留判据。</p></div>
   <div class="card"><h3>延迟敏感性</h3><div class="metric">1–2 步</div><p>50–100 ms 动作延迟即足以让默认整定失效；不同对象与整定的延迟裕度不同。</p></div>
@@ -230,8 +254,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
   <a class="btn" href="ant_world_model/report.html">Ant</a>
 </div>
 
-<h2>4. 复现入口</h2>
+<h2>5. 复现入口</h2>
 <p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 与 <a href="../reproducibility.md">reproducibility.md</a> 配置；分片用 <code>rlcb vla-merge</code> 合并、跨模型用 <code>rlcb vla-compare</code> 对比、评分卡用 <code>rlcb vla-scorecard</code> 生成、配对检验用 <code>rlcb vla-paired</code>，任务层级分析运行 <code>python scripts/analyze_vla_hierarchy.py</code>；防御配置见 <code>configs/vla_defense.yaml</code>、<code>vla_defense_v2.yaml</code>、<code>vla_defense_v3.yaml</code> 与 <code>rlcb train-vla-purifier</code> / <code>rlcb train-vla-defense</code>；攻击见 <code>configs/vla_attack_scaling.yaml</code>、<code>vla_gradient_attack.yaml</code>、<code>vla_gradient_attack_v3_defended.yaml</code>；运动世界模型运行 <code>rlcb train-locomotion-world-model</code> / <code>rlcb eval-locomotion</code>（Ant 推荐 <code>--state-std-floor 0.05</code>）。</p>
-<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v1.6.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code>、<code>docs/technical_report.md</code> 与 <code>docs/reproducibility.md</code>。</p>
+<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v1.7.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code>、<code>docs/technical_report.md</code> 与 <code>docs/reproducibility.md</code>。</p>
 <footer>RL-ControlBench Contributors · MIT License · 本页及所有报告均为离线自包含文件，不加载外部脚本、样式或字体。</footer>
 </main></body></html>

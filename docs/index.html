@@ -50,8 +50,9 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.6.0</span>
-    <span class="badge">96 pytest tests</span>
+    <span class="badge">version v1.7.0</span>
+    <span class="badge">97 pytest tests</span>
+    <span class="badge">GHCR CPU Docker image</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
     <span class="badge">Linux + RTX 4090 verified</span>
@@ -63,11 +64,27 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="stat"><b>4</b><span>LIBERO 套件统一协议（每套件 6 任务；n=48 / n=24）</span></div>
   <div class="stat"><b>4</b><span>MuJoCo 运动环境（Walker2d 3 / Ant 5 / Hopper 3 / Humanoid 1 种子）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
-  <div class="stat"><b>96</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>97</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
 <div class="grid2">
+  <article class="card">
+    <a href="showcase/world_model_uncertainty/report.html"><img src="showcase/world_model_uncertainty/plots/long_horizon_nmse.png" alt="World-model ensemble uncertainty and long-horizon NMSE"></a>
+    <div class="body">
+      <h3>世界模型深度集成不确定性与 h=1–100 长时域 <span class="pill orange">v1.7.0</span></h3>
+      <p>5 成员集成逐成员独立滚动，h=1–100、7 条件 × 8 episode × 10 起点。标称 h=100 NMSE：Walker2d 9.41、Ant 0.65、Hopper 58.95、Humanoid 400.97；obs0.02 下 8.87 / 0.73 / 187.5 / 1.55×10⁶。留出 episode 的 90% 卡方区间实际覆盖率仅 <b>0%–87.5%</b>，集成分歧与误差排序相关在 Walker2d 为 0.70–0.88，但 Ant h=100 为 −0.307：不确定性有信息量但远不足以直接作为规划安全约束。</p>
+      <div class="links"><a href="showcase/world_model_uncertainty/report.html">不确定性报告</a><a href="showcase/world_model_uncertainty/long_horizon_summary.csv">长时域 CSV</a><a href="showcase/world_model_uncertainty/calibration_summary.csv">校准 CSV</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_operational_audit/report.html"><img src="showcase/vla_operational_audit/plots/operational_overview.png" alt="VLA operational telemetry audit"></a>
+    <div class="body">
+      <h3>VLA 运行遥测：动作平滑度、饱和率、分位延迟与显存 <span class="pill orange">v1.7.0</span></h3>
+      <p>Goal 6 条件 × n=12 = 72 回合/模型。成功率 base 30.6% / Plus 52.8% / pi0 50.0%；策略前向 P95 约 156 / 208 / 211 ms，峰值显存约 923 / 937 / 8617 MB。强视觉+动作复合扰动使相邻动作变化 L2 从 clean 的约 0.10 升到 0.54–0.61；没有回合达到饱和率≥0.5；高动作变化（&gt;2×clean）在失败中占 40.0% / 58.8% / 30.6%，成功中仅 9.1% / 21.1% / 5.6%。共享 4090 计时受竞争影响。</p>
+      <div class="links"><a href="showcase/vla_operational_audit/report.html">运行遥测报告</a><a href="showcase/vla_operational_audit/summary_by_model.csv">按模型 CSV</a><a href="showcase/vla_operational_audit/summary_by_condition.csv">按条件 CSV</a></div>
+    </div>
+  </article>
   <article class="card">
     <a href="showcase/vla_unified_tasks6/hierarchical/report.html"><img src="showcase/vla_unified_tasks6/hierarchical/plots/hierarchical_paired_forest.png" alt="Task-hierarchical VLA sensitivity analysis"></a>
     <div class="body">
@@ -185,6 +202,8 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
 <h2>快速开始</h2>
 <pre><code># 核心安装（不需要 GPU 即可运行低维控制基准）
 pip install -e .
+# 或使用 CI 构建验证的 CPU Docker 镜像（GHCR，不含 PyTorch/MuJoCo/VLA GPU 栈）
+docker run --rm ghcr.io/3508723556/rl-controlbench:v1.7.0 --version
 rlcb demo --out runs/demo --seeds 5
 rlcb serve --results runs
 
@@ -208,7 +227,7 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
 rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/world_model_mujoco_ant_robust.pt --policy-episodes 10 --out runs/eval_ant_robust --overwrite</code></pre>
 
-<div class="note"><b>解读提醒：</b>VLA 统一协议覆盖四个 LIBERO 套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>，6 个任务的最小 p=0.03125 大于首门槛 0.00417；单元级结果不能直接外推到新任务，至少需要 10 个任务。任务随机截距混合模型给出 Goal pi0 vs base OR 3.73 [2.86, 4.87]、Plus vs base 1.60 [1.23, 2.09]；官方 LeRobot clean Goal 流程对齐中 base/Plus/pi0 为 12/12、12/12、11/12，与本平台 36 个逐回合结果 35/36 一致（官方仅含 clean）。攻击包含黑盒补丁（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，pi0 未反传），均非最强攻击；防御感知梯度下 base/Plus 均 7/12，而同防御 clean 为 11/12，防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。Walker2d（3 种子）、Ant（5 种子）、Hopper（3 种子）与 Humanoid（单种子）每条件 10 回合：Walker2d 延迟 2 步 173.1±282.5；Ant 标称 653.6±152.3、观测噪声 0.02 生存 410.6±104.2，<code>state_std_floor=0.05</code> 使世界模型 h=20 obs0.02 NMSE 从 115.93±1.48 降到 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子方差极大）、延迟 2 步 72.3±56.1；Humanoid 250k 仍为单种子探索性基线（10 回合标称 220.2 步，世界模型质量摄动失效）；状态噪声增广仍为负结果；倒立摆 CEM/MPC 标称 4/5 但能耗高、2 步延迟仍 0/5；无跨仿真器或真机验证、无外部真实用户、尚未上传 PyPI、无构建验证 Docker 镜像。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a>、<a href="technical_report.md">technical_report.md</a> 与 <a href="reproducibility.md">reproducibility.md</a>。</div>
+<div class="note"><b>解读提醒：</b>VLA 统一协议覆盖四个 LIBERO 套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>，6 个任务的最小 p=0.03125 大于首门槛 0.00417；单元级结果不能直接外推到新任务，至少需要 10 个任务。任务随机截距混合模型给出 Goal pi0 vs base OR 3.73 [2.86, 4.87]、Plus vs base 1.60 [1.23, 2.09]；官方 LeRobot clean Goal 流程对齐中 base/Plus/pi0 为 12/12、12/12、11/12，与本平台 36 个逐回合结果 35/36 一致（官方仅含 clean）。攻击包含黑盒补丁（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12，pi0 未反传），均非最强攻击；防御感知梯度下 base/Plus 均 7/12，而同防御 clean 为 11/12，防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。Walker2d（3 种子）、Ant（5 种子）、Hopper（3 种子）与 Humanoid（单种子）每条件 10 回合：Walker2d 延迟 2 步 173.1±282.5；Ant 标称 653.6±152.3、观测噪声 0.02 生存 410.6±104.2，<code>state_std_floor=0.05</code> 使世界模型 h=20 obs0.02 NMSE 从 115.93±1.48 降到 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子方差极大）、延迟 2 步 72.3±56.1；Humanoid 250k 仍为单种子探索性基线（10 回合标称 220.2 步，世界模型质量摄动失效）；状态噪声增广仍为负结果；倒立摆 CEM/MPC 标称 4/5 但能耗高、2 步延迟仍 0/5；无跨仿真器或真机验证、无外部真实用户、尚未上传 PyPI；已提供 CI 构建验证的 CPU Docker 镜像（GHCR），但完整 VLA GPU 镜像仍不提供。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a>、<a href="technical_report.md">technical_report.md</a> 与 <a href="reproducibility.md">reproducibility.md</a>。</div>
 
 <h2>文档与展示</h2>
 <div class="table-wrap"><table>
@@ -223,6 +242,7 @@ rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/
   <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
   <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
   <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
+  <tr><td>v1.7.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.7.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.7.0.md">release_notes_v1.7.0.md</a></td></tr>
   <tr><td>v1.6.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.6.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.6.0.md">release_notes_v1.6.0.md</a></td></tr>
   <tr><td>v1.5.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.5.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.5.0.md">release_notes_v1.5.0.md</a></td></tr>
   <tr><td>v1.4.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.4.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.4.0.md">release_notes_v1.4.0.md</a></td></tr>

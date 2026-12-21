@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）；v1.6.0 新增任务随机截距混合模型、连续/运行指标、官方 LeRobot clean 流程对齐（35/36 逐回合一致）、梯度/防御感知攻击 3 种子重复与复合扰动三档强度对照，并新增 CLI `--seed` 覆盖与运行计时字段。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）；v1.5.0 新增任务层级 bootstrap/精确任务级符号翻转分析（6 任务下 0/12 通过 12 组 Holm）与防御感知白盒梯度补丁（经可微 v3 净化器反传）；v1.6.0 新增任务随机截距混合模型、连续/运行指标、官方 LeRobot clean 流程对齐（35/36 逐回合一致）、梯度/防御感知攻击 3 种子重复与复合扰动三档强度对照，并新增 CLI `--seed` 覆盖与运行计时字段；v1.7.0 新增动作 L2、相邻动作变化 L2、饱和率、策略前向 P50/P95 延迟与峰值显存遥测，并完成 3 模型 × 6 条件 × n=12 的运行遥测审计。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -765,3 +765,22 @@ python scripts/power_analysis.py
 | pi0 微调 | 7/12 | 6/12 | 2/12 | 4/12 |
 
 strong vs mild 配对差为 base −41.7、Plus −50.0、pi0 −41.7 pts；12 组 family 的 Holm 校正后均不显著（最小 0.352），且 Plus 上 medium 低于 strong，说明强度并不严格单调。完整结果见 [vla_compound_strength/report.html](showcase/vla_compound_strength/report.html)。
+
+## 14. v1.7.0：运行遥测与操作描述符
+
+`embodied/vla_eval.py` 在每回合新增以下字段（`summarize_action_telemetry` 为纯函数，带单元测试）：
+
+- `mean_action_l2` / `mean_action_delta_l2`：实际送入环境动作的 L2 均值与相邻步动作变化 L2 均值（前者衡量动作幅度，后者衡量平滑度；越小越平滑）；
+- `action_saturation_frac`：动作维度中 |a|≥0.99 的比例；
+- `policy_step_ms_mean` / `policy_step_ms_p50` / `policy_step_ms_p95`：`policy.select_action` 单次调用耗时分布；P50 约 1–2 ms 对应动作块缓存步，P95 对应模型前向步；
+- `peak_gpu_memory_mb`：每回合重置并记录的 CUDA `max_memory_allocated`（仅 CUDA 可用时）。
+
+`configs/vla_operational_audit.yaml`（Goal 任务 0/4/7 × 4 初始状态，n=12/条件）含 clean、blur_r8、action_delay_5、language_override、strong visual+action compound 与 sensor+language 六条件。`scripts/analyze_vla_operational.py` 读取 `runs/operational_audit_{base,plus,pi0}`（不存在则回退到已提交 CSV），生成 `docs/showcase/vla_operational_audit/`：
+
+| 模型 | 成功率（72 回合） | 策略 P95 | 峰值显存 | clean→strong 动作变化 L2 | 失败中高动作变化占比 |
+|---|---:|---:|---:|---:|---:|
+| SmolVLA base | 30.6% | 156.2 ms | 923 MB | 0.099→0.611 | 40.0% |
+| SmolVLA-Plus | 52.8% | 208.4 ms | 937 MB | 0.107→0.586 | 58.8% |
+| pi0 微调 | 50.0% | 211.4 ms | 8617 MB | 0.106→0.543 | 30.6% |
+
+成功数/12（clean / blur / delay5 / language / strong / sensor+language）：base 12/0/8/1/1/0，Plus 12/9/8/3/6/0，pi0 10/7/6/7/2/4。所有失败均为超时，无 early termination；饱和率≥0.5 的回合为 0，饱和率在 clean 反而更高，因此不能区分这些失败。高动作变化（>2×clean 均值）在成功回合中仅占 9.1%/21.1%/5.6%。注意：共享 4090 的延迟受其他任务竞争影响，不是纯推理基准；这些描述符是启发式运行信号，不是因果/语义失败标签，仍缺任务进度与轨迹偏差遥测。完整见 [vla_operational_audit/report.html](showcase/vla_operational_audit/report.html)。

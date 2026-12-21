@@ -47,6 +47,8 @@ python scripts/build_showcase_multiseed.py          # 运动多种子汇总（�
 python scripts/build_showcase_attack_seeds.py       # 梯度/防御感知攻击 3 种子聚合
 python scripts/build_showcase_compound_strength.py  # 复合扰动强度对照与配对检验
 python scripts/build_showcase_official_alignment.py # 官方 LeRobot clean 对齐（优先读 runs/ 日志，否则读已提交 JSON）
+python scripts/evaluate_world_model_uncertainty.py   # 4 环境深度集成不确定性 + h=1–100 长时域评测
+python scripts/analyze_vla_operational.py            # VLA 延迟/动作平滑度/饱和率/显存与运行描述符汇总
 ```
 
 `scripts/check_docs_numbers.py` 会检查：
@@ -93,8 +95,9 @@ rlcb eval-locomotion --env ant --policy models/sac_ant.zip \
 lerobot-eval --config_path=docs/showcase/vla_official_alignment/config_goal_base.yaml
 ```
 
-## 5. 当前未提供的可复现能力
+## 5. Docker 与当前未提供的可复现能力
 
-- 尚未提供经过构建验证的 Docker 镜像；环境锁定由 `requirements-core.lock.txt`、`requirements-vla.lock.txt` 与 CI/服务器版本记录承担。
-- 完整 VLA 评测仍需要 Linux GPU、本地模型权重和 LIBERO 资源，未纳入普通 GitHub hosted CI；CI 只覆盖核心、可选 RL/Web 与轻量单元测试。
+- 提供核心 CPU 镜像 `Dockerfile`（安装核心包与 `[web,interactive]` 依赖，不含 PyTorch/MuJoCo/VLA GPU 栈）；`.github/workflows/docker.yml` 在每次 push/PR 构建镜像并运行 `rlcb --version`、`init-config` 与 `validate` 冒烟测试；版本 tag 触发 GHCR 发布（`ghcr.io/3508723556/rl-controlbench:<tag>`）。完整 VLA/GPU 环境仍由 `requirements-vla.lock.txt` 与 RTX 4090 服务器记录承担，不包含在 CPU Docker 镜像中。
+- 完整 VLA 评测仍需要 Linux GPU、本地模型权重和 LIBERO 资源，未纳入普通 GitHub hosted CI；CI 覆盖核心、可选 RL/Web、Docker CPU 镜像构建与轻量单元测试。
 - 原始模型权重不进入 wheel/sdist；PyPI 发布仍需维护者凭证或 Trusted Publisher。
+- VLA 运行遥测（动作平滑度、饱和率、分位延迟、峰值显存）只存在于 v1.7.0 之后新运行的 `vla_operational_audit` 实验；旧的 6 任务 CSV 没有这些列。共享 4090 上的延迟不是纯推理基准。

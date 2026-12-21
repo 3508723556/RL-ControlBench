@@ -2,6 +2,15 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.7.0] - 2026-12-21
+
+### Added
+
+- Deep-ensemble world-model uncertainty and long-horizon audit (`embodied/world_model_eval.py`, `scripts/evaluate_world_model_uncertainty.py`, `docs/showcase/world_model_uncertainty/`): each of the 5 ensemble members is rolled out independently; `evaluate_rollouts` adds `ensemble_std_norm`, `ensemble_std_raw`, `n_models`, and summary means/CIs. Evaluation covers Walker2d / Ant (floor=0.05) / Hopper / Humanoid × 7 conditions × 8 episodes × 10 starts × horizons 1/5/10/20/50/100, with even-episode residual calibration and odd-episode held-out Gaussian NLL / chi-square coverage. Nominal h=100 NMSE: Walker2d 9.41, Ant 0.65, Hopper 58.95, Humanoid 400.97; obs0.02 h=100: 8.87 / 0.73 / 187.5 / 1.55×10⁶. Held-out 90% coverage is only 0%–87.5%; ensemble disagreement correlates with error on Walker2d (ρ≈0.70–0.88) and Hopper h=100 (ρ=0.972) but is negative for Ant nominal h=100 (ρ=−0.307), so it is not a reliable planning safety bound.
+- VLA operational telemetry (`embodied/vla_eval.py`, `configs/vla_operational_audit.yaml`, `scripts/analyze_vla_operational.py`, `docs/showcase/vla_operational_audit/`): per-episode `mean_action_l2`, `mean_action_delta_l2`, `action_saturation_frac`, `policy_step_ms_mean/p50/p95`, `peak_gpu_memory_mb`, plus pure helper `summarize_action_telemetry` and unit test. Goal tasks 0/4/7 × 4 initial states (n=12/condition) × 6 conditions × 3 models = 216 episodes: success counts/12 base 12/0/8/1/1/0, Plus 12/9/8/3/6/0, pi0 10/7/6/7/2/4; P95 policy latency 156/208/211 ms and peak GPU memory 923/937/8617 MB; strong compound raises action-delta L2 from ~0.10 to 0.54–0.61; no episode reached saturation ≥0.5; high action variation (>2× clean) is more common among failures (40.0% / 58.8% / 30.6%) than successes (9.1% / 21.1% / 5.6%).
+- CPU Docker image and publishing workflow (`Dockerfile`, `.dockerignore`, `.github/workflows/docker.yml`): builds core + `[web,interactive]` image, smoke-tests `rlcb --version`, `init-config`, and `validate`; publishes to GHCR (`ghcr.io/3508723556/rl-controlbench:<tag>` / `:latest`) on version tags. GPU VLA stack is not included in this image.
+- Docs/tests: `docs/release_notes_v1.7.0.md`; version 1.7.0; 97 pytest tests; `scripts/check_docs_numbers.py` adds 105 assertions total, including world-model uncertainty, VLA operational telemetry, Docker/GHCR, and 18-template checks; updated README/README_EN, technical report, benchmark baseline, VLA guide, world-model/locomotion guides, safety card, config reference, reproducibility, publishing, roadmap, landing/showcase/leaderboard.
+
 ## [1.6.0] - 2026-12-21
 
 ### Added

@@ -1,0 +1,14 @@
+.git
+.github
+.venv*
+__pycache__
+*.pyc
+*.egg-info
+.pytest_cache
+.mypy_cache
+dist
+build
+runs
+models
+docs/showcase
+node_modules

@@ -130,19 +130,32 @@ def evaluate_rollouts(
         with torch.inference_mode():
             state = torch.as_tensor(initial, dtype=torch.float32, device=target_device).reshape(1, -1)
             state_norm = (state - state_mean) / state_std
-            predicted = []
+            n_models = len(model.models)
+            member_states = state_norm.unsqueeze(0).expand(n_models, -1, -1).clone()
+            predicted_members = []
             for step in range(max_h):
                 action = torch.as_tensor(future_actions[step], dtype=torch.float32, device=target_device).reshape(1, -1)
                 action_norm = (action - action_mean) / action_std
-                x = torch.cat([state_norm, action_norm], dim=-1)
-                delta = torch.stack([m(x) for m in model.models], dim=0).mean(dim=0)
-                state_norm = state_norm + delta
-                predicted.append((state_norm * state_std + state_mean).cpu().numpy()[0])
-        predicted = np.asarray(predicted, dtype=np.float32)
+                action_members = action_norm.unsqueeze(0).expand(n_models, -1, -1)
+                x_members = torch.cat([member_states, action_members], dim=-1)
+                deltas = torch.stack(
+                    [member(x_members[index]) for index, member in enumerate(model.models)], dim=0
+                )
+                member_states = member_states + deltas
+                predicted_members.append(member_states * state_std + state_mean)
+            # [ensemble, horizon, state_dim]
+            member_predictions = torch.cat(predicted_members, dim=1)
+            predicted_mean = member_predictions.mean(dim=0).cpu().numpy().astype(np.float32)
+            predicted_std = member_predictions.std(dim=0, unbiased=False).cpu().numpy().astype(np.float32)
+            normalized_members = (member_predictions - state_mean) / state_std
+            normalized_std = (
+                normalized_members.std(dim=0, unbiased=False).cpu().numpy().astype(np.float32)
+            )
         truth = true_states[start + 1 : start + 1 + max_h]
+        state_std_np = np.asarray(state_std.detach().cpu().numpy(), dtype=np.float32)
         for horizon in horizons:
-            diff = predicted[horizon - 1] - truth[horizon - 1]
-            normalized = diff / np.asarray(state_std.detach().cpu().numpy())
+            diff = predicted_mean[horizon - 1] - truth[horizon - 1]
+            normalized = diff / state_std_np
             rows.append(
                 {
                     "condition": condition.name,
@@ -151,6 +164,11 @@ def evaluate_rollouts(
                     "nmse": float(np.mean(normalized**2)),
                     "rmse": float(np.sqrt(np.mean(diff**2))),
                     "max_abs_error": float(np.max(np.abs(diff))),
+                    "ensemble_std_norm": float(
+                        np.sqrt(np.mean(normalized_std[horizon - 1] ** 2))
+                    ),
+                    "ensemble_std_raw": float(np.sqrt(np.mean(predicted_std[horizon - 1] ** 2))),
+                    "n_models": int(n_models),
                     "obs_noise_std": condition.obs_noise_std,
                     "action_noise_std": condition.action_noise_std,
                     "action_delay_steps": condition.action_delay_steps,
@@ -167,7 +185,12 @@ def summarize_world_model_rows(rows: list[dict[str, Any]]) -> pd.DataFrame:
     output = []
     for (condition, horizon), group in frame.groupby(["condition", "horizon"], sort=False):
         result = {"condition": condition, "horizon": int(horizon), "n": int(len(group))}
-        for metric in ("nmse", "rmse", "max_abs_error"):
+        metrics = ["nmse", "rmse", "max_abs_error"]
+        metrics.extend(
+            metric for metric in ("ensemble_std_norm", "ensemble_std_raw")
+            if metric in group.columns
+        )
+        for metric in metrics:
             _, mean, low, high = mean_ci95(group[metric].to_numpy(dtype=float))
             result[f"{metric}_mean"] = mean
             result[f"{metric}_ci95_low"] = low

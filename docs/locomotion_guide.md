@@ -123,6 +123,10 @@ Hopper 3 种子（10 回合）：标称生存 **532.5±418.8**（seed 0/1/2 = 19
 
 根因：Ant 105 维观测中有 24 维接近常量（多为接触力），`state_std = max(std, 1e-3)` 会把 0.02 原始观测噪声放大成约 20 个标准化单位。`fit_dynamics_ensemble(..., state_std_floor=0.05)` / CLI `--state-std-floor` 只对近常量维使用 0.05 的下限；0.05/0.10/0.25 消融均修复观测噪声放大，主结果采用最小干预的 0.05。单种子消融：h=1 obs_noise_0.02 NMSE 96.13→0.648，raw RMSE 2.094→0.509；5 种子汇总见上表（h=20 obs0.02 NMSE 0.694±0.116）。完整消融见 [ant_world_model/robust_normalization_report.html](showcase/ant_world_model/robust_normalization_report.html) 与 [normalization_fix_ablation.csv](showcase/ant_world_model/normalization_fix_ablation.csv)。状态噪声增广（0.02/0.05）仍是负结果，不采用。
 
+### 4.3 深度集成不确定性与长时域 h=1–100（v1.7.0）
+
+5 成员集成改为逐成员独立滚动，并评估标准化/原始单位的成员标准差；在 4 个环境的 7 个扰动条件下用 horizon=1/5/10/20/50/100 记录开环误差与不确定性。标称 h=50/h=100 NMSE：Walker2d 0.737/9.406、Ant 0.442/0.652、Hopper 0.250/58.954、Humanoid 1.257/400.972；观测噪声 0.02 下 h=100 为 Walker2d 8.871、Ant 0.729、Hopper 187.5、Humanoid 1.55×10⁶。偶数 episode 校准残差方差、奇数 episode 留出评估时，标称 90% 卡方区间实际覆盖率仅 0%–87.5%；集成分歧在 Walker2d 与 Hopper h=100 与误差排序相关较强，但 Ant 标称 h=100 为负相关（ρ=−0.307）。因此当前集成标准差可用于部分环境的风险排序，但不能直接作为可靠置信区间或规划安全约束。完整报告与 CSV 见 [showcase/world_model_uncertainty/report.html](showcase/world_model_uncertainty/report.html)；仍需异方差概率世界模型、长时域规划与 locomotion MPC。
+
 ## 5. 局限
 
 - Walker2d 300k（3 种子）、Ant 80k（5 种子）与 Hopper 120k（3 种子）已每条件评测 10 回合，但仍为单架构 SAC、默认超参；Humanoid 仍为单种子；Walker2d 标称平均生存 602.0 步（fall 0.57），尚未稳定到 1000 步，延迟 2 步种子方差极大（173.1±282.5）。

@@ -57,12 +57,16 @@ def test_rollout_evaluation_detects_input_shift(tmp_path):
         condition=WorldModelCondition("obs_noise", obs_noise_std=0.4), seed=0, device="cpu",
     )
     assert len(nominal) == len(noisy) == 3 * 2
+    assert {"ensemble_std_norm", "ensemble_std_raw", "n_models"}.issubset(nominal[0].keys())
+    assert nominal[0]["n_models"] == 2
+    assert np.isfinite(nominal[0]["ensemble_std_norm"]) and nominal[0]["ensemble_std_norm"] >= 0
     nominal_h5 = np.mean([r["nmse"] for r in nominal if r["horizon"] == 5])
     noisy_h5 = np.mean([r["nmse"] for r in noisy if r["horizon"] == 5])
     assert nominal_h5 < noisy_h5
     assert noisy_h5 > 0
     summary = summarize_world_model_rows(nominal + noisy)
     assert {"condition", "horizon", "nmse_mean", "nmse_ci95_low", "nmse_ci95_high"}.issubset(summary.columns)
+    assert {"ensemble_std_norm_mean", "ensemble_std_raw_mean"}.issubset(summary.columns)
     assert len(summary) == 4
 
 

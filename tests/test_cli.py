@@ -82,6 +82,7 @@ def test_init_config_writes_bundled_examples(tmp_path, capsys):
     assert (target / "vla_gradient_attack_v3_defended.yaml").exists()
     assert (target / "vla_gradient_attack_v3_defended_plus.yaml").exists()
     assert (target / "vla_compound_strength.yaml").exists()
+    assert (target / "vla_operational_audit.yaml").exists()
     output = capsys.readouterr().out
     assert "Example configs written:" in output
     before = (target / "demo.yaml").read_text(encoding="utf-8")

@@ -184,6 +184,7 @@ output:
 | `configs/vla_crosssuite_smolvla.yaml` | SmolVLA base 跨套件评测配置（默认 Object，可用 `--task-suite`/`--max-steps` 覆盖） |
 | `configs/vla_compound_adaptive.yaml` | LIBERO Goal 复合多扰动（视觉+动作、传感器+语言）与黑盒自适应视觉补丁试点配置 |
 | `configs/vla_compound_strength.yaml` | 复合扰动强度对照：mild / medium / strong 视觉+动作组合与 sensor+language（Goal，n=12/条件） |
+| `configs/vla_operational_audit.yaml` | 运行遥测审计：clean / blur / delay / language / strong compound / sensor+language（Goal，n=12/条件；记录动作平滑度、饱和率、分位延迟与峰值显存） |
 | `configs/vla_adaptive_iterative.yaml` | 迭代式自适应补丁 12 vs 36 查询（Goal，n=6/条件） |
 | `configs/vla_defense.yaml` | 防御 v1（CNN purifier / median3+EMA / 12/36 查询防御感知补丁，Goal，n=12/条件） |
 | `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |

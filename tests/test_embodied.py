@@ -488,6 +488,28 @@ def test_paired_vla_comparison_requires_matched_keys(tmp_path):
         build_paired_vla_tables(run_a, run_b, labels=["A", "A"])
 
 
+def test_vla_action_telemetry_metrics():
+    import numpy as np
+
+    from rl_controlbench.embodied.vla_eval import summarize_action_telemetry
+
+    actions = [
+        np.array([0.0, 0.5], dtype=np.float32),
+        np.array([1.0, 0.5], dtype=np.float32),
+        np.array([1.0, -1.0], dtype=np.float32),
+    ]
+    metrics = summarize_action_telemetry(actions, [0.010, 0.020, 0.030])
+    assert metrics["mean_action_l2"] == pytest.approx(
+        float(np.mean([0.5, np.sqrt(1.25), np.sqrt(2.0)]))
+    )
+    assert metrics["mean_action_delta_l2"] == pytest.approx(1.25)
+    assert metrics["action_saturation_frac"] == pytest.approx(3.0 / 6.0)
+    assert metrics["policy_step_ms_mean"] == pytest.approx(20.0)
+    assert metrics["policy_step_ms_p50"] == pytest.approx(20.0)
+    assert metrics["policy_step_ms_p95"] == pytest.approx(29.0)
+    assert np.isnan(summarize_action_telemetry([], [])["policy_step_ms_p50"])
+
+
 def test_vla_gradient_patch_config_and_pixel_application():
     import base64
 

@@ -74,6 +74,19 @@ rlcb eval-world-model \
 - 质量 0.85/1.15 使动力学偏离训练分布，误差随步长增大，可作为“模型误差/域偏移”信号；
 - 这些结果反映的是开环预测误差，不是闭环任务成功率。
 
+### 3.1 深度集成不确定性与 h=1–100 长时域评测（v1.7.0）
+
+`world_model_eval.evaluate_rollouts` 现在让 5 个集成成员各自独立滚动，而不是每步对增量取均值后再滚动；除原有 `nmse`/`rmse`/`max_abs_error` 外，新增 `ensemble_std_norm`（标准化状态空间的成员标准差 RMS）、`ensemble_std_raw`（原始状态单位）与 `n_models`，`summarize_world_model_rows` 同步给出均值与 95% CI。`scripts/evaluate_world_model_uncertainty.py` 在 Walker2d / Ant（`state_std_floor=0.05`）/ Hopper / Humanoid 上以 7 个条件、每条件 8 episode × 10 起点、horizon = 1/5/10/20/50/100 运行，并在偶数 episode 上校准残差方差、在奇数 episode 上评估各向同性高斯预测分布的 NLL 与卡方区间覆盖率：
+
+| 标称 NMSE | h=1 | h=20 | h=50 | h=100 |
+|---|---:|---:|---:|---:|
+| Walker2d | 0.036 | 0.311 | 0.737 | 9.406 |
+| Ant | 0.287 | 0.452 | 0.442 | 0.652 |
+| Hopper | 0.003 | 0.047 | 0.250 | 58.954 |
+| Humanoid | 0.087 | 0.366 | 1.257 | 400.972 |
+
+观测噪声 0.02 下 h=100 NMSE 分别为 Walker2d 8.871、Ant 0.729、Hopper 187.5、Humanoid 1.55×10⁶；Humanoid 在噪声下 h=20 已升到 41.1。留出 episode 的 90% 卡方区间实际覆盖率在标称条件下仅 0%–87.5%，说明“集成分歧 + 各向同性残差校准”明显欠覆盖跨轨迹难度差异。集成分歧与误差的秩相关在 Walker2d（ρ≈0.70–0.88）和 Hopper h=100（ρ=0.972）较强，但 Ant 标称 h=100 为 −0.307，因此不能直接把成员方差当作可靠规划风险。完整结果见 [showcase/world_model_uncertainty/report.html](showcase/world_model_uncertainty/report.html)、`long_horizon_summary.csv` 与 `calibration_summary.csv`。这一结果把“长时域开环 + 概率不确定性校准不足”量化保留为阴性/边界证据；尚未实现异方差概率世界模型、长时域规划或 locomotion MPC。
+
 ## 4. 世界模型策略（基于可微 rollout 的策略优化）
 
 `embodied/world_model_policy.py` 实现了一个在**学到的动力学模型内部训练**的神经网络策略 `WorldModelPolicy`（MLP 4→64→64→1，tanh 输出）：固定已训练的动力学集成，采样初始状态，对 32 步 learned-model rollout 施加状态/动作/终端代价，直接反向传播优化策略参数。整个过程不再访问真实 MuJoCo 环境，仅使用已保存的世界模型检查点。

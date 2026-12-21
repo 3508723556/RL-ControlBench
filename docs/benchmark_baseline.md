@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v1.6.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
+本文档汇总截至 v1.7.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
 
 ## 1. 运行环境
 
@@ -247,6 +247,14 @@ Walker2d / Ant 的跨种子汇总（mean ± std，ddof=1；每条件策略 10 �
 
 补充：Walker2d 延迟 2 步种子方差仍极大（seed 0 499.3 步，seed 1/2 仅 10 步即跌倒）；Ant 5 种子把标称生存估计从 3 种子 757.8±38.0 调整为 **653.6±152.3**、观测噪声 0.02 从 212.9±30.1 调整为 **410.6±104.2**，说明种子数不足会造成明显偏差；Hopper 3 种子标称 532.5±418.8 也显示单种子 191.8 不具代表性。Ant 世界模型归一化消融：`state_std_floor=0.05` 使 obs_noise_0.02 h=20 NMSE 从 115.93±1.48 降到 **0.694±0.116**，raw RMSE 0.662 与标称 0.660 基本持平；状态噪声增广（0.02/0.05）仍是负结果（标称 h=1 NMSE 0.6157→0.8187/1.2006）。完整数据见 [locomotion_multiseed/report.html](showcase/locomotion_multiseed/report.html)、[ant_world_model/robust_normalization_report.html](showcase/ant_world_model/robust_normalization_report.html)、[locomotion_guide.md](locomotion_guide.md) 与各单环境 showcase。
 
+### 6.7 VLA 运行遥测审计（v1.7.0，Goal，6 条件 × n=12 = 72 回合/模型）
+
+`configs/vla_operational_audit.yaml` 在 Goal 任务 0/4/7 × 4 初始状态（n=12/条件）评测 clean / blur_r8 / action_delay_5 / language_override / compound_visual_action_strong / compound_sensor_language，三模型统一 `action_steps=10`、seed=1000。成功数/12 依次为：base 12/0/8/1/1/0（总体 30.6%）、Plus 12/9/8/3/6/0（52.8%）、pi0 10/7/6/7/2/4（50.0%）。遥测：策略 P95 延迟 156.2/208.4/211.4 ms，P50 1.22/1.22/1.64 ms（缓存动作块步），峰值显存 923/937/8617 MB；强视觉+动作复合扰动下相邻动作变化 L2 从 clean 的 0.099/0.107/0.106 升到 0.611/0.586/0.543；饱和率≥0.5 的回合为 0；高动作变化（>2×clean 均值）在失败回合中占 40.0%/58.8%/30.6%，成功回合中仅 9.1%/21.1%/5.6%。所有失败均为超时，无 early termination；共享 4090 延迟受竞争影响。完整数据见 [vla_operational_audit/report.html](showcase/vla_operational_audit/report.html) 与 `summary_by_model.csv` / `summary_by_condition.csv`。
+
+### 6.8 世界模型深度集成不确定性与 h=1–100 长时域（v1.7.0）
+
+`evaluate_rollouts` 让 5 个集成成员各自独立滚动，并记录 `ensemble_std_norm` / `ensemble_std_raw`；`scripts/evaluate_world_model_uncertainty.py` 在 Walker2d / Ant（floor=0.05）/ Hopper / Humanoid 上以 7 条件 × 8 episode × 10 起点、horizon=1/5/10/20/50/100 运行，偶数 episode 校准残差方差、奇数 episode 留出评估各向同性高斯 NLL 与卡方覆盖率。标称 h=50/h=100 NMSE：Walker2d 0.737/9.406、Ant 0.442/0.652、Hopper 0.250/58.954、Humanoid 1.257/400.972；obs0.02 h=100：8.871 / 0.729 / 187.5 / 1.55×10⁶。标称条件下留出 episode 的 90% 卡方区间实际覆盖率仅 **0%–87.5%**；集成分歧与误差的 Spearman ρ 在 Walker2d 为 0.70–0.88、Hopper h=100 为 0.972，但 Ant 标称 h=100 为 −0.307。完整数据见 [world_model_uncertainty/report.html](showcase/world_model_uncertainty/report.html) 与 `long_horizon_summary.csv` / `calibration_summary.csv`。
+
 ## 7. 复现与产物索引
 
 ```bash
@@ -258,6 +266,9 @@ rlcb run --config configs/mujoco_pendulum_world_model.yaml --out runs/mujoco-wor
 
 # VLA 评测（需 [vla] 与 CUDA）
 rlcb vla-eval --config configs/vla_libero_full.yaml --out runs/vla-full --overwrite
+rlcb vla-eval --config configs/vla_operational_audit.yaml --out runs/operational_audit_base --overwrite
+python scripts/evaluate_world_model_uncertainty.py
+python scripts/analyze_vla_operational.py
 rlcb vla-eval --config configs/vla_adaptive_iterative.yaml --out runs/adaptive_iter_base --overwrite
 rlcb train-vla-purifier --task-suite libero_goal --steps 1200 --out models/vla_purifier.pt --device cuda
 rlcb vla-eval --config configs/vla_defense.yaml --model-path /path/to/smolvla_libero --out runs/defense_static --overwrite
@@ -282,4 +293,6 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 - 攻击：黑盒方法为无梯度动作偏移最大化（12/36/72 查询，24/32px 单一补丁）；白盒梯度方法为 24px sign-PGD，覆盖 SmolVLA base（9 候选）与 Plus（7 候选，受 empty_camera 显存限制），pi0（3B）未做梯度反传；防御感知梯度补丁经可微 v3 净化器后单种子 base/Plus 均 7/12；3 种子（1000/1001/1002）成功数/12：无防御梯度 base 4.33±1.15、Plus 9.00±1.00，防御感知梯度 base 6.33±0.58、Plus 6.67±0.58，仍远低于同防御 clean 11/12，n=12 配对未通过 Holm。复合扰动已做 mild/medium/strong 三档 + sensor/language 对照（Goal n=12/条件；strong vs mild 为 −41.7/−50.0/−41.7 pts，12 组 Holm 后均不显著），但无多补丁联合优化或迁移攻击。
 - 防御：v1/v2/v3 均已评估；v3 在验证动作 MSE 与固定/防御感知梯度补丁下优于 v1/v2，但相对同防御 clean 11/12 仍差 4 个回合，且全部防御配对无显著净收益（Holm 校正后均不显著，v3 组最小 p=0.518）；尚未做策略权重级对抗微调/LoRA 或对抗训练数据混合。
 - 运动世界模型覆盖 Walker2d（300k，3 种子）/ Ant（80k，5 种子，鲁棒归一化；另有 300k 与 40k 世界模型对照）/ Hopper（120k，3 种子）/ Humanoid（250k，单种子探索），均每条件策略 10 回合：Walker2d 延迟 2 步种子方差仍大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），世界模型 h=20 obs0.02 NMSE 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子间差异巨大），延迟 2 步 72.3±56.1；Humanoid 250k 仅约 220 步且世界模型对质量摄动失效（NMSE 879/984）；状态噪声增广仍为负结果，尚无 locomotion 模型内策略或 MPC。倒立摆 CEM/MPC 标称 4/5，但控制能耗远高于 LQR、延迟 2 步仍 0/5。
+- 世界模型长时域与不确定性（v1.7.0）：h=100 时 Walker2d/Hopper/Humanoid 误差显著增大，留出 90% 集成预测区间实际覆盖率仅 0%–87.5%，集成分歧在部分环境与误差排序相关但在 Ant 标称 h=100 为 −0.307；因此不确定性暂不能作为规划安全约束，需异方差概率世界模型与更好校准。
+- VLA 运行遥测仅覆盖 Goal 6 条件 × n=12/模型的 216 回合审计，共享 4090 延迟受竞争影响；仍缺任务进度、轨迹偏差、约束违反、时域显存/算力与语义失败模式分类。工程上已有 CI 构建验证的 CPU Docker 镜像（GHCR），但仍未上传 PyPI、无 GPU VLA Docker 镜像、无外部真实用户/PR/红队审计或跨仿真器/真机验证。
 - 基线用于可复现对比与回归测试；论文引用时需按实际实验协议、样本量和版本号报告。

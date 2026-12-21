@@ -1,0 +1,42 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  docker-cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build CPU image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          load: true
+          tags: rlcb-cpu:ci
+      - name: Smoke test image
+        run: |
+          docker run --rm rlcb-cpu:ci --version
+          docker run --rm --entrypoint sh rlcb-cpu:ci -c "rlcb init-config --out /tmp/configs && rlcb validate --config /tmp/configs/demo.yaml"
+      - name: Publish image to GHCR on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag rlcb-cpu:ci "ghcr.io/3508723556/rl-controlbench:${TAG}"
+          docker tag rlcb-cpu:ci "ghcr.io/3508723556/rl-controlbench:latest"
+          docker push "ghcr.io/3508723556/rl-controlbench:${TAG}"
+          docker push "ghcr.io/3508723556/rl-controlbench:latest"

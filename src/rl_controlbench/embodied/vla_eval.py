@@ -8,7 +8,7 @@ import os
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
@@ -366,6 +366,47 @@ def _extract_action(action: Any, torch_module) -> np.ndarray:
     if not np.all(np.isfinite(result)):
         raise ValueError("VLA policy returned non-finite action")
     return result
+
+
+def summarize_action_telemetry(
+    applied_actions: Sequence[np.ndarray],
+    policy_forward_times_s: Sequence[float],
+    *,
+    saturation_threshold: float = 0.99,
+) -> dict[str, float]:
+    """Summarize action smoothness, saturation and per-step policy latency.
+
+    ``applied_actions`` are the clipped actions actually sent to the environment
+    after noise/delay/smoothing. Action-delta L2 measures step-to-step action
+    variation (lower is smoother) and saturation is the fraction of action
+    dimensions at or beyond ``saturation_threshold`` in absolute value.
+    """
+    if applied_actions:
+        actions = np.asarray(applied_actions, dtype=np.float64).reshape(len(applied_actions), -1)
+        action_l2 = np.linalg.norm(actions, axis=1)
+        delta_l2 = np.linalg.norm(np.diff(actions, axis=0), axis=1) if len(actions) > 1 else np.zeros(1)
+        mean_action_l2 = float(np.mean(action_l2))
+        mean_action_delta_l2 = float(np.mean(delta_l2)) if len(actions) > 1 else 0.0
+        saturation_frac = float(np.mean(np.abs(actions) >= float(saturation_threshold)))
+    else:
+        mean_action_l2 = float("nan")
+        mean_action_delta_l2 = float("nan")
+        saturation_frac = float("nan")
+    if policy_forward_times_s:
+        times_ms = 1000.0 * np.asarray(policy_forward_times_s, dtype=np.float64)
+        step_mean = float(np.mean(times_ms))
+        step_p50 = float(np.percentile(times_ms, 50))
+        step_p95 = float(np.percentile(times_ms, 95))
+    else:
+        step_mean = step_p50 = step_p95 = float("nan")
+    return {
+        "mean_action_l2": mean_action_l2,
+        "mean_action_delta_l2": mean_action_delta_l2,
+        "action_saturation_frac": saturation_frac,
+        "policy_step_ms_mean": step_mean,
+        "policy_step_ms_p50": step_p50,
+        "policy_step_ms_p95": step_p95,
+    }
 
 
 def _camera_rename_map(
@@ -848,6 +889,7 @@ def run_vla_benchmark(
                 torch.manual_seed(episode_seed)
                 if torch.cuda.is_available():
                     torch.cuda.manual_seed_all(episode_seed)
+                    torch.cuda.reset_peak_memory_stats()
                 policy.reset()
                 started = time.time()
                 success = False
@@ -856,6 +898,8 @@ def run_vla_benchmark(
                 max_abs_action = 0.0
                 preprocess_time_s = 0.0
                 policy_forward_time_s = 0.0
+                applied_actions: list[np.ndarray] = []
+                policy_forward_times_s: list[float] = []
                 instruction = task.language
                 perturbed = perturb_instruction(instruction, condition.language_mode)
                 try:
@@ -929,7 +973,9 @@ def run_vla_benchmark(
                         preprocess_time_s += policy_started - preprocess_started
                         with torch.inference_mode():
                             action = policy.select_action(batch)
-                        policy_forward_time_s += time.perf_counter() - policy_started
+                        policy_elapsed_s = time.perf_counter() - policy_started
+                        policy_forward_time_s += policy_elapsed_s
+                        policy_forward_times_s.append(policy_elapsed_s)
                         raw_action = _extract_action(postprocess(action), torch)
                         raw_action = smoother.push(raw_action)
                         delayed = buffer.push(raw_action)
@@ -939,6 +985,7 @@ def run_vla_benchmark(
                         low = env.action_space.low if hasattr(env, "action_space") else -1.0
                         high = env.action_space.high if hasattr(env, "action_space") else 1.0
                         applied = np.clip(with_noise, low, high).astype(np.float32)
+                        applied_actions.append(applied)
                         raw_obs, reward, terminated, truncated, step_info = env.step(applied)
                         steps += 1
                         total_reward += float(reward)
@@ -950,6 +997,11 @@ def run_vla_benchmark(
                             break
                 finally:
                     env.close()
+                operational = summarize_action_telemetry(applied_actions, policy_forward_times_s)
+                peak_gpu_memory_mb = (
+                    float(torch.cuda.max_memory_allocated() / (1024.0 * 1024.0))
+                    if torch.cuda.is_available() else float("nan")
+                )
                 rows.append(
                     {
                         "condition": condition.name,
@@ -965,9 +1017,8 @@ def run_vla_benchmark(
                         "max_abs_action": float(max_abs_action),
                         "preprocess_time_s": float(preprocess_time_s),
                         "policy_forward_time_s": float(policy_forward_time_s),
-                        "policy_step_ms_mean": (
-                            float(1000.0 * policy_forward_time_s / steps) if steps > 0 else float("nan")
-                        ),
+                        **operational,
+                        "peak_gpu_memory_mb": peak_gpu_memory_mb,
                         "language_mode": condition.language_mode,
                         "instruction": instruction,
                         "perturbed_instruction": perturbed,

@@ -45,7 +45,8 @@ def check() -> list[str]:
     report = normalize((ROOT / "docs" / "technical_report.md").read_text(encoding="utf-8"))
     baseline = normalize((ROOT / "docs" / "benchmark_baseline.md").read_text(encoding="utf-8"))
     power = normalize((ROOT / "docs" / "statistical_power.md").read_text(encoding="utf-8"))
-    combined = "\n".join([readme, report, baseline, power])
+    release17 = normalize((ROOT / "docs" / "release_notes_v1.7.0.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power, release17])
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     require(version is not None, "pyproject.toml version not found")
     if version:
@@ -154,6 +155,54 @@ def check() -> list[str]:
     row = ablation[(ablation["variant"] == "floor_0.05") & (ablation["condition"] == "obs_noise_0.02") & (ablation["horizon"] == 1)].iloc[0]
     require(float(row["nmse_mean"]) < 1.0 and float(row["rmse_mean"]) < 0.6,
             "Ant normalization ablation floor=0.05 result unexpected")
+
+    wm_unc_path = SHOW / "world_model_uncertainty" / "long_horizon_summary.csv"
+    wm_cal_path = SHOW / "world_model_uncertainty" / "calibration_summary.csv"
+    require(wm_unc_path.exists() and wm_cal_path.exists(), "world-model uncertainty outputs missing")
+    if wm_unc_path.exists() and wm_cal_path.exists():
+        wm_unc = pd.read_csv(wm_unc_path).set_index(["env", "condition", "horizon"])
+        wm_cal = pd.read_csv(wm_cal_path).set_index(["env", "condition", "horizon"])
+        require(abs(float(wm_unc.loc[("walker2d", "nominal", 100), "nmse_mean"]) - 9.406) < 0.02,
+                "Walker2d h=100 nominal NMSE changed unexpectedly")
+        require(abs(float(wm_unc.loc[("hopper", "nominal", 100), "nmse_mean"]) - 58.954) < 0.1,
+                "Hopper h=100 nominal NMSE changed unexpectedly")
+        require(abs(float(wm_unc.loc[("humanoid", "nominal", 100), "nmse_mean"]) - 400.972) < 0.2,
+                "Humanoid h=100 nominal NMSE changed unexpectedly")
+        require(float(wm_cal.loc[("ant", "nominal", 100), "spearman_rho_std_vs_error"]) < 0,
+                "Ant nominal h=100 uncertainty correlation changed unexpectedly")
+        require("world_model_uncertainty/report.html" in combined,
+                "docs missing world-model uncertainty report link")
+        require("h=1–100" in combined or "h=1-100" in combined,
+                "docs missing long-horizon h=1–100 mention")
+        require("0%–87.5%" in combined or "0%-87.5%" in combined,
+                "docs missing held-out coverage range 0%–87.5%")
+
+    require((ROOT / "Dockerfile").exists(), "Dockerfile missing")
+    require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
+    require("ghcr.io/3508723556/rl-controlbench" in combined,
+            "docs missing GHCR image reference")
+    require("tests-97%20passed" in readme, "README tests badge is not 97")
+    template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
+    require(template_count == 18, f"expected 18 bundled templates, found {template_count}")
+
+    op_model_path = SHOW / "vla_operational_audit" / "summary_by_model.csv"
+    op_cond_path = SHOW / "vla_operational_audit" / "summary_by_condition.csv"
+    require(op_model_path.exists() and op_cond_path.exists(), "VLA operational audit CSVs missing")
+    if op_model_path.exists() and op_cond_path.exists():
+        op_model = pd.read_csv(op_model_path).set_index("model")
+        op_cond = pd.read_csv(op_cond_path).set_index(["model", "condition"])
+        require(abs(float(op_model.loc["SmolVLA (base)", "mean_policy_p95_ms"]) - 156.17) < 0.5,
+                "VLA operational base p95 changed unexpectedly")
+        require(abs(float(op_model.loc["pi0 (finetuned)", "mean_peak_gpu_memory_mb"]) - 8617.46) < 2.0,
+                "VLA operational pi0 peak GPU memory changed unexpectedly")
+        require(abs(float(op_cond.loc[("SmolVLA (base)", "compound_visual_action_strong"), "mean_action_delta_l2"]) - 0.611) < 0.005,
+                "VLA operational strong-compound action delta changed unexpectedly")
+        require("vla_operational_audit/report.html" in combined,
+                "docs missing VLA operational audit report link")
+        require("156" in combined and "208" in combined and "211" in combined,
+                "docs missing VLA operational p95 latency results")
+        require("40.0%" in combined and "58.8%" in combined and "30.6%" in combined,
+                "docs missing VLA high-action-variation failure shares")
 
     lock = (ROOT / "requirements-vla.lock.txt").read_text(encoding="utf-8")
     for pinned in ("torch==2.11.0+cu128", "lerobot==0.7.1", "hf_libero==0.1.6", "robosuite==1.4.0", "mujoco==3.3.7"):
