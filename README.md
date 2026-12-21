@@ -9,10 +9,10 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-1.4.0-blue)
+![Version](https://img.shields.io/badge/version-1.5.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-90%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-95%20passed-brightgreen)
 
 🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ · 🏆 **排行榜**：https://3508723556.github.io/RL-ControlBench/leaderboard.html · 🇬🇧 [English README](README_EN.md)
 
@@ -42,8 +42,8 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 | 模块 | 实现内容 |
 |---|---|
 | 被控对象 | 双积分器 `double_integrator`、质量-弹簧-阻尼 `spring_damper`、非线性倒立摆 `inverted_pendulum`、MuJoCo 倒立摆小车 `mujoco_inverted_pendulum`（可选依赖） |
-| 具身/VLA 评测 | `embodied` 模块：通过 LeRobot 策略工厂接入 SmolVLA（base / Plus）、pi0 等检查点，在 LIBERO Spatial / Object / Goal / Long-10 上做统一协议（Spatial/Goal 6 任务 × 8 初始状态 = 48 聚类，Object/Long-10 6 任务 × 4 初始状态 = 24 聚类；Spatial/Goal 早期 3 任务/24 聚类结果保留可复现）多任务、多回合闭环评测；支持图像/语言/动作扰动、复合扰动、黑盒迭代自适应视觉补丁（12/36/72 查询，24/32px）、白盒梯度自适应补丁（sign-PGD 反传到图像输入）、测试时防御（v1 残差卷积 / v2 残差 U-Net + `eval_matched` / v3 用冻结策略动作损失训练的净化器、中值滤波、动作 EMA）、逐任务统计、增量扩样分片合并、跨模型对比与鲁棒性评分卡（可选 `[vla]` 依赖） |
-| 世界模型基线 | 动力学集成网络（MuJoCo 倒立摆 + Hopper / Walker2d / Ant / Humanoid 运动）+ 可微 rollout 策略优化（`WorldModelPolicy`）+ 调参后的 CEM/MPC 规划器 + 多步 rollout 误差评测；locomotion 上提供生存步数、跌倒率、前进速度、回报与能耗指标 |
+| 具身/VLA 评测 | `embodied` 模块：通过 LeRobot 策略工厂接入 SmolVLA（base / Plus）、pi0 等检查点，在 LIBERO Spatial / Object / Goal / Long-10 上做统一协议（Spatial/Goal 6 任务 × 8 初始状态 = 48 聚类，Object/Long-10 6 任务 × 4 初始状态 = 24 聚类；早期 3 任务结果保留）多任务、多回合闭环评测；支持图像/语言/动作扰动、复合扰动、黑盒迭代自适应补丁（12/36/72 查询，24/32px）、白盒梯度补丁与**防御感知梯度补丁**（补丁经可微 v3 净化器再反传到冻结策略）、测试时防御（v1 残差卷积 / v2 残差 U-Net + `eval_matched` / v3 冻结策略动作损失训练的净化器）、逐任务统计、增量扩样合并、跨模型对比、鲁棒性评分卡、配对检验与**任务层级 bootstrap/精确任务级符号翻转**（可选 `[vla]` 依赖） |
+| 世界模型基线 | 动力学集成网络（MuJoCo 倒立摆 + Hopper / Walker2d / Ant / Humanoid 运动）+ 可微 rollout 策略优化（`WorldModelPolicy`）+ 调参后的 CEM/MPC 规划器 + 多步 rollout 误差评测；`state_std_floor` 鲁棒归一化修复 Ant 近常量观测特征的噪声放大（h=20 obs0.02 NMSE 115.9→0.73）；locomotion 上提供生存步数、跌倒率、前进速度、回报与能耗指标 |
 | 控制器 | PID（带条件积分抗饱和）、LQR（SciPy CARE，支持任意状态维数）、CEM 训练的 tanh 小网络 `cem` |
 | 强化学习接入 | Stable-Baselines3 的 PPO、SAC、TD3、DDPG，统一经过 `Policy` 接口评测 |
 | 鲁棒性工况 | 固定/随机抖动动作延迟、观测噪声、动作噪声、参数相对摄动、常值/正弦/脉冲输入扰动 |
@@ -51,7 +51,7 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 | 自动化实验 | 多随机种子、策略间公共随机数、OFAT 单因素扫描、全因子网格、可解析的 YAML 配置 |
 | 可视化 | Matplotlib 论文级 PNG/PDF 曲线（95% 置信区间）、标称对比柱状图、轨迹带、RMSE-能耗 Pareto 图、自包含 Plotly 交互页 |
 | 报告 | 多页 PDF、Excel 工作簿、LaTeX 源码、自包含 HTML 报告 |
-| 工程化 | `pyproject.toml`、`pip` 安装、`rlcb` 命令行、FastAPI 仪表盘、pytest 测试、CI 工作流、复现清单 `manifest.json` |
+| 工程化 | `pyproject.toml`、`pip` 安装、`rlcb` 命令行、FastAPI 仪表盘、pytest 测试、CI 工作流、复现清单 `manifest.json`、`requirements-core.lock.txt` / `requirements-vla.lock.txt` 环境锁、关键数字对 CSV 一致性检查 |
 
 > 说明：三个基础对象采用纯 NumPy 精确离散化/RK4 实现，零显卡、零 NPU、零渲染依赖即可复现实验；`mujoco_inverted_pendulum` 与 Hopper / Walker2d / Ant / Humanoid 运动环境基于 Gymnasium MuJoCo，需要可选依赖 `mujoco`，安装方式见下文。Humanoid 目前仅为探索性基线，详见运动指南。
 
@@ -89,13 +89,14 @@ flowchart LR
 | VLA 全量多任务 | SmolVLA + LIBERO Spatial 全 10 任务 × 3 初始状态 × 7 工况（210 回合） | clean 24/30；模糊/双相机丢失/无关指令均 0/30；50% 遮挡 1/30；5 步延迟 4/30；语言劫持 14/30 | [vla_full](docs/showcase/vla_full/report.html) |
 | VLA 跨套件评分卡 | 3 模型（SmolVLA / SmolVLA-Plus / π0）× 4 套件（Spatial/Object/Goal/Long-10）× 3 任务 × 2 初始状态 × 5 工况（每模型 120 回合） | SmolVLA-Plus 在 Goal 模糊 5/6、延迟 6/6；π0 Object/Goal 平均扰动成功率 70.8%/75.0%；Long-10 对所有模型都最难 | [vla_crosssuite](docs/showcase/vla_crosssuite/scorecard/report.html) |
 | VLA 配对统计检验 | 13 组匹配种子模型对比（每套件 6 个聚类单元，2000 次聚类 bootstrap + 符号翻转置换） | Goal 上 base vs Plus 配对差 -20.0 pts（p=0.034）、base vs π0 -43.3 pts（p=0.034）；未做多重比较校正，仅作探索性证据 | [vla_paired_stats](docs/showcase/vla_paired_stats/report.html) |
-| VLA 统一协议 6 任务（Spatial/Goal 48 聚类；Object/Long-10 24 聚类） | 3 模型 × 4 套件 × 6 任务（0/1/4/5/7/8）；Spatial/Goal 8 初始状态（n=48/条件，240 回合/模型），Object/Long-10 4 初始状态（n=24/条件，120 回合/模型），`action_steps=10` | 12 组配对中 6 组 Holm 显著：Spatial base vs pi0 -20.4 pts（Holm 0.006）；Goal base vs Plus -12.1、base vs pi0 -31.3、Plus vs pi0 -19.2（均 Holm 0.006）；Object base vs pi0 -35.8、Plus vs pi0 -30.8（Holm 0.006/0.007）。Goal Plus vs pi0 从 3 任务的 -2.5 pts 变为 -19.2 pts，说明任务覆盖会改变结论 | [vla_unified_tasks6](docs/showcase/vla_unified_tasks6/report.html) |
-| 白盒梯度补丁攻击与策略级防御 v3（Goal，n=12/条件） | 冻结 SmolVLA 反传到 128×128 图像（24px sign-PGD 30 步）；`rlcb train-vla-defense` 用冻结策略动作 MSE 训练 `resunet_v2`（120 帧，val action MSE 0.3447→0.1671） | 梯度补丁使 base 从 12/12 降到 5/12（vs clean -58.3 pts，Holm 0.070），强于黑盒 7–8/12；Plus 梯度 10/12 弱于黑盒 7–8/12。策略损失净化器在 Plus 复合扰动上 6/12（无防御 5、v1 3、v2 1），base 3/12（无防御 5）；全部防御配对 Holm p=1.0，仍无稳定净收益 | [vla_gradient_policy_defense](docs/showcase/vla_gradient_policy_defense/report.html) |
+| VLA 统一协议 6 任务（Spatial/Goal 48 聚类；Object/Long-10 24 聚类） | 3 模型 × 4 套件 × 6 任务（0/1/4/5/7/8）；Spatial/Goal 8 初始状态（n=48/条件，240 回合/模型），Object/Long-10 4 初始状态（n=24/条件，120 回合/模型），`action_steps=10`；新增任务层级 bootstrap 与精确任务级符号翻转 | 12 组配对中 6 组单元级 Holm 显著：Spatial base vs pi0 -20.4 pts（Holm 0.006）；Goal base vs Plus -12.1、base vs pi0 -31.3、Plus vs pi0 -19.2（均 Holm 0.006）；Object base vs pi0 -35.8、Plus vs pi0 -30.8（Holm 0.006/0.007）。Goal Plus vs pi0 从 3 任务的 -2.5 pts 变为 -19.2 pts。**任务层级精确检验 0/12 通过 12 组 Holm**（6 个任务最小 p=0.03125 > 首门槛 0.00417），单元级结论仅适用于已测任务集 | [vla_unified_tasks6](docs/showcase/vla_unified_tasks6/report.html) · [任务层级](docs/showcase/vla_unified_tasks6/hierarchical/report.html) |
+| 白盒梯度补丁攻击与策略级防御 v3（Goal，n=12/条件） | 冻结 SmolVLA 反传到 128×128 图像（24px sign-PGD 30 步）；`rlcb train-vla-defense` 用冻结策略动作 MSE 训练 `resunet_v2`（120 帧，val action MSE 0.3447→0.1671） | 梯度补丁使 base 从 12/12 降到 5/12（vs clean -58.3 pts，Holm 0.070），强于黑盒 7–8/12；Plus 梯度 10/12 弱于黑盒 7–8/12。策略损失净化器在 Plus 复合扰动上 6/12（无防御 5、v1 3、v2 1），base 3/12（无防御 5）；全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无稳定净收益 | [vla_gradient_policy_defense](docs/showcase/vla_gradient_policy_defense/report.html) |
+| 防御感知白盒梯度补丁（Goal，n=12/条件） | 24px 补丁贴到 128×128 原始观测 → 可微 v3 `resunet_v2`（直通 uint8 量化）→ 冻结 SmolVLA 动作块反传；base 9 候选 / Plus 7 候选 | clean+v3 两模型均 11/12；无防御梯度 base 5/12、Plus 10/12；防御感知梯度均降到 **7/12**（相对同防御 clean 均 -33.3 pts，但 n=12 下 Holm 均不显著）。v3 有部分缓冲但未解决白盒自适应攻击 | [防御感知梯度](docs/showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html) |
 | 迭代式自适应视觉补丁 | Goal × 3 任务 × 2 初始状态（n=6/条件），12 vs 36 次黑盒查询 | 动作偏移 L2 由 0.165→0.274（base）、0.127→0.227（Plus）、0.0108→0.0140（π0）；成功率 12q→36q 为 6/6→5/6、6/6→6/6、5/6→5/6（Holm p=1.0），未观察到显著下降 | [vla_adaptive_iterative](docs/showcase/vla_adaptive_iterative/report.html) |
-| 攻击缩放与防御 v2（Goal，n=12/条件） | 72 查询 24px、36 查询 32px；`resunet_v2` + `eval_matched` 净化器（960 帧双相机，验证 MSE 0.0283→0.0137） | Plus 随查询预算单调下降：12q 12/12 → 36q 8/12 → 72q 7/12（72q vs 12q −41.7 pts，Holm 0.890）；防御 v2 比 v1 温和但相对无防御仍无显著收益（所有防御配对 Holm p=1.0） | [vla_attack_defense_v2](docs/showcase/vla_attack_defense_v2/report.html) |
-| 攻击 vs 防御 v1（Goal，n=12/条件） | 复合扰动与 12/36 查询防御感知自适应补丁 × 无防御 / CNN 图像净化 v1 / 中值滤波+动作 EMA | 复合扰动 5–6/12（无防御）→ purify v1 1–5/12、median3+EMA 4–5/12；36 查询补丁使 Plus 12/12→8/12（purify 9/12）；所有防御配对 Holm p=1.0 | [vla_defense](docs/showcase/vla_defense/report.html) |
+| 攻击缩放与防御 v2（Goal，n=12/条件） | 72 查询 24px、36 查询 32px；`resunet_v2` + `eval_matched` 净化器（960 帧双相机，验证 MSE 0.0283→0.0137） | Plus 随查询预算单调下降：12q 12/12 → 36q 8/12 → 72q 7/12（72q vs 12q −41.7 pts，Holm 0.890）；防御 v2 比 v1 温和但相对无防御仍无显著收益（防御配对 Holm 后均不显著，最小 p=0.890） | [vla_attack_defense_v2](docs/showcase/vla_attack_defense_v2/report.html) |
+| 攻击 vs 防御 v1（Goal，n=12/条件） | 复合扰动与 12/36 查询防御感知自适应补丁 × 无防御 / CNN 图像净化 v1 / 中值滤波+动作 EMA | 复合扰动 5–6/12（无防御）→ purify v1 1–5/12、median3+EMA 4–5/12；36 查询补丁使 Plus 12/12→8/12（purify 9/12）；防御配对 Holm 后均不显著（最小 p=0.857） | [vla_defense](docs/showcase/vla_defense/report.html) |
 | CEM/MPC 规划器（MuJoCo 倒立摆，13 工况 × 5 种子） | 位置权重 30、horizon 18、1024 采样 × 5 迭代、action_std 0.25、terminal_scale 3.0 | 标称收敛 4/5（原 0/5）、跌倒 0、RMSE 0.043；延迟 0 步/动作噪声 0.02/质量 0.9 为 5/5；延迟 2 步 0/5、能耗偏高 | [mujoco_world_model_mpc](docs/showcase/mujoco_world_model_mpc/report.html) |
-| Hopper / Walker2d / Ant / Humanoid 运动世界模型（含 3 种子与噪声增广消融） | Hopper SAC 120k；Walker2d SAC 300k × 3 种子（24k 转移世界模型）；Ant SAC 80k × 3 种子 + 300k 对照；Humanoid SAC 250k（探索）；噪声增广消融 `--state-noise-std` | Walker2d 3 种子标称生存 579.9±113.8、回报 2081.6±470.8、fall 0.60±0.20；延迟 2 步 150.1±242.7（seed1/2 仅 10 步，种子方差大）。Ant 3 种子标称生存 715.2±138.3、观测噪声 0.02 为 212.9±30.1；WM 观测噪声 h=20 NMSE 733.6±9.0。状态噪声增广未改善 Ant（标称 h=1 0.616→0.819/1.201）；Humanoid 标称 195 步、质量摄动下 WM 失效 | [multiseed](docs/showcase/locomotion_multiseed/report.html) · [Hopper](docs/showcase/hopper_world_model/report.html) · [Walker2d](docs/showcase/walker2d_world_model/report.html) · [Ant](docs/showcase/ant_world_model/report.html) · [Humanoid](docs/showcase/humanoid_world_model/report.html) |
+| Hopper / Walker2d / Ant / Humanoid 运动世界模型（3 种子 × 10 回合 + Ant 鲁棒归一化） | Hopper SAC 120k；Walker2d SAC 300k × 3 种子（24k 转移 WM）；Ant SAC 80k × 3 种子 + 300k 对照，v1.5.0 使用 `--state-std-floor 0.05` 鲁棒归一化 WM；Humanoid SAC 250k（探索）；每条件策略 10 回合 | Walker2d 3 种子标称生存 602.0±164.6、fall 0.57±0.29，延迟 2 步 173.1±282.5（seed1/2 仅 10 步，种子方差大）。Ant 标称生存 757.8±38.0、观测噪声 0.02 为 351.0±91.1；世界模型 obs0.02 h=20 NMSE 从旧版 115.93±1.48 降至 **0.733±0.068**（raw RMSE 0.679，接近标称 0.678）；状态噪声增广仍为负结果；Humanoid 标称 195 步、质量摄动下 WM 失效 | [multiseed](docs/showcase/locomotion_multiseed/report.html) · [Ant 归一化](docs/showcase/ant_world_model/robust_normalization_report.html) · [Hopper](docs/showcase/hopper_world_model/report.html) · [Walker2d](docs/showcase/walker2d_world_model/report.html) · [Ant](docs/showcase/ant_world_model/report.html) · [Humanoid](docs/showcase/humanoid_world_model/report.html) |
 | VLA 复合扰动/自适应补丁试点 | Goal × 3 任务 × 2 初始状态 × 3 条件（每模型 18 回合，n=6/条件） | 复合传感器+语言使 SmolVLA base/Plus 均 0/6、π0 2/6；自适应补丁 base 3/6、Plus 6/6、π0 5/6 | [vla_compound_adaptive](docs/showcase/vla_compound_adaptive/report.html) |
 | VLA 跨模型对比 | 4 个检查点 × 相同 Spatial 任务 0/4/7 × 2 初始状态 × 5 工况（每模型 30 回合） | SmolVLA base clean 6/6、Plus 6/6、HF 版 3/6、π0 3/6；小样本仅作横向对照 | [spatial](docs/showcase/vla_crosssuite/comparisons/spatial/report.html) |
 | VLA 多检查点 | 第二个 SmolVLA 检查点 × 任务 0/4/7 × 2 初始状态 × 5 工况（30 回合） | clean 3/6；5 步延迟 2/6；语言劫持 1/6；模糊与双相机丢失均 0/6 | [vla_smolvla_hf](docs/showcase/vla_smolvla_hf/report.html) |
@@ -106,7 +107,7 @@ flowchart LR
 | 世界模型预测 | 7 条件 × 8 回合 × 10 起点 × 4 步长（2240 条样本） | 标称 h=20 NMSE 0.30；观测噪声 0.05 为 4.10；2 步延迟为 6.66 | [world_model_eval](docs/showcase/world_model_eval/report.html) |
 | 世界模型策略 | 2 种 LQR + WorldModelPolicy × 13 工况 × 5 种子（195 回合） | WorldModelPolicy 标称 100%（RMSE 0.045、能耗 96.2）；1 步延迟 100%；质量 0.9–1.1 100% | [mujoco_world_model](docs/showcase/mujoco_world_model/report.html) |
 
-> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.4.0.md](docs/release_notes_v1.4.0.md)。
+> 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.5.0.md](docs/release_notes_v1.5.0.md)。
 
 ## 快速开始
 
@@ -116,13 +117,19 @@ flowchart LR
 # 在项目根目录安装（可编辑模式）
 pip install -e .
 # 或从 GitHub Release 直接安装 wheel（需联网）
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.4.0/rl_controlbench-1.4.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.5.0/rl_controlbench-1.5.0-py3-none-any.whl
 # 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
 # pip install --no-build-isolation -e .
 
 # 查看环境、算法与指标；导出内置示例配置
 rlcb list
 rlcb init-config --out configs
+
+# 可复现性与文档检查（核心环境即可；CI 也会执行）
+python scripts/check_docs.py
+python scripts/check_docs_numbers.py
+python scripts/build_leaderboard.py
+python scripts/analyze_vla_hierarchy.py
 
 # 运行内置演示：3 个对象 × PID/LQR × 28 种工况 × 5 个种子
 rlcb demo --out runs/demo --seeds 5
@@ -153,10 +160,11 @@ rlcb train-vla-purifier --task-suite libero_goal --task-ids 0,4,7 --steps 1200 -
 rlcb vla-eval --config configs/vla_defense.yaml --model-path ~/vla_env/models/smolvla_libero --out runs/defense_base --overwrite
 rlcb train-vla-purifier --task-suite libero_goal --task-ids 0,4,7 --episodes-per-task 10 --steps-per-episode 16 --cameras both --steps 1800 --batch-size 16 --crop 128 --architecture resunet_v2 --profile eval_matched --out models/vla_purifier_v2.pt --device cuda
 rlcb vla-eval --config configs/vla_defense_v2.yaml --model-path ~/vla_env/models/smolvla_libero_plus --name defense-v2-plus --out runs/defense_v2_plus --overwrite
-# 白盒梯度补丁攻击与策略级防御训练（v1.4.0）
+# 白盒梯度补丁攻击、策略级防御训练与防御感知梯度攻击（v1.4.0 / v1.5.0）
 rlcb vla-eval --config configs/vla_gradient_attack.yaml --model-path ~/vla_env/models/smolvla_libero --name gradient-patch-base --out runs/gradient_patch_base --overwrite
 rlcb train-vla-defense --model-path ~/vla_env/models/smolvla_libero --frames-per-task 40 --steps-per-episode 8 --steps 300 --batch-size 4 --architecture resunet_v2 --lr 8e-4 --out models/vla_purifier_policy.pt --device cuda
 rlcb vla-eval --config configs/vla_defense_v3.yaml --model-path ~/vla_env/models/smolvla_libero --name defense-v3-base --out runs/defense_v3_base --overwrite
+rlcb vla-eval --config configs/vla_gradient_attack_v3_defended.yaml --out runs/gradient_patch_v3_defended --overwrite
 
 # 可选：训练并评测 MuJoCo 世界模型（动力学集成 + 多步 rollout 鲁棒性）
 rlcb train-world-model --out models/world_model_mujoco_pendulum.pt --device auto
@@ -170,8 +178,8 @@ rlcb train-locomotion-policy --env walker2d --timesteps 300000 --seed 0 --out mo
 rlcb train-locomotion-world-model --env walker2d --policy models/sac_walker2d.zip --out models/world_model_mujoco_walker2d.pt --episodes 120 --steps 200 --epochs 40 --hidden 320 --device cuda:0
 rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-model models/world_model_mujoco_walker2d.pt --out runs/eval_walker2d --overwrite
 rlcb train-locomotion-policy --env ant --timesteps 80000 --seed 0 --out models/sac_ant.zip --device cuda:0
-rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip --out models/world_model_mujoco_ant.pt --device cuda:0
-rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/world_model_mujoco_ant.pt --out runs/eval_ant --overwrite
+rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
+rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/world_model_mujoco_ant_robust.pt --policy-episodes 10 --out runs/eval_ant_robust --overwrite
 rlcb train-locomotion-policy --env humanoid --timesteps 250000 --seed 0 --out models/sac_humanoid.zip --device cuda:0
 rlcb train-locomotion-world-model --env humanoid --policy models/sac_humanoid.zip --out models/world_model_mujoco_humanoid.pt --episodes 120 --steps 200 --epochs 30 --hidden 256 --device cuda:0
 rlcb eval-locomotion --env humanoid --policy models/sac_humanoid.zip --world-model models/world_model_mujoco_humanoid.pt --out runs/eval_humanoid --episodes 4 --starts 6 --overwrite
@@ -233,8 +241,18 @@ rlcb report --run runs/demo
 <table>
   <tr>
     <td align="center" width="50%">
+      <a href="docs/showcase/vla_unified_tasks6/hierarchical/report.html"><img src="docs/showcase/vla_unified_tasks6/hierarchical/plots/hierarchical_paired_forest.png" alt="Task-hierarchical VLA paired confidence intervals" width="460"></a><br>
+      <sub>任务层级敏感性：单元级 vs 任务层级 95% CI；6 个任务下 12 组 Holm 后 0/12 显著</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html"><img src="docs/showcase/vla_gradient_policy_defense/plots/gradient_defense_v3.png" alt="Defense-aware gradient patch against purifier v3" width="460"></a><br>
+      <sub>防御感知白盒梯度补丁（经可微 v3 净化器）：base/Plus 均 7/12，clean+v3 为 11/12</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
       <a href="docs/showcase/vla_unified_tasks6/report.html"><img src="docs/showcase/vla_unified_tasks6/plots/vla_tasks6_overview.png" alt="6-task unified VLA paired comparisons" width="460"></a><br>
-      <sub>四套件各 6 任务统一协议：Spatial/Goal 48 聚类、Object/Long-10 24 聚类，12 组配对 6 组 Holm 显著</sub>
+      <sub>四套件各 6 任务统一协议：Spatial/Goal 48 聚类、Object/Long-10 24 聚类，12 组配对 6 组单元级 Holm 显著</sub>
     </td>
     <td align="center" width="50%">
       <a href="docs/showcase/vla_gradient_policy_defense/report.html"><img src="docs/showcase/vla_gradient_policy_defense/plots/gradient_policy_defense_overview.png" alt="Gradient attack and policy-loss defense" width="460"></a><br>
@@ -244,7 +262,7 @@ rlcb report --run runs/demo
   <tr>
     <td align="center" width="50%">
       <a href="docs/showcase/locomotion_multiseed/report.html"><img src="docs/showcase/locomotion_multiseed/plots/locomotion_multiseed_overview.png" alt="Locomotion multi-seed robustness" width="460"></a><br>
-      <sub>Walker2d（300k）与 Ant（80k）3 随机种子的策略与世界模型鲁棒性（mean ± std）</sub>
+      <sub>Walker2d（300k）与 Ant（80k）3 随机种子 × 10 回合：策略与世界模型鲁棒性（Ant 使用 floor=0.05 鲁棒归一化）</sub>
     </td>
     <td align="center" width="50%">
       <a href="docs/showcase/control_demo/report.html"><img src="docs/showcase/control_demo/plots/comparison_nominal.png" alt="Nominal comparison on three control plants" width="460"></a><br>
@@ -319,6 +337,8 @@ rlcb report --run runs/demo
 - [排行榜（统一协议 + 跨套件 + 复合/自适应试点）](docs/leaderboard.html) · [在线排行榜](https://3508723556.github.io/RL-ControlBench/leaderboard.html)
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
 - [可复现基线汇总](docs/benchmark_baseline.md)
+- [可复现环境、lock 文件与结果重建指南](docs/reproducibility.md)
+- [v1.5.0 Release Notes](docs/release_notes_v1.5.0.md)
 - [v1.4.0 Release Notes](docs/release_notes_v1.4.0.md)
 - [v1.3.0 Release Notes](docs/release_notes_v1.3.0.md)
 - [v1.2.0 Release Notes](docs/release_notes_v1.2.0.md)
@@ -330,6 +350,7 @@ rlcb report --run runs/demo
 - [统计功效与样本量说明](docs/statistical_power.md)
 - [技术报告（方法、结果与局限）](docs/technical_report.md)
 - [安全卡（Safety Card）](docs/safety_card.md)
+- [真实用户试用反馈模板](docs/user_feedback_template.md)
 - [v0.9.0 Release Notes](docs/release_notes_v0.9.0.md)
 - [v0.8.0 Release Notes](docs/release_notes_v0.8.0.md)
 - [v0.7.0 Release Notes](docs/release_notes_v0.7.0.md)
@@ -424,7 +445,7 @@ RL-ControlBench/
 │   ├── web/                 # FastAPI + 自包含仪表盘
 │   ├── presets.py           # 内置演示配置
 │   └── cli.py               # rlcb 命令
-├── scripts/                 # Linux 环境初始化与 π0 离线检查点准备脚本
+├── scripts/                 # 文档/数值校验、排行榜与任务层级分析、功效模拟、离线检查点准备
 ├── tests/                   # pytest 测试套件
 └── pyproject.toml
 ```
@@ -435,7 +456,7 @@ RL-ControlBench/
 pytest -q
 ```
 
-测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **90 项** pytest 测试；CI 还会校验文档链接与 JSON。
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、**任务层级 bootstrap 与精确任务级符号翻转**、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、**防御感知梯度补丁（虚拟策略/恒等净化器端到端反传）**、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广与 **`state_std_floor` 常量特征保护**、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **95 项** pytest 测试；CI 还会校验文档链接、JSON 与关键数字对 CSV 的一致性。
 
 ## 许可证与引用
 

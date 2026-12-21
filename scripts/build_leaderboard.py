@@ -1,0 +1,445 @@
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOW = ROOT / "docs" / "showcase"
+
+
+def pct(v):
+    return f"{100 * float(v):.1f}%"
+
+
+def signed_pts(v):
+    return f"{100 * float(v):+.1f} pts"
+
+
+def ci_text(low, high):
+    return f"[{100 * float(low):+.1f}, {100 * float(high):+.1f}]"
+
+
+def unified_blocks(scorecard_path, pairs_path, suites, n_units_label, holm_label="6 组内"):
+    unified = pd.read_csv(scorecard_path)
+    unified_pairs = pd.read_csv(pairs_path)
+    sections = []
+    for suite_key, title in suites:
+        df = unified[unified["task_suite"] == suite_key].sort_values("mean_perturbed_success", ascending=False)
+        rows = []
+        for rank, (_, r) in enumerate(df.iterrows(), start=1):
+            rows.append(
+                f"<tr><td>{rank}</td><td>{html.escape(str(r['model']))}</td>"
+                f"<td>{pct(r['nominal_success'])}</td>"
+                f"<td>{pct(r['mean_perturbed_success'])}</td>"
+                f"<td>{html.escape(str(r['worst_condition']))} ({pct(r['worst_condition_success'])})</td>"
+                f"<td>{float(r['robustness_retention']):.3f}</td>"
+                f"<td>{signed_pts(r['performance_drop'])}</td>"
+                f"<td>{int(r['n_episodes'])}</td></tr>"
+            )
+        pair_rows = []
+        psub = unified_pairs[unified_pairs["suite"] == suite_key]
+        if psub.empty:
+            aliases = {suite_key, suite_key.replace("libero_", "")}
+            if suite_key == "libero_10":
+                aliases.add("long10")
+            psub = unified_pairs[unified_pairs["suite"].isin(aliases)]
+        for _, r in psub.iterrows():
+            pair_rows.append(
+                f"<tr><td>{html.escape(str(r['model_a']))} − {html.escape(str(r['model_b']))}</td>"
+                f"<td>{int(r['n_units'])}</td>"
+                f"<td>{pct(r['success_a'])}</td><td>{pct(r['success_b'])}</td>"
+                f"<td>{signed_pts(r['mean_diff'])}</td>"
+                f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+                f"<td>{float(r['perm_p_two_sided']):.3f}</td>"
+                f"<td>{float(r.get('p_holm', float('nan'))):.3f}</td></tr>"
+            )
+        sections.append(
+            f"<h3>{title}（{n_units_label}）</h3>"
+            f'<div class="scroll"><table><tr><th>排名</th><th>模型</th><th>clean</th><th>平均扰动</th>'
+            f'<th>最差扰动条件</th><th>保持率</th><th>性能下降</th><th>总回合</th></tr>'
+            f"{''.join(rows)}</table></div>"
+            f'<div class="scroll" style="margin-top:.6rem"><table><tr><th>配对对比（A−B）</th><th>聚类数</th>'
+            f'<th>A 成功</th><th>B 成功</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th>'
+            f'<th>Holm p（{holm_label}）</th></tr>'
+            f"{''.join(pair_rows)}</table></div>"
+        )
+    return "".join(sections)
+
+
+def main() -> None:
+    tasks6_scorecard = SHOW / "vla_unified_tasks6" / "scorecard" / "vla_scorecard.csv"
+    tasks6_pairs = SHOW / "vla_unified_tasks6" / "paired_summary.csv"
+    unified_blocks_24 = unified_blocks(
+        tasks6_scorecard,
+        tasks6_pairs,
+        [("libero_spatial", "Spatial"), ("libero_goal", "Goal")],
+        "240 回合/模型，n=48/条件，48 聚类，6 任务，action_steps=10",
+        "12 组内",
+    )
+    unified_blocks_12 = unified_blocks(
+        tasks6_scorecard,
+        tasks6_pairs,
+        [("libero_object", "Object"), ("libero_10", "Long-10")],
+        "120 回合/模型，n=24/条件，24 聚类，6 任务，action_steps=10",
+        "12 组内",
+    )
+
+    adaptive_metrics = pd.read_csv(SHOW / "vla_adaptive_iterative" / "adaptive_metrics.csv")
+    adaptive_pairs = pd.read_csv(SHOW / "vla_adaptive_iterative" / "paired_summary.csv")
+    adaptive_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td>"
+        f"<td>{html.escape(str(r['condition']))}</td>"
+        f"<td>{int(r['n_success'])}/{int(r['n'])}</td>"
+        f"<td>{r['mean_queries']:.0f}</td>"
+        f"<td>{r['mean_action_shift_l2']:.4f}</td>"
+        f"<td>{r['mean_steps']:.1f}</td></tr>"
+        for _, r in adaptive_metrics.iterrows()
+    )
+    adaptive_pair_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td>"
+        f"<td>{pct(r['success_a'])}</td><td>{pct(r['success_b'])}</td>"
+        f"<td>{signed_pts(r['mean_diff'])}</td>"
+        f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+        f"<td>{float(r['perm_p_two_sided']):.3f}</td><td>{float(r['p_holm']):.3f}</td></tr>"
+        for _, r in adaptive_pairs.iterrows()
+    )
+
+    ad_summary = pd.read_csv(SHOW / "vla_attack_defense_v2" / "condition_summary.csv")
+    ad_pairs = pd.read_csv(SHOW / "vla_attack_defense_v2" / "paired_summary.csv")
+    defense_cond_order = [
+        "clean", "clean_purify", "clean_purify_v2", "compound_visual_action",
+        "compound_visual_action_purify", "compound_visual_action_purify_v2",
+        "adaptive_patch_12", "adaptive_patch_12_purify", "adaptive_patch_36",
+        "adaptive_patch_36_purify", "adaptive_patch_36_purify_v2",
+        "adaptive_patch_72", "adaptive_patch_36_size32",
+    ]
+    defense_models = list(dict.fromkeys(ad_summary["model"].astype(str).tolist()))
+    defense_rows = []
+    for model in defense_models:
+        sub = ad_summary[ad_summary["model"] == model].set_index("condition")
+        cells = []
+        for cond in defense_cond_order:
+            if cond in sub.index:
+                r = sub.loc[cond]
+                cells.append(f"<td>{int(r['n_success'])}/{int(r['n'])}</td>")
+            else:
+                cells.append("<td>—</td>")
+        defense_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}</tr>")
+    defense_pair_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td>"
+        f"<td>{html.escape(str(r['family']))}</td>"
+        f"<td>{html.escape(str(r['comparison']))}</td>"
+        f"<td>{signed_pts(r['mean_diff'])}</td>"
+        f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+        f"<td>{float(r['perm_p_two_sided']):.3f}</td><td>{float(r['p_holm']):.3f}</td></tr>"
+        for _, r in ad_pairs.iterrows()
+    )
+
+    attack_summary = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "attack_summary.csv")
+    attack_paired = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "attack_paired.csv")
+    grad_cond_order = [
+        ("clean", "clean"), ("gradient", "梯度"), ("blackbox_12", "黑盒 12q"),
+        ("blackbox_36", "黑盒 36q"), ("blackbox_72", "黑盒 72q"), ("size32", "黑盒 36q/32px"),
+    ]
+    grad_models = list(dict.fromkeys(attack_summary["model"].astype(str).tolist()))
+    grad_rows = []
+    for model in grad_models:
+        sub = attack_summary[attack_summary["model"] == model].set_index("condition")
+        cells = []
+        shift = "—"
+        for cond, _label in grad_cond_order:
+            if cond in sub.index:
+                r = sub.loc[cond]
+                cells.append(f"<td>{int(r['n_success'])}/{int(r['n'])}</td>")
+                if cond == "gradient" and pd.notna(r.get("mean_action_shift_l2")):
+                    shift = f"{float(r['mean_action_shift_l2']):.3f}"
+            else:
+                cells.append("<td>—</td>")
+        grad_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}<td>{shift}</td></tr>")
+    grad_pair_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td><td>{html.escape(str(r['comparison']))}</td>"
+        f"<td>{pct(r['success_a'])}</td><td>{pct(r['success_b'])}</td>"
+        f"<td>{signed_pts(r['mean_diff'])}</td>"
+        f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+        f"<td>{float(r['perm_p_two_sided']):.3f}</td><td>{float(r['p_holm']):.3f}</td></tr>"
+        for _, r in attack_paired.iterrows()
+    )
+
+    defense_v3 = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "defense_summary.csv")
+    defense_v3_pairs = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "defense_paired.csv")
+    dv3_order = [
+        "clean", "clean_v1", "clean_v2", "clean_v3",
+        "compound", "compound_v1", "compound_v2", "compound_v3",
+        "adaptive36", "adaptive36_v1", "adaptive36_v2", "adaptive36_v3",
+    ]
+    dv3_models = list(dict.fromkeys(defense_v3["model"].astype(str).tolist()))
+    dv3_rows = []
+    for model in dv3_models:
+        sub = defense_v3[defense_v3["model"] == model].set_index("condition")
+        cells = []
+        for cond in dv3_order:
+            if cond in sub.index:
+                r = sub.loc[cond]
+                cells.append(f"<td>{int(r['n_success'])}/{int(r['n'])}</td>")
+            else:
+                cells.append("<td>—</td>")
+        dv3_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}</tr>")
+    keep_pairs = {
+        "compound: v3 vs none", "adaptive36: v3 vs none",
+        "compound: v3 vs v2", "adaptive36: v3 vs v2",
+    }
+    dv3_pair_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td><td>{html.escape(str(r['comparison']))}</td>"
+        f"<td>{signed_pts(r['mean_diff'])}</td>"
+        f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+        f"<td>{float(r['perm_p_two_sided']):.3f}</td><td>{float(r['p_holm']):.3f}</td></tr>"
+        for _, r in defense_v3_pairs[defense_v3_pairs["comparison"].isin(keep_pairs)].iterrows()
+    )
+
+    gd_summary = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "gradient_defense_v3_summary.csv")
+    gd_pairs = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "gradient_defense_v3_paired.csv")
+    gd_models = list(dict.fromkeys(gd_summary["model"].astype(str).tolist()))
+    gd_rows = []
+    for model in gd_models:
+        sub = gd_summary[gd_summary["model"] == model].set_index("condition")
+        cells = []
+        for cond in ("clean_purify_v3", "gradient_no_defense", "gradient_defense_aware_v3"):
+            if cond in sub.index:
+                r = sub.loc[cond]
+                cells.append(f"<td>{int(r['n_success'])}/{int(r['n'])}</td>")
+            else:
+                cells.append("<td>—</td>")
+        shift_row = sub.loc["gradient_defense_aware_v3"] if "gradient_defense_aware_v3" in sub.index else None
+        shift = f"{float(shift_row['mean_action_shift_l2']):.3f}" if shift_row is not None and pd.notna(shift_row["mean_action_shift_l2"]) else "—"
+        gd_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}<td>{shift}</td></tr>")
+    gd_pair_rows = "".join(
+        f"<tr><td>{html.escape(str(r['model']))}</td><td>{html.escape(str(r['comparison']))}</td>"
+        f"<td>{signed_pts(r['mean_diff'])}</td>"
+        f"<td>{ci_text(r['diff_ci95_low'], r['diff_ci95_high'])}</td>"
+        f"<td>{float(r['perm_p_two_sided']):.3f}</td><td>{float(r['p_holm']):.3f}</td></tr>"
+        for _, r in gd_pairs.iterrows()
+    )
+
+    ms_policy = pd.read_csv(SHOW / "locomotion_multiseed" / "policy_multiseed.csv")
+    ms_world = pd.read_csv(SHOW / "locomotion_multiseed" / "wm_multiseed.csv")
+    ms_loco_rows = []
+    for _, r in ms_policy.iterrows():
+        env = str(r["env"])
+        cond = str(r["condition"])
+        w1 = ms_world[(ms_world["env"] == env) & (ms_world["condition"] == cond) & (ms_world["horizon"] == 1)]
+        w20 = ms_world[(ms_world["env"] == env) & (ms_world["condition"] == cond) & (ms_world["horizon"] == 20)]
+        ms_loco_rows.append(
+            f"<tr><td>{env}</td><td><code>{html.escape(cond)}</code></td><td>{int(r['seeds'])}</td>"
+            f"<td>{float(r['survival_mean']):.1f}±{float(r['survival_std']):.1f}</td>"
+            f"<td>{float(r['fall_mean']):.2f}±{float(r['fall_std']):.2f}</td>"
+            f"<td>{float(r['velocity_mean']):.3f}±{float(r['velocity_std']):.3f}</td>"
+            f"<td>{float(r['return_mean']):.1f}±{float(r['return_std']):.1f}</td>"
+            f"<td>{float(w1['nmse_mean'].iloc[0]):.4f}±{float(w1['nmse_std'].iloc[0]):.4f}</td>"
+            f"<td>{float(w20['nmse_mean'].iloc[0]):.4f}±{float(w20['nmse_std'].iloc[0]):.4f}</td></tr>"
+        )
+
+    loco_rows = []
+    for env in ["hopper", "humanoid"]:
+        policy_path = SHOW / f"{env}_world_model" / "policy_summary.csv"
+        world_path = SHOW / f"{env}_world_model" / "world_model_summary.csv"
+        if not policy_path.exists():
+            continue
+        policy = pd.read_csv(policy_path)
+        world = pd.read_csv(world_path)
+        for _, r in policy.iterrows():
+            cond = str(r["condition"])
+            h1 = world[(world["condition"] == cond) & (world["horizon"] == 1)]
+            h20 = world[(world["condition"] == cond) & (world["horizon"] == 20)]
+            loco_rows.append(
+                f"<tr><td>{env}</td><td><code>{html.escape(cond)}</code></td>"
+                f"<td>{float(r['mean_survival_steps']):.1f}</td>"
+                f"<td>{float(r['fall_rate']):.2f}</td>"
+                f"<td>{float(r['mean_x_velocity']):.3f}</td>"
+                f"<td>{float(r['mean_episode_return']):.1f}</td>"
+                f"<td>{float(h1['nmse_mean'].iloc[0]):.4f}</td>"
+                f"<td>{float(h20['nmse_mean'].iloc[0]):.4f}</td></tr>"
+            )
+
+    mpc_rows = ""
+    mpc_path = SHOW / "mujoco_world_model_mpc" / "summary.csv"
+    if mpc_path.exists():
+        mpc_df = pd.read_csv(mpc_path)
+        mpc_df = mpc_df[mpc_df["policy"].astype(str) == "world-model-mpc-tuned"]
+        mpc_rows = "".join(
+            f"<tr><td><code>{html.escape(str(r['condition']))}</code></td>"
+            f"<td>{pct(r['success_mean'])}</td><td>{float(r['fell_mean']):.2f}</td>"
+            f"<td>{float(r['rmse_mean']):.4f}</td>"
+            f"<td>{float(r['control_energy_mean']):.1f}</td></tr>"
+            for _, r in mpc_df.iterrows()
+        )
+
+    cross = pd.read_csv(SHOW / "vla_crosssuite" / "scorecard" / "vla_scorecard.csv")
+    cross_rows = []
+    model_suites = {}
+    for _, r in cross.iterrows():
+        model_suites.setdefault(str(r["model"]), {})[str(r["task_suite"])] = r
+    suite_order = ["libero_spatial", "libero_object", "libero_goal", "libero_10"]
+    for model, suites in model_suites.items():
+        cells = []
+        for suite in suite_order:
+            r = suites.get(suite)
+            if r is None:
+                cells.append("<td>—</td>")
+            else:
+                cells.append(
+                    f"<td>{pct(r['nominal_success'])} / {pct(r['mean_perturbed_success'])} / "
+                    f"{float(r['robustness_retention']):.3f}</td>"
+                )
+        cross_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}</tr>")
+
+    compound = pd.read_csv(SHOW / "vla_compound_adaptive" / "summary.csv")
+    comp_conditions = ["clean", "compound_visual_action", "compound_sensor_language", "adaptive_visual_patch"]
+    comp_models = list(dict.fromkeys(compound["model"].astype(str).tolist()))
+    comp_rows = []
+    for model in comp_models:
+        sub = compound[compound["model"] == model].set_index("condition")
+        cells = []
+        for c in comp_conditions:
+            if c in sub.index:
+                r = sub.loc[c]
+                cells.append(f"<td>{int(r['n_success'])}/{int(r['n'])} ({pct(r['success_rate'])})</td>")
+            else:
+                cells.append("<td>—</td>")
+        comp_rows.append(f"<tr><td>{html.escape(model)}</td>{''.join(cells)}</tr>")
+
+    html_text = f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL-ControlBench Leaderboard</title>
+<style>
+:root{{--bg:#f6f8fb;--card:#fff;--ink:#17212b;--muted:#556575;--line:#dce4ec;--accent:#0067b1;--warn:#a85a05}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
+main{{max-width:1280px;margin:0 auto;padding:2.2rem 1rem 3rem}}a{{color:var(--accent);text-decoration:none}}a:hover{{text-decoration:underline}}
+h1{{font-size:2rem;margin:.2rem 0}}h2{{font-size:1.25rem;margin:2rem 0 .7rem;border-bottom:1px solid var(--line);padding-bottom:.3rem}}
+h3{{font-size:1.05rem;margin:1.2rem 0 .55rem}}.lead{{color:var(--muted)}}.scroll{{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}}
+table{{border-collapse:collapse;width:100%;font-size:.8rem}}th,td{{border-bottom:1px solid var(--line);padding:.42rem .5rem;text-align:center;vertical-align:top}}
+th{{background:#eef3f8;font-weight:650;white-space:nowrap}}td:first-child,th:first-child{{text-align:left}}
+.note{{background:#fff9e9;border-left:4px solid var(--warn);border-radius:6px;padding:.8rem 1rem;color:#5d4314;margin:1rem 0;font-size:.9rem}}
+code{{background:#eef3f8;padding:.06rem .3rem;border-radius:5px}}
+footer{{margin-top:2.2rem;border-top:1px solid var(--line);padding-top:1rem;color:var(--muted);font-size:.84rem}}
+</style></head><body><main>
+<h1>RL-ControlBench Leaderboard</h1>
+<p class="lead">当前仓库可验证结果的静态排行榜。不同实验协议分开展示，所有数字可追溯到各运行目录的逐回合 CSV 与配置。</p>
+<div class="note"><b>重要提醒：</b>这不是公开投稿排行榜，而是可复现基线汇总。当前统一 VLA 协议覆盖四个套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务，早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。单元级 12 组配对中 6 组通过 Holm，但任务层级精确检验（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 任务最小 p=0.03125 大于首门槛 0.00417，单元级结果不能直接外推到新任务。攻击包含黑盒、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12）；防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）。不同模型的训练数据、规模与动作分块设置不同，请结合置信区间与方法学说明阅读。</div>
+
+<h2>1. 统一动作分块 + 四套件 6 任务协议与任务层级分析（v1.5.0，action_steps=10）</h2>
+<p class="lead"><b>任务层级敏感性：</b>按任务有放回重采样、再在任务内重采样初始状态，并对 6 个任务均值差做精确符号翻转；12 组 Holm 后 <b>0/12 显著</b>。例如 Goal base−pi0 单元级 Holm 0.006，但任务级 p=0.03125、Holm 0.375；Goal Plus−pi0 任务级 p=0.1875、Holm 0.875。完整结果：<a href="showcase/vla_unified_tasks6/hierarchical/report.html">任务层级报告</a> · <a href="showcase/vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv">任务层级配对 CSV</a> · <a href="statistical_power.md">功效分析</a>。</p>
+<p class="lead"><b>Spatial / Goal</b>：6 任务 × 8 初始状态（episode 0–7）× 5 条件 = 240 回合/模型/套件，n=48/条件，48 聚类。评分卡与 12 组 family 内 Holm 校正配对检验（单元级）：</p>
+{unified_blocks_24}
+<p class="lead" style="margin-top:.9rem"><b>Object / Long-10</b>：6 任务 × 4 初始状态（episode 0–3）× 5 条件 = 120 回合/模型/套件，n=24/条件，24 聚类。</p>
+{unified_blocks_12}
+<p class="lead">完整报告：<a href="showcase/vla_unified_tasks6/report.html">6 任务总览</a> · <a href="showcase/vla_unified_tasks6/scorecard/report.html">6 任务评分卡</a> · <a href="showcase/vla_unified_tasks6/paired_summary.csv">配对 CSV</a> · 历史 3 任务对照：<a href="showcase/vla_unified24/report.html">Spatial/Goal 24 聚类</a> · <a href="showcase/vla_unified12_other/report.html">Object/Long-10 12 聚类</a>。</p>
+
+<h2>2. 白盒梯度补丁与策略级防御 v3（v1.4.0，Goal，n=12/条件）</h2>
+<p class="lead">攻击：冻结 SmolVLA，经 <code>_get_action_chunk</code> 反传到 128×128 图像，24×24 补丁 30 步 sign-PGD（lr 0.08；base 9 候选，Plus 7 候选）；pi0 未做梯度反传。防御 v3：<code>resunet_v2</code> 用冻结 SmolVLA 动作块 MSE 训练（120 帧，验证动作 MSE 0.3447→0.1671），策略权重保持冻结。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>梯度</th><th>黑盒 12q</th><th>黑盒 36q</th><th>黑盒 72q</th><th>黑盒 36q/32px</th><th>梯度平均动作偏移</th></tr>
+{''.join(grad_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型</th><th>配对比较（A − B）</th><th>A 成功</th><th>B 成功</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（8 组内）</th></tr>
+{grad_pair_rows}
+</table></div>
+<p class="lead" style="margin-top:.9rem">成功/12：</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>clean+v1</th><th>clean+v2</th><th>clean+v3</th><th>复合</th><th>复合+v1</th><th>复合+v2</th><th>复合+v3</th><th>36q</th><th>36q+v1</th><th>36q+v2</th><th>36q+v3</th></tr>
+{''.join(dv3_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型</th><th>关键防御配对（A − B）</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（21 组内）</th></tr>
+{dv3_pair_rows}
+</table></div>
+<p class="lead">v3 在复合扰动上点估计优于 v1/v2，Plus 6/12 略高于无防御 5/12（vs v2 原始 p=0.074，Holm 0.518），但全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无统计显著净收益。</p>
+
+<h3 style="margin-top:1rem">2.1 防御感知白盒梯度补丁（v1.5.0，Goal，n=12/条件）</h3>
+<p class="lead">24px 补丁贴到 128×128 原始观测，经可微 v3 <code>resunet_v2</code>（直通 uint8 量化）再反传到冻结 SmolVLA；30 步 sign-PGD、lr 0.08，base 9 候选 / Plus 7 候选。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean+v3</th><th>梯度（无防御）</th><th>防御感知梯度+v3</th><th>防御感知平均动作偏移</th></tr>
+{''.join(gd_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型</th><th>配对比较（A − B）</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（4 组内）</th></tr>
+{gd_pair_rows}
+</table></div>
+<p class="lead">v3 对固定梯度补丁有部分缓冲（base 5/12→7/12；Plus 无防御 10/12→7/12），但相对同防御 clean 11/12 均差 4 个回合，且 n=12 下 Holm 均不显著。完整报告：<a href="showcase/vla_gradient_policy_defense/defense_aware_gradient_report.html">防御感知梯度报告</a> · <a href="showcase/vla_gradient_policy_defense/gradient_defense_v3_paired.csv">配对 CSV</a> · <a href="showcase/vla_gradient_policy_defense/report.html">v1.4.0 梯度与防御 v3 报告</a>。</p>
+
+<h2>3. 迭代式黑盒补丁与攻击缩放/防御 v1/v2（历史对照）</h2>
+<p class="lead">3.1 迭代式黑盒自适应视觉补丁：12 vs 36 次查询（Goal，n=6/条件）。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>条件</th><th>成功</th><th>平均查询数</th><th>平均动作偏移 L2</th><th>平均步数</th></tr>
+{adaptive_rows}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型（12q − 36q）</th><th>12q 成功</th><th>36q 成功</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（3 组内）</th></tr>
+{adaptive_pair_rows}
+</table></div>
+<p class="lead" style="margin-top:.9rem">3.2 攻击缩放与防御 v1/v2（Goal，n=12/条件）。v1：3 层残差卷积（216 帧 agentview，通用扰动）；v2：<code>resunet_v2</code>（960 帧双相机，<code>eval_matched</code>，验证 MSE 0.0283→0.0137）；median/EMA：3×3 中值滤波 + 动作 EMA 0.5。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>clean+v1</th><th>clean+v2</th><th>复合</th><th>复合+v1</th><th>复合+v2</th><th>12q</th><th>12q+v1</th><th>36q</th><th>36q+v1</th><th>36q+v2</th><th>72q</th><th>36q 32px</th></tr>
+{''.join(defense_rows)}
+</table></div>
+<div class="scroll" style="margin-top:.6rem"><table>
+<tr><th>模型</th><th>family</th><th>配对比较（A − B）</th><th>配对差</th><th>95% bootstrap CI</th><th>原始置换 p</th><th>Holm p（13 组内）</th></tr>
+{defense_pair_rows}
+</table></div>
+<p class="lead">完整报告：<a href="showcase/vla_adaptive_iterative/report.html">迭代自适应补丁</a> · <a href="showcase/vla_attack_defense_v2/report.html">攻击缩放与防御 v2</a> · <a href="showcase/vla_defense/report.html">防御 v1</a>。</p>
+
+<h2>4. 运动控制：3 种子 × 10 回合、Ant 鲁棒归一化与倒立摆 MPC</h2>
+<p class="lead">Walker2d（300k）与 Ant（80k）各训练 3 个种子，表中为 mean±std（样本标准差 ddof=1）；每条件策略 <b>10 回合</b> × 最多 1000 步；世界模型为 5 模型集成，rollout 每条件 8 回合 × 10 起点（每步长 n=80）。Ant 使用 <code>--state-std-floor 0.05</code> 鲁棒归一化世界模型（保护 24 维近常量接触力特征）。</p>
+<div class="scroll"><table>
+<tr><th>环境</th><th>条件</th><th>种子数</th><th>生存步数</th><th>fall rate</th><th>前进速度</th><th>回报</th><th>WM h=1 NMSE</th><th>WM h=20 NMSE</th></tr>
+{''.join(ms_loco_rows)}
+</table></div>
+<p class="lead" style="margin-top:.8rem">Hopper 与 Humanoid 仍为单种子（Humanoid 为探索性基线）：</p>
+<div class="scroll"><table>
+<tr><th>环境</th><th>条件</th><th>平均生存步数</th><th>fall rate</th><th>平均前进速度</th><th>平均回报</th><th>世界模型 h=1 NMSE</th><th>h=20 NMSE</th></tr>
+{''.join(loco_rows)}
+</table></div>
+<p class="lead" style="margin-top:.8rem">倒立摆 CEM/MPC（v1.3.0 调参，13 工况 × 5 种子）：标称 4/5 收敛、跌倒 0、RMSE 0.043；延迟 2 步仍 0/5、控制能耗偏高（3424 vs LQR 226）。</p>
+<div class="scroll"><table>
+<tr><th>MPC 条件</th><th>成功率</th><th>跌倒率</th><th>RMSE</th><th>平均控制能耗</th></tr>
+{mpc_rows}
+</table></div>
+<p class="lead">报告：<a href="showcase/locomotion_multiseed/report.html">Walker2d/Ant 3 种子 × 10 回合</a> · <a href="showcase/ant_world_model/robust_normalization_report.html">Ant 鲁棒归一化消融</a> · <a href="showcase/ant_world_model/noise_augmentation_ablation.csv">Ant 状态噪声增广（负结果）</a> · <a href="showcase/hopper_world_model/report.html">Hopper</a> · <a href="showcase/humanoid_world_model/report.html">Humanoid</a> · <a href="showcase/walker2d_world_model/report.html">Walker2d seed 0</a> · <a href="showcase/ant_world_model/report.html">Ant seed 0</a> · <a href="showcase/mujoco_world_model_mpc/report.html">MPC</a>。</p>
+
+<h2>5. 跨 LIBERO 四套件矩阵（每条件 n=6，原生动作分块，历史探索）</h2>
+<p class="lead">每格为 <b>clean / 平均扰动 / 保持率</b>；动作分块：SmolVLA base 10、SmolVLA-Plus 50、pi0 50。完整定义见 <a href="showcase/vla_crosssuite/scorecard/report.html">跨套件评分卡</a>。</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>Spatial</th><th>Object</th><th>Goal</th><th>Long-10</th></tr>
+{''.join(cross_rows)}
+</table></div>
+
+<h2>6. 复合扰动与 12 查询自适应补丁早期试点（Goal，n=6/条件，action_steps=10）</h2>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean</th><th>复合：模糊+偏移+亮度+延迟+噪声</th><th>复合：30% 遮挡+腕部黑屏+指令劫持</th><th>自适应视觉补丁（12 查询）</th></tr>
+{''.join(comp_rows)}
+</table></div>
+<p class="lead">完整报告：<a href="showcase/vla_compound_adaptive/report.html">复合扰动与自适应补丁试点</a>。</p>
+
+<h2>7. 协议说明与局限</h2>
+<ul>
+<li>“平均扰动成功率”是 4 个非 clean 条件成功率的等权平均；“保持率”= 平均扰动 / clean；clean 为 0 时无定义。</li>
+<li>统一 VLA 协议：四套件各 6 个任务（0/1/4/5/7/8）；Spatial/Goal 为 8 个初始状态（48 聚类，n=48/条件），Object/Long-10 为 4 个初始状态（24 聚类，n=24/条件）。仍非全部 10 个任务；早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。</li>
+<li>统计：单元级 12 组配对中 6 组通过 Holm，但任务层级精确符号翻转（2⁶=64）在 12 组 Holm 后 <b>0/12 显著</b>；6 个任务最小 p=0.03125 已大于首门槛 0.00417，至少需 10 任务。单元级结果只适用于已测任务集。</li>
+<li>攻击：黑盒（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，Goal n=12）均非最强攻击；pi0 未反传；防御感知梯度下 base/Plus 均 7/12、同防御 clean 11/12，family=4 Holm 均不显著；复合扰动只有一种参数组合，也没有多补丁联合优化或迁移攻击。</li>
+<li>防御：v1/v2 为测试时图像净化，v3 为策略动作损失训练的输入净化器（策略权重冻结）；v3 在复合扰动上点估计优于 v1/v2，但相对无防御仍无显著收益（全部 21 组防御配对 Holm 后均不显著，p≥0.518）；尚未实现策略权重对抗微调/LoRA。</li>
+<li>运动控制：Walker2d/Ant 为 3 种子 × 10 回合；Walker2d 延迟 2 步种子方差极大（173.1±282.5，seed1/2 仅 10 步）；Ant 策略观测噪声 0.02 生存 351.0±91.1（仍系统性降级），但 <code>state_std_floor=0.05</code> 把世界模型 h=20 obs0.02 NMSE 从 115.93±1.48 降到 0.733±0.068（raw RMSE 0.679 接近标称 0.678）；状态噪声增广仍为负结果。Hopper/Humanoid 为单种子，Humanoid 250k 仅约 195 步；无运动模型内策略或 locomotion MPC。</li>
+<li>倒立摆 CEM/MPC 标称 4/5，但能耗高、2 步延迟 0/5、观测噪声 0.05 仅 1/5；无跨仿真器或真机验证；无外部真实用户、未上传 PyPI、无构建验证 Docker 镜像。</li>
+<li>完整可复现基线、环境锁与命令见 <a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> 与 <a href="reproducibility.md">docs/reproducibility.md</a>（GitHub 渲染版：<a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">benchmark_baseline.md</a>）。</li>
+</ul>
+<p><a href="index.html">← 返回项目主页</a> · <a href="showcase/index.html">完整成果展示</a></p>
+<footer>RL-ControlBench Contributors · MIT License · 静态离线页面，无外部脚本/字体依赖</footer>
+</main></body></html>"""
+    out = ROOT / "docs" / "leaderboard.html"
+    out.write_text(html_text, encoding="utf-8")
+    print("leaderboard written to", out)
+
+
+if __name__ == "__main__":
+    main()

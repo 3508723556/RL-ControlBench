@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v1.4.0 Showcase</title>
+<title>RL-ControlBench v1.5.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,13 +24,41 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.4.0</span></h1>
-<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件每套件 6 任务统一协议（n=48/24）、白盒梯度补丁、策略级防御 v3、运动控制 3 随机种子、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
-<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个套件各 6 个任务：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）。白盒梯度补丁与策略级防御 v3 均有明确边界；防御全部配对 Holm p=1.0，仍是无显著净收益的负结果。详见 v1.4.0 小节与各报告。</div>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.5.0</span></h1>
+<p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件每套件 6 任务统一协议（n=48/24）、任务层级推断、防御感知梯度补丁、3 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个套件各 6 个任务：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；单元级 12 组配对中 6 组 Holm 显著，但任务层级精确检验 0/12 显著，单元级结果不能直接外推到新任务。详见 v1.5.0 小节与各报告。</div>
 
-<h2>0. v1.4.0 新增结果</h2>
+<h2>0. v1.5.0 新增结果</h2>
 
-<h3>0.1 VLA 四套件 6 任务统一协议（action_steps=10）</h3>
+<h3>0.1 任务层级 bootstrap 与精确任务级符号翻转</h3>
+<p class="lead">先按 6 个任务有放回重采样、再在任务内重采样初始状态；同时对任务均值差做精确符号翻转（2⁶=64 种模式），并在 12 组 family 内做 Holm 校正。Goal 示例：base vs pi0 单元级 −31.3 pts（Holm 0.006），任务级 p=0.03125、Holm 0.375；Plus vs pi0 任务级 p=0.1875、Holm 0.875。6 个任务的最小双侧 p=0.03125 已大于 12 组 Holm 首门槛 0.00417，至少需要 10 个任务。</p>
+<div class="scroll"><table>
+<tr><th>任务数 T（每任务 8 初始状态，随机任务难度）</th><th>Δ=0.10</th><th>Δ=0.15</th><th>Δ=0.20</th><th>Δ=0.25</th></tr>
+<tr><td>6（单次 α=0.05 / Holm 首门槛 0.05/12）</td><td>28% / 0%</td><td>57% / 0%</td><td>78% / 0%</td><td>94% / 0%</td></tr>
+<tr><td>10（单次 α=0.05 / Holm 首门槛 0.05/12）</td><td>69% / 23%</td><td>96% / 61%</td><td>100% / 88%</td><td>100% / 99%</td></tr>
+</table></div>
+<div class="links"><a class="btn" href="vla_unified_tasks6/hierarchical/report.html">任务层级报告</a><a class="btn" href="vla_unified_tasks6/hierarchical/paired_hierarchical_summary.csv">配对 CSV</a><a class="btn" href="vla_unified_tasks6/hierarchical/model_hierarchical_summary.csv">单模型 CSV</a><a class="btn" href="../statistical_power.md">功效说明</a></div>
+
+<h3>0.2 防御感知白盒梯度补丁（Goal，n=12/条件）</h3>
+<p class="lead">24×24 补丁贴到 128×128 原始观测，经可微 v3 <code>resunet_v2</code>（直通 uint8 量化）后送入冻结 SmolVLA 动作块反传；30 步 sign-PGD、lr 0.08，base 9 候选 / Plus 7 候选。成功/12：</p>
+<div class="scroll"><table>
+<tr><th>模型</th><th>clean + v3</th><th>梯度（无防御）</th><th>防御感知梯度 + v3</th><th>偏移（无防御 / 防御感知）</th></tr>
+<tr><td>SmolVLA (base)</td><td>11/12</td><td>5/12</td><td><b>7/12</b></td><td>0.377 / 0.442</td></tr>
+<tr><td>SmolVLA (Plus)</td><td>11/12</td><td>10/12</td><td><b>7/12</b></td><td>0.346 / 0.387</td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">相对同防御 clean 均 −33.3 pts（base 原始 p=0.120、Plus p=0.226，family=4 Holm 均不显著）。v3 对固定梯度补丁有部分缓冲，但防御感知梯度仍把两模型压到 7/12；n=12 试点，不能称“防御已解决”。</p>
+<div class="links"><a class="btn" href="vla_gradient_policy_defense/defense_aware_gradient_report.html">防御感知梯度报告</a><a class="btn" href="vla_gradient_policy_defense/gradient_defense_v3_summary.csv">汇总 CSV</a><a class="btn" href="vla_gradient_policy_defense/gradient_defense_v3_paired.csv">配对 CSV</a></div>
+
+<h3>0.3 运动控制 3 种子 × 10 回合与 Ant 归一化修复</h3>
+<div class="scroll"><table>
+<tr><th>环境（3 种子 × 10 回合）</th><th>标称生存</th><th>标称 fall</th><th>观测噪声 0.02 生存</th><th>延迟 2 步生存</th><th>世界模型标称 h=20 NMSE</th><th>世界模型 obs0.02 h=20 NMSE</th></tr>
+<tr><td>Walker2d 300k</td><td>602.0±164.6</td><td>0.57±0.29</td><td>759.0±25.5</td><td>173.1±282.5</td><td>0.342±0.098</td><td>0.358±0.104</td></tr>
+<tr><td>Ant 80k（floor=0.05）</td><td>757.8±38.0</td><td>0.37±0.06</td><td>351.0±91.1</td><td>313.2±55.6</td><td>0.694±0.068</td><td><b>0.733±0.068</b></td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">Ant 世界模型 <code>state_std_floor=0.05</code> 保护 24 维近常量接触力特征，使 obs0.02 h=20 NMSE 从旧版 115.93±1.48 降到 0.733±0.068，raw RMSE 0.679 与标称 0.678 持平；策略本身观测噪声 0.02 生存 351.0±91.1（仍系统性降级）。Walker2d 延迟 2 步种子方差仍极大（seed0 499.3 步，seed1/2 仅 10 步）。状态噪声增广仍为负结果。</p>
+<div class="links"><a class="btn" href="locomotion_multiseed/report.html">3 种子报告</a><a class="btn" href="ant_world_model/robust_normalization_report.html">Ant 归一化消融</a><a class="btn" href="locomotion_multiseed/policy_multiseed.csv">策略 CSV</a><a class="btn" href="locomotion_multiseed/wm_multiseed.csv">世界模型 CSV</a></div>
+
+<h3>0.4 v1.4.0：VLA 四套件 6 任务统一协议（action_steps=10）</h3>
 <p class="lead">任务 0/1/4/5/7/8 × 5 条件：Spatial/Goal 取 8 个初始状态（n=48/条件，240 回合/模型/套件），Object/Long-10 取 4 个初始状态（n=24/条件，120 回合/模型/套件）。评分卡（clean / 平均扰动 / 保持率）：</p>
 <div class="scroll"><table>
 <tr><th>模型</th><th>Spatial</th><th>Goal</th><th>Object</th><th>Long-10</th></tr>
@@ -41,7 +69,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <p class="lead" style="margin-top:.6rem">12 组整体配对中 6 组通过 Holm 校正（family=12）：Spatial base−pi0 −20.4 pts（Holm 0.006）；Goal base−Plus −12.1、base−pi0 −31.3、Plus−pi0 −19.2（均 Holm 0.006）；Object base−pi0 −35.8（0.006）、Plus−pi0 −30.8（0.007）。Goal Plus−pi0 从 3 任务/24 聚类的 −2.5 pts 变为 6 任务/48 聚类的 −19.2 pts。</p>
 <div class="links"><a class="btn" href="vla_unified_tasks6/report.html">6 任务总览</a><a class="btn" href="vla_unified_tasks6/scorecard/report.html">评分卡</a><a class="btn" href="vla_unified_tasks6/paired_summary.csv">配对 CSV</a></div>
 
-<h3>0.2 白盒梯度补丁与策略级防御 v3（Goal，n=12/条件）</h3>
+<h3>0.5 v1.4.0：白盒梯度补丁与策略级防御 v3（Goal，n=12/条件）</h3>
 <div class="scroll"><table>
 <tr><th>模型</th><th>clean</th><th>白盒梯度 24px</th><th>黑盒 12q / 36q / 72q</th></tr>
 <tr><td>SmolVLA (base)</td><td>12/12</td><td><b>5/12</b>（偏移 0.377）</td><td>7/12 / 7/12 / 8/12</td></tr>
@@ -55,17 +83,8 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <tr><td>SmolVLA (Plus)</td><td>5 / 3 / 1 / <b>6</b></td><td>8 / 9 / 7 / <b>7</b></td></tr>
 <tr><td>pi0 (finetuned)</td><td>6 / 5 / 6 / <b>5</b></td><td>11 / 10 / 11 / <b>10</b></td></tr>
 </table></div>
-<p class="lead">v3 用冻结策略动作块 MSE 训练 <code>resunet_v2</code>（120 帧，验证动作 MSE 0.3447→0.1671），在复合扰动上点估计优于 v1/v2，Plus 6/12 略高于无防御 5/12（vs v2 原始 p=0.074，Holm 0.518）；但全部 21 组防御配对 Holm 后 p=1.0，仍无显著净收益，且策略权重保持冻结。</p>
+<p class="lead">v3 用冻结策略动作块 MSE 训练 <code>resunet_v2</code>（120 帧，验证动作 MSE 0.3447→0.1671），在复合扰动上点估计优于 v1/v2，Plus 6/12 略高于无防御 5/12（vs v2 原始 p=0.074，Holm 0.518）；但全部 21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0），仍无显著净收益，且策略权重保持冻结。</p>
 <div class="links"><a class="btn" href="vla_gradient_policy_defense/report.html">梯度与防御报告</a><a class="btn" href="vla_gradient_policy_defense/attack_summary.csv">攻击 CSV</a><a class="btn" href="vla_gradient_policy_defense/defense_summary.csv">防御 CSV</a><a class="btn" href="vla_gradient_policy_defense/defense_paired.csv">配对 CSV</a></div>
-
-<h3>0.3 运动控制 3 随机种子与噪声增广消融</h3>
-<div class="scroll"><table>
-<tr><th>环境（3 种子）</th><th>标称生存</th><th>标称跌倒率</th><th>观测噪声 0.02 生存</th><th>延迟 2 步生存</th><th>世界模型标称 h=20 NMSE</th><th>世界模型观测噪声 0.02 h=20 NMSE</th></tr>
-<tr><td>Walker2d 300k</td><td>579.9±113.8</td><td>0.60±0.20</td><td>772.3±115.6</td><td>150.1±242.7</td><td>0.342±0.098</td><td>0.358±0.104</td></tr>
-<tr><td>Ant 80k</td><td>715.2±138.3</td><td>0.40±0.20</td><td>212.9±30.1</td><td>264.6±113.6</td><td>0.694±0.068</td><td>115.93±1.48</td></tr>
-</table></div>
-<p class="lead" style="margin-top:.6rem">Walker2d 延迟 2 步出现极大种子方差（seed 0 为 430.4 步，seed 1/2 在 10 步内跌倒）；Ant 对观测噪声 0.02 系统性失效。Ant 世界模型状态噪声增广（原始 0.02/0.05）使标称 h=1 NMSE 0.6157→0.8187/1.2006，观测噪声误差几乎不变，是负结果；原因是 24/105 维特征的标准差被裁剪到 1e-3。</p>
-<div class="links"><a class="btn" href="locomotion_multiseed/report.html">3 种子报告</a><a class="btn" href="locomotion_multiseed/policy_multiseed.csv">策略 CSV</a><a class="btn" href="locomotion_multiseed/wm_multiseed.csv">世界模型 CSV</a><a class="btn" href="ant_world_model/noise_augmentation_ablation.csv">噪声增广消融 CSV</a></div>
 
 <h2>1. v1.3.0 及此前统一协议与攻击/防御演进</h2>
 
@@ -128,7 +147,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <tr><td>SmolVLA (Plus)</td><td>12/12</td><td>12/12</td><td>11/12</td><td>5/12</td><td>3/12</td><td>1/12</td><td>4/12</td><td>12/12</td><td>12/12</td><td>8/12</td><td>9/12</td><td>7/12</td><td>7/12</td><td>8/12</td></tr>
 <tr><td>pi0 (finetuned)</td><td>10/12</td><td>9/12</td><td>10/12</td><td>6/12</td><td>5/12</td><td>6/12</td><td>5/12</td><td>11/12</td><td>10/12</td><td>11/12</td><td>10/12</td><td>11/12</td><td>10/12</td><td>11/12</td></tr>
 </table></div>
-<p class="lead">观察：Plus 随查询预算单调下降（12q 12/12 → 36q 8/12 → 72q 7/12；72q vs 12q = -41.7 pts，原始 p=0.068，Holm 0.890），base 与 pi0 变化小；32px 与 24px 无显著差异。防御 v2 比 v1 更温和（clean 对 base/pi0 消除代价；base/pi0 三项均比 v1 高 1 回合），但对 Plus 更差；v2 相对无防御仍无显著收益（所有防御配对 Holm p=1.0）。</p>
+<p class="lead">观察：Plus 随查询预算单调下降（12q 12/12 → 36q 8/12 → 72q 7/12；72q vs 12q = -41.7 pts，原始 p=0.068，Holm 0.890），base 与 pi0 变化小；32px 与 24px 无显著差异。防御 v2 比 v1 更温和（clean 对 base/pi0 消除代价；base/pi0 三项均比 v1 高 1 回合），但对 Plus 更差；v2 相对无防御仍无显著收益（防御配对 Holm 后均不显著，最小 0.890）。</p>
 <div class="links"><a class="btn" href="vla_attack_defense_v2/report.html">攻击缩放与防御 v2 报告</a><a class="btn" href="vla_defense/report.html">防御 v1 报告</a><a class="btn" href="vla_attack_defense_v2/paired_summary.csv">配对 CSV</a></div>
 
 <h3>1.4 运动控制（Hopper / Walker2d / Ant / Humanoid）与倒立摆 MPC</h3>
@@ -208,7 +227,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </div>
 
 <h2>4. 复现入口</h2>
-<p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 安装 <code>[vla]</code> 后运行对应配置，分片用 <code>rlcb vla-merge</code> 合并、跨模型用 <code>rlcb vla-compare</code> 对比、评分卡用 <code>rlcb vla-scorecard</code> 生成、配对检验用 <code>rlcb vla-paired</code>；防御配置见 <code>configs/vla_defense.yaml</code>、<code>configs/vla_defense_v2.yaml</code>、<code>configs/vla_defense_v3.yaml</code> 与 <code>rlcb train-vla-purifier</code> / <code>rlcb train-vla-defense</code>；攻击见 <code>configs/vla_attack_scaling.yaml</code>、<code>configs/vla_gradient_attack.yaml</code>；运动世界模型运行 <code>rlcb train-locomotion-world-model</code> / <code>rlcb eval-locomotion</code>（Hopper / Walker2d / Ant / Humanoid）。</p>
-<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v1.4.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code> 与 <code>docs/technical_report.md</code>。</p>
+<p>克隆仓库后安装 <code>pip install -e .</code>；控制基准运行 <code>rlcb demo --out runs/demo --seeds 5</code>；VLA 评测在 Linux GPU 机器上按 <a href="../vla_guide.md">vla_guide.md</a> 与 <a href="../reproducibility.md">reproducibility.md</a> 配置；分片用 <code>rlcb vla-merge</code> 合并、跨模型用 <code>rlcb vla-compare</code> 对比、评分卡用 <code>rlcb vla-scorecard</code> 生成、配对检验用 <code>rlcb vla-paired</code>，任务层级分析运行 <code>python scripts/analyze_vla_hierarchy.py</code>；防御配置见 <code>configs/vla_defense.yaml</code>、<code>vla_defense_v2.yaml</code>、<code>vla_defense_v3.yaml</code> 与 <code>rlcb train-vla-purifier</code> / <code>rlcb train-vla-defense</code>；攻击见 <code>configs/vla_attack_scaling.yaml</code>、<code>vla_gradient_attack.yaml</code>、<code>vla_gradient_attack_v3_defended.yaml</code>；运动世界模型运行 <code>rlcb train-locomotion-world-model</code> / <code>rlcb eval-locomotion</code>（Ant 推荐 <code>--state-std-floor 0.05</code>）。</p>
+<p class="lead">版本记录见仓库根目录 <code>CHANGELOG.md</code> 与 <code>docs/release_notes_v1.5.0.md</code>；完整基线与局限见 <code>docs/benchmark_baseline.md</code>、<code>docs/technical_report.md</code> 与 <code>docs/reproducibility.md</code>。</p>
 <footer>RL-ControlBench Contributors · MIT License · 本页及所有报告均为离线自包含文件，不加载外部脚本、样式或字体。</footer>
 </main></body></html>

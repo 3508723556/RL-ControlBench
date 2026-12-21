@@ -59,6 +59,30 @@ def test_fit_dynamics_ensemble_input_noise_augmentation():
         fit_dynamics_ensemble(states, actions, next_states, epochs=1, state_noise_std=-0.1)
 
 
+def test_fit_dynamics_ensemble_state_std_floor_protects_constant_features():
+    pytest.importorskip("torch")
+    from rl_controlbench.embodied.world_model import fit_dynamics_ensemble
+
+    rng = np.random.default_rng(0)
+    states = rng.normal(size=(48, 4)).astype("float32")
+    states[:, 3] = 0.5  # near-constant contact-force-like feature
+    actions = rng.normal(size=(48, 1)).astype("float32")
+    next_states = states + 0.01 * rng.normal(size=(48, 4)).astype("float32")
+    legacy = fit_dynamics_ensemble(
+        states, actions, next_states, epochs=1, hidden=8, ensemble_size=1,
+        batch_size=16, seed=0, device="cpu",
+    )
+    robust = fit_dynamics_ensemble(
+        states, actions, next_states, epochs=1, hidden=8, ensemble_size=1,
+        batch_size=16, seed=0, device="cpu", state_std_floor=0.1,
+    )
+    assert float(legacy["state_std"][3]) == pytest.approx(1e-3)
+    assert float(robust["state_std"][3]) == pytest.approx(0.1)
+    assert robust["state_std_floor"] == 0.1
+    with pytest.raises(ValueError):
+        fit_dynamics_ensemble(states, actions, next_states, epochs=1, state_std_floor=0.0)
+
+
 @pytest.mark.parametrize(
     ("env_name", "obs_dim", "action_dim"),
     [("hopper", 11, 3), ("walker2d", 17, 6), ("ant", 105, 8), ("humanoid", 348, 17)],

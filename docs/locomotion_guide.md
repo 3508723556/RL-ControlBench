@@ -1,6 +1,6 @@
 # MuJoCo 足式/四足/人形运动：世界模型与策略鲁棒性指南
 
-v1.2.0 起，locomotion 链路从 `Hopper-v5` 扩展到 `Walker2d-v5`（双足）与 `Ant-v5`（四足）；v1.3.0 继续接入 `Humanoid-v5` 环境规格，并完成 300k 步长训练对照与 Humanoid 250k 步探索性基线。所有环境共用同一套 SAC 训练、质量摄动封装、动力学集成世界模型与指标（生存步数、跌倒率、前进速度、回报、控制能耗）。Hopper 旧版说明见 [hopper_guide.md](hopper_guide.md)。
+v1.2.0 起，locomotion 链路从 `Hopper-v5` 扩展到 `Walker2d-v5`（双足）与 `Ant-v5`（四足）；v1.3.0 接入 `Humanoid-v5` 并完成 300k/250k 对照；v1.4.0 补到 3 个随机种子与状态噪声增广消融；v1.5.0 将 Walker2d/Ant 每条件策略评测提高到 10 回合，并新增 `state_std_floor` 修复 Ant 近常量观测特征的噪声放大（观测噪声 h=20 NMSE 115.9→0.73）。所有环境共用同一套 SAC 训练、质量摄动封装、动力学集成世界模型与指标（生存步数、跌倒率、前进速度、回报、控制能耗）。Hopper 旧版说明见 [hopper_guide.md](hopper_guide.md)。
 
 ## 1. 环境与模型
 
@@ -8,7 +8,7 @@ v1.2.0 起，locomotion 链路从 `Hopper-v5` 扩展到 `Walker2d-v5`（双足�
 |---|---:|---:|---|---:|---|
 | `hopper` | 11 / 3 | 120,000 | `models/sac_hopper.zip` | 0.001399（12k 转移） | v1.1.0，固定基线 |
 | `walker2d` | 17 / 6 | **300,000**（seed 0） | `models/sac_walker2d.zip` | **0.007236**（24k 转移，hidden 320） | v1.3.0 由 80k 升级；速度/回报/生存全面提升 |
-| `ant` | 105 / 8 | 80,000（seed 0，正式） | `models/sac_ant.zip` | 0.524865（12k 转移，hidden 256） | 标称生存 869.8 步；300k 对照 `models/sac_ant_300k.zip` 更快但标称更易跌倒 |
+| `ant` | 105 / 8 | 80,000（seed 0，正式） | `models/sac_ant.zip` | 0.524865（12k 转移，hidden 256）；鲁棒版 `world_model_mujoco_ant_robust*.pt`（`state_std_floor=0.05`） | 标称生存 869.8 步（5 回合）/757.8±38.0（3 种子 10 回合）；300k 对照 `models/sac_ant_300k.zip` 更快但标称更易跌倒 |
 | `humanoid` | 348 / 17 | 250,000（seed 0） | `models/sac_humanoid.zip` | 0.354453（24k 转移，hidden 256） | v1.3.0 探索性基线：标称仅走约 195 步即跌倒，世界模型对质量摄动失效 |
 
 世界模型统一为 5 个 MLP 的动力学集成，输入为状态+动作、输出状态增量；检查点位于 `models/world_model_mujoco_{hopper,walker2d,ant,humanoid}.pt`。Walker2d 300k、Ant 80k/300k 与 Humanoid 250k 均为单种子 SAC（MLP 256×256，默认超参，未做逐环境调参）。
@@ -52,7 +52,7 @@ rlcb eval-locomotion --env walker2d \
 
 - **Hopper**：标称 h=1 0.0015 → h=20 0.1222，2 步动作延迟影响最大（1.4052）。
 - **Walker2d（300k 策略 + 24k 世界模型）**：验证损失 0.0368→0.0072；标称 h=1/h=20 为 0.0181/0.2962，延迟 2 步 h=1 0.3386 / h=20 1.4531。速度提高后，动作噪声（h=20 0.9591）与质量摄动（0.67/0.61）的长时域误差比 80k 基线更大，说明更快的步态对动力学误差更敏感。
-- **Ant**：标称 h=1 NMSE 0.6157 已偏高，观测噪声 0.02 下骤增至 96.1、0.05 下 597.0。对照实验把训练数据从 12k 增到 40k 转移、hidden 从 256 增到 384（val_loss 0.5249→0.5196），标称 h=1 仅从 0.6157 变到 0.6141、h=20 从 0.7714 变到 0.7776——**增加数据量/宽度并未解决 Ant 世界模型问题**。v1.4.0 又试了训练期状态噪声增广（`--state-noise-std` 0.02 / 0.05，按原始状态单位、对应评估观测噪声）：标称 h=1 NMSE 反而升至 0.819 / 1.201，观测噪声 0.02 仅从 96.1 变为 92.1（几乎不变）、0.05 从 597 变为 571。根因是 Ant 的 105 维观测中有 24 维 `state_std` 被裁剪到 1e-3，0.02 原始噪声在这些维度上相当于 20 个标准化单位；单纯噪声增广无法让 MLP 忽略这些维度，需要输入特征鲁棒化/掩码或更强的模型结构。数据见 [showcase/ant_world_model/noise_augmentation_ablation.csv](showcase/ant_world_model/noise_augmentation_ablation.csv)。
+- **Ant**：标称 h=1 NMSE 0.6157 已偏高，观测噪声 0.02 下骤增至 96.1、0.05 下 597.0。对照实验把训练数据从 12k 增到 40k 转移、hidden 从 256 增到 384（val_loss 0.5249→0.5196），标称 h=1 仅从 0.6157 变到 0.6141、h=20 从 0.7714 变到 0.7776——**增加数据量/宽度并未解决 Ant 世界模型问题**。v1.4.0 又试了训练期状态噪声增广（`--state-noise-std` 0.02 / 0.05，按原始状态单位、对应评估观测噪声）：标称 h=1 NMSE 反而升至 0.819 / 1.201，观测噪声 0.02 仅从 96.1 变为 92.1（几乎不变）、0.05 从 597 变为 571。根因是 Ant 的 105 维观测中有 24 维 `state_std` 被裁剪到 1e-3，0.02 原始噪声在这些维度上相当于 20 个标准化单位；单纯噪声增广无法让 MLP 忽略这些维度。**v1.5.0 已用 `state_std_floor=0.05` 修复**（见 4.2 节），原噪声增广负结果数据保留在 [showcase/ant_world_model/noise_augmentation_ablation.csv](showcase/ant_world_model/noise_augmentation_ablation.csv)。
 - **Humanoid（探索性）**：标称 h=1 0.1349 → h=20 0.9727，动作噪声/延迟下尚可；但质量 0.9/1.1 倍摄动时 NMSE 爆炸到 879/984（h=1），说明世界模型对质量变化几乎无泛化。
 
 ## 4. 策略 locomotion 鲁棒性（每条件 5 种子，最多 1000 步）
@@ -96,28 +96,33 @@ rlcb eval-locomotion --env walker2d \
 - Walker2d（300k，v1.3.0）：[showcase/walker2d_world_model/report.html](showcase/walker2d_world_model/report.html)
 - Ant（80k，正式）：[showcase/ant_world_model/report.html](showcase/ant_world_model/report.html)
 - Humanoid（250k，探索）：[showcase/humanoid_world_model/report.html](showcase/humanoid_world_model/report.html)
-- 3 种子汇总（v1.4.0）：[showcase/locomotion_multiseed/report.html](showcase/locomotion_multiseed/report.html)
+- 3 种子汇总（v1.5.0）：[showcase/locomotion_multiseed/report.html](showcase/locomotion_multiseed/report.html)
 
-### 4.1 三随机种子汇总（v1.4.0）
+### 4.1 三随机种子汇总（v1.5.0：每条件 10 回合 + Ant 鲁棒归一化）
 
-Walker2d 300k 与 Ant 80k 各补充 seed 1/2 后的 mean ± std（每条件 5 回合策略 + 8×10 rollout）：
+Walker2d 300k 与 Ant 80k 各 3 个独立种子（seed 0/1/2）的 mean ± std；每条件策略 **10 回合** × 最多 1000 步，世界模型 rollout 8 回合 × 10 起点。Ant 世界模型使用 `--state-std-floor 0.05`：
 
-| 指标 | Walker2d（300k，3 seeds） | Ant（80k，3 seeds） |
+| 指标 | Walker2d（300k，3 seeds） | Ant（80k，3 seeds，floor=0.05） |
 |---|---|---|
-| 标称生存步数 / fall rate | 579.9 ± 113.8 / 0.60 ± 0.20 | 715.2 ± 138.3 / 0.40 ± 0.20 |
-| 标称前进速度 / 回报 | 2.228 ± 0.091 / 2081.6 ± 470.8 | 0.587 ± 0.067 / 615.4 ± 107.3 |
-| obs_noise_0.02 / 0.05 生存 | 772.3 ± 115.6 / 826.1 ± 31.8 | 212.9 ± 30.1 / 426.7 ± 34.8 |
-| action_noise_0.2 生存 | 769.8 ± 106.0 | 564.7 ± 125.9 |
-| action_delay_2 生存 | 150.1 ± 242.7（seed 1/2 仅 10 步） | 264.6 ± 113.6 |
-| mass 0.9 / 1.1 生存 | 703.1 ± 160.4 / 714.7 ± 214.5 | 850.6 ± 106.0 / 787.7 ± 34.2 |
-| 世界模型 h=20 标称 / obs0.02 / delay2 NMSE | 0.342 ± 0.098 / 0.358 ± 0.104 / 0.913 ± 0.481 | 0.694 ± 0.068 / 115.93 ± 1.48 / 0.839 ± 0.060 |
+| 标称生存步数 / fall rate | 602.0 ± 164.6 / 0.57 ± 0.29 | 757.8 ± 38.0 / 0.37 ± 0.06 |
+| 标称前进速度 / 回报 | 2.218 ± 0.173 / 2163.3 ± 721.9 | 0.482 ± 0.018 / 588.0 ± 41.8 |
+| obs_noise_0.02 / 0.05 生存 | 759.0 ± 25.5 / 748.9 ± 82.7 | 351.0 ± 91.1 / 581.6 ± 41.3 |
+| action_noise_0.2 生存 | 763.5 ± 74.5 | 653.4 ± 67.2 |
+| action_delay_2 生存 | 173.1 ± 282.5（seed 1/2 仅 10 步） | 313.2 ± 55.6 |
+| mass 0.9 / 1.1 生存 | 697.2 ± 207.4 / 680.4 ± 153.3 | 659.4 ± 43.7 / 730.6 ± 37.1 |
+| 世界模型 h=20 标称 / obs0.02 / delay2 NMSE | 0.342 ± 0.098 / 0.358 ± 0.104 / 0.913 ± 0.481 | 0.694 ± 0.068 / **0.733 ± 0.068** / 0.838 ± 0.060 |
+| 世界模型 h=20 标称 / obs0.02 raw RMSE | 1.586 ± 0.600 / 1.628 ± 0.584 | 0.678 ± 0.009 / 0.679 ± 0.009 |
 
-要点：Walker2d 的 3 种子均值优于此前单 seed 0（标称生存 449.4）；但延迟 2 步的种子方差极大（seed 0 430.4 步，seed 1/2 仅 10 步即跌倒），单 seed 的延迟结论偏乐观。Ant 的观测噪声敏感性在三个种子上高度一致（生存 212.9±30.1、世界模型 h=20 NMSE 115.9±1.5），是系统性问题而非偶然。
+要点：Walker2d 每条件从 5 回合提高到 10 回合后，seed 0 标称生存由 449.4 调整为 417.9；3 种子标称 602.0±164.6，但延迟 2 步种子方差仍极大（seed 0 为 499.3 步，seed 1/2 仅 10 步即跌倒）。Ant 10 回合策略下标称 757.8±38.0、观测噪声 0.02 生存 351.0±91.1（仍系统性降级，但旧 5 回合估计 212.9±30.1 更悲观）；世界模型归一化修复后 h=20 obs_noise_0.02 NMSE 从 115.93±1.48 降到 0.733±0.068，raw RMSE 0.679 与标称 0.678 基本持平。
+
+### 4.2 Ant 世界模型常量特征归一化修复（v1.5.0）
+
+根因：Ant 105 维观测中有 24 维接近常量（多为接触力），`state_std = max(std, 1e-3)` 会把 0.02 原始观测噪声放大成约 20 个标准化单位。`fit_dynamics_ensemble(..., state_std_floor=0.05)` / CLI `--state-std-floor` 只对近常量维使用 0.05 的下限；0.05/0.10/0.25 消融均修复观测噪声放大，主结果采用最小干预的 0.05。单种子消融：h=1 obs_noise_0.02 NMSE 96.13→0.648，raw RMSE 2.094→0.509；3 种子汇总见上表。完整消融见 [ant_world_model/robust_normalization_report.html](showcase/ant_world_model/robust_normalization_report.html) 与 [normalization_fix_ablation.csv](showcase/ant_world_model/normalization_fix_ablation.csv)。状态噪声增广（0.02/0.05）仍是负结果，不采用。
 
 ## 5. 局限
 
-- Walker2d 300k 与 Ant 80k 已训练 3 个独立种子（seed 0/1/2），但仍为单架构 SAC、默认超参；Hopper 与 Humanoid 仍为单种子；Walker2d 标称平均生存 579.9 步（fall 0.60），尚未稳定到 1000 步，且延迟 2 步种子方差极大。
-- Ant 世界模型对观测噪声极敏感且三种子一致；增加数据量/宽度（40k、hidden 384）与状态噪声增广（0.02/0.05）均未解决，根因是 24 维常量观测的 `state_std=1e-3` 使 0.02 噪声相当于 20 个标准化单位；Humanoid 世界模型对质量摄动完全失效（NMSE 上千），只能作探索性展示。
+- Walker2d 300k 与 Ant 80k 已训练 3 个独立种子（seed 0/1/2）并每条件评测 10 回合，但仍为单架构 SAC、默认超参；Hopper 与 Humanoid 仍为单种子；Walker2d 标称平均生存 602.0 步（fall 0.57），尚未稳定到 1000 步，且延迟 2 步种子方差极大（173.1±282.5）。
+- Ant 世界模型对观测噪声的归一化放大已修复（h=20 NMSE 0.733），但策略本身在观测噪声 0.02 下仍系统性降级（生存 351.0±91.1，fall 0.80）；需要鲁棒观测估计/滤波或噪声感知训练，而不能只修世界模型。Humanoid 世界模型对质量摄动完全失效（NMSE 上千），只能作探索性展示。
 - Humanoid 250k 策略仅能短暂行走约 195 步；需要更长训练、多随机种子与更好的算法/奖励设计。
 - `mass` 摄动通过统一缩放 body mass 实现，未建模摩擦、关节阻尼、执行器延迟等更多域偏移；尚未训练 locomotion 模型内策略或 MPC 控制器。
 - 所有结果均为仿真基线，不等同于真实足式/四足/人形机器人部署验证。

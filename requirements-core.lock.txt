@@ -1,0 +1,12 @@
+# Core+dev environment verified by GitHub Actions (Python 3.12, Linux)
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+matplotlib==3.11.2
+PyYAML==6.0.5
+gymnasium==1.4.0
+openpyxl==3.1.5
+pillow==13.0.0
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0

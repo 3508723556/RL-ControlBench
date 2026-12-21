@@ -1,0 +1,90 @@
+# 可复现环境与结果重建指南
+
+本文档说明如何复现核心评测、VLA/运动实验结果，以及如何仅依赖仓库内已提交的 CSV 重建排行榜和统计报告。目标是把“结果可追溯”落实到版本锁定、生成脚本和自动校验三层。
+
+## 1. 环境分层
+
+| 环境 | 用途 | 锁定文件 | 验证情况 |
+|---|---|---|---|
+| 核心环境 | 低维控制、报告、CLI、Web API、单元测试 | `pyproject.toml` + `requirements-core.lock.txt` | GitHub Actions Python 3.10 / 3.12 已通过 |
+| 可选 RL/MuJoCo 环境 | 世界模型、SAC、Walker2d / Ant / Hopper / Humanoid | `pip install -e ".[rl,mujoco,dev]"`（CI 使用最新兼容版本） | GitHub Actions `optional-rl-web-tests` 已通过 |
+| 完整 VLA 环境 | SmolVLA / SmolVLA-Plus / pi0 + LIBERO | `requirements-vla.lock.txt`（150 个精确版本） | RTX 4090 服务器 Python 3.12 实测通过 |
+| 纯 CPU 查看环境 | 读取展示页、重建排行榜与数值一致性检查 | 核心环境即可 | 本地与 CI 已验证 |
+
+### 关键 VLA 版本快照
+
+- Python 3.12；`torch==2.11.0+cu128`、`torchvision==0.26.0+cu128`
+- `lerobot==0.7.1`、`hf_libero==0.1.6`、`robosuite==1.4.0`、`mujoco==3.3.7`
+- `numpy==2.5.5`、`scipy==1.18.1`、`pandas==3.1.2`、`gymnasium==1.4.0`
+- 完整列表见仓库根目录 `requirements-vla.lock.txt`；其中项目本身以 `-e .` 安装，不绑定远端旧提交。
+
+```bash
+# 在一台 Linux GPU 机器上，用 Python 3.12 创建独立环境
+python3.12 -m venv .venv-vla
+source .venv-vla/bin/activate
+pip install --upgrade pip wheel
+pip install torch==2.11.0+cu128 torchvision==0.26.0+cu128 \
+  --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-vla.lock.txt
+rlcb --version
+```
+
+说明：lock 文件是 RTX 4090 服务器的实测快照；CUDA 驱动、Python 小版本或操作系统不同可能要求调整 `torch` 构建标签。模型权重不随仓库分发，准备步骤见 [vla_guide.md](vla_guide.md) 与 `scripts/prepare_smolvla_offline.py`。
+
+## 2. 核心验证与文档一致性
+
+```bash
+pip install -e ".[dev]"
+pytest -q                              # 核心测试（可选依赖测试按环境跳过）
+python scripts/check_docs.py           # 链接、JSON、隐私泄漏
+python scripts/check_docs_numbers.py   # README/技术报告/基线中的关键数字 vs CSV
+python scripts/build_leaderboard.py    # 仅从 docs/showcase/ 已提交 CSV 重建排行榜
+python scripts/analyze_vla_hierarchy.py  # 6 任务层级 bootstrap 与精确任务级检验
+python scripts/power_analysis.py       # 单元级与任务级功效表
+```
+
+`scripts/check_docs_numbers.py` 会检查：
+
+- 版本徽章与 `pyproject.toml` 一致；
+- 6 任务评分卡/配对差是否与 `docs/showcase/vla_unified_tasks6/*.csv` 一致；
+- 任务层级分析结果、梯度攻击/防御关键结果、带符号差是否出现在文档中；
+- Walker2d / Ant 多种子数值与 VLA lock 关键版本。
+
+## 3. 仅用仓库文件重建展示页
+
+展示报告和所有聚合 CSV 已放在 `docs/showcase/`（含 150+ 份自包含 HTML 报告）。排行榜生成脚本 `scripts/build_leaderboard.py` 只读取这些已提交 CSV，不依赖本地 `runs/` 目录：
+
+```bash
+python scripts/build_leaderboard.py
+```
+
+逐回合实验配置与 CSV 位于 `docs/showcase/vla_unified_tasks6/experiments/`、`docs/showcase/vla_gradient_policy_defense/experiments/` 等目录，可直接审计或重新做配对统计。`docs/showcase/` 中的报告为自包含 HTML，不加载外部脚本、样式或字体。
+
+## 4. 新实验的最小复现命令
+
+```bash
+# 6 任务 VLA 协议（示例：SmolVLA base Goal 新增任务 1/5/8，再与旧任务合并）
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_goal \
+  --max-steps 300 --task-ids 1,5,8 --episodes 8 --action-steps 10 \
+  --name tasks6-base-goal --out runs/tasks6_base_goal --overwrite
+rlcb vla-merge --inputs runs/unified24_base_goal runs/tasks6_base_goal \
+  --out runs/unified_tasks6_base_goal --overwrite
+
+# 白盒梯度补丁与防御感知梯度补丁
+rlcb vla-eval --config configs/vla_gradient_attack.yaml \
+  --model-path ~/vla_env/models/smolvla_libero --out runs/gradient_patch_base --overwrite
+rlcb vla-eval --config configs/vla_gradient_attack_v3_defended.yaml \
+  --out ~/vla_env/vla_runs/gradient_patch_v3_defended --overwrite
+
+# Ant 世界模型鲁棒归一化（防止常量特征把 0.02 噪声放大为 20σ）
+rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip \
+  --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
+rlcb eval-locomotion --env ant --policy models/sac_ant.zip \
+  --world-model models/world_model_mujoco_ant_robust.pt --out runs/eval_ant_robust --overwrite
+```
+
+## 5. 当前未提供的可复现能力
+
+- 尚未提供经过构建验证的 Docker 镜像；环境锁定由 `requirements-core.lock.txt`、`requirements-vla.lock.txt` 与 CI/服务器版本记录承担。
+- 完整 VLA 评测仍需要 Linux GPU、本地模型权重和 LIBERO 资源，未纳入普通 GitHub hosted CI；CI 只覆盖核心、可选 RL/Web 与轻量单元测试。
+- 原始模型权重不进入 wheel/sdist；PyPI 发布仍需维护者凭证或 Trusted Publisher。

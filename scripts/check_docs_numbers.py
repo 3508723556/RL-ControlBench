@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Check that headline numbers in docs match committed CSV evidence.
+
+This is intentionally a finite set of high-value consistency assertions rather
+than a fragile parser for every number in Markdown.  It runs in CI alongside
+``scripts/check_docs.py`` to catch accidental drift between results and prose.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+SHOW = ROOT / "docs" / "showcase"
+
+
+def normalize(text: str) -> str:
+    return text.replace("−", "-").replace("–", "-").replace("—", "-")
+
+
+def pct_half_up(value: float) -> str:
+    return str((Decimal(str(round(float(value) * 100.0, 6))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))) + "%"
+
+
+def pts_half_up(value: float) -> str:
+    signed = (Decimal(str(round(float(value) * 100.0, 6))).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
+    return f"{signed:+.1f} pts"
+
+
+def check() -> list[str]:
+    errors: list[str] = []
+    checks = 0
+
+    def require(condition: bool, message: str) -> None:
+        nonlocal checks
+        checks += 1
+        if not condition:
+            errors.append(message)
+
+    readme = normalize((ROOT / "README.md").read_text(encoding="utf-8"))
+    report = normalize((ROOT / "docs" / "technical_report.md").read_text(encoding="utf-8"))
+    baseline = normalize((ROOT / "docs" / "benchmark_baseline.md").read_text(encoding="utf-8"))
+    power = normalize((ROOT / "docs" / "statistical_power.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power])
+    version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
+    require(version is not None, "pyproject.toml version not found")
+    if version:
+        v = version.group(1)
+        require(f"version-{v}-blue" in readme, f"README version badge is not {v}")
+        require(f"version v{v}" in normalize((ROOT / "docs" / "index.html").read_text(encoding="utf-8")),
+                f"docs/index.html version badge is not {v}")
+
+    scorecard = pd.read_csv(SHOW / "vla_unified_tasks6" / "scorecard" / "vla_scorecard.csv")
+    for row in scorecard.itertuples(index=False):
+        for field in ("nominal_success", "mean_perturbed_success"):
+            token = pct_half_up(getattr(row, field))
+            require(token in report, f"technical_report missing {token} for {row.model} / {row.task_suite} ({field})")
+
+    pairs = pd.read_csv(SHOW / "vla_unified_tasks6" / "paired_summary.csv")
+    for row in pairs.itertuples(index=False):
+        token = pts_half_up(row.mean_diff)
+        require(token in combined, f"docs missing 6-task paired difference {token} ({row.tag})")
+
+    hier = pd.read_csv(SHOW / "vla_unified_tasks6" / "hierarchical" / "paired_hierarchical_summary.csv")
+    require(int((hier["p_holm_task"] < 0.05).sum()) == 0, "task-level Holm results changed unexpectedly")
+    require("0/12" in power, "statistical_power.md missing 0/12 task-level Holm result")
+    require("vla_unified_tasks6/hierarchical/report.html" in combined,
+            "docs missing link to task-hierarchical report")
+    require((SHOW / "vla_unified_tasks6" / "hierarchical" / "report.html").exists(),
+            "task-hierarchical report.html missing")
+
+    attack = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "attack_summary.csv")
+    for model in ("SmolVLA (base)", "SmolVLA (Plus)"):
+        row = attack[(attack["model"] == model) & (attack["condition"] == "gradient")].iloc[0]
+        token = f"{int(row['n_success'])}/{int(row['n'])}"
+        require(token in combined, f"docs missing gradient attack result {model} {token}")
+    defense = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "defense_summary.csv")
+    v3 = defense[(defense["model"] == "SmolVLA (Plus)") & (defense["condition"] == "compound_v3")].iloc[0]
+    require(f"{int(v3['n_success'])}/{int(v3['n'])}" in combined, "docs missing v3 Plus compound result")
+    defense_pairs = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "defense_paired.csv")
+    require(float(defense_pairs["p_holm"].min()) > 0.5, "defense paired Holm results changed unexpectedly")
+    require("0.3447" in baseline and "0.1671" in baseline, "baseline missing v3 validation action MSE values")
+
+    gd_summary = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "gradient_defense_v3_summary.csv")
+    for model in ("SmolVLA (base)", "SmolVLA (Plus)"):
+        sub = gd_summary[gd_summary["model"] == model].set_index("condition")
+        require(int(sub.loc["gradient_defense_aware_v3", "n_success"]) == 7,
+                f"defense-aware gradient changed for {model}")
+        require("7/12" in combined, f"docs missing defense-aware gradient 7/12 for {model}")
+        require(int(sub.loc["clean_purify_v3", "n_success"]) == 11,
+                f"clean+v3 reference changed for {model}")
+    gd_pairs = pd.read_csv(SHOW / "vla_gradient_policy_defense" / "gradient_defense_v3_paired.csv")
+    require(float(gd_pairs["p_holm"].min()) > 0.05, "defense-aware gradient Holm results changed unexpectedly")
+
+    policy_ms = pd.read_csv(SHOW / "locomotion_multiseed" / "policy_multiseed.csv").set_index(["env", "condition"])
+    wm_ms = pd.read_csv(SHOW / "locomotion_multiseed" / "wm_multiseed.csv").set_index(["env", "condition", "horizon"])
+    tokens = [
+        f"{policy_ms.loc[('walker2d', 'nominal'), 'survival_mean']:.1f}±{policy_ms.loc[('walker2d', 'nominal'), 'survival_std']:.1f}",
+        f"{policy_ms.loc[('ant', 'nominal'), 'survival_mean']:.1f}±{policy_ms.loc[('ant', 'nominal'), 'survival_std']:.1f}",
+        f"{policy_ms.loc[('walker2d', 'action_delay_2'), 'survival_mean']:.1f}±{policy_ms.loc[('walker2d', 'action_delay_2'), 'survival_std']:.1f}",
+        f"{policy_ms.loc[('ant', 'obs_noise_0.02'), 'survival_mean']:.1f}±{policy_ms.loc[('ant', 'obs_noise_0.02'), 'survival_std']:.1f}",
+        f"{wm_ms.loc[('ant', 'obs_noise_0.02', 20), 'nmse_mean']:.3f}±{wm_ms.loc[('ant', 'obs_noise_0.02', 20), 'nmse_std']:.3f}",
+    ]
+    for token in tokens:
+        require(token in combined, f"docs missing locomotion multiseed value {token}")
+    require(f"{wm_ms.loc[('ant', 'obs_noise_0.02', 20), 'rmse_mean']:.3f}" in combined,
+            "docs missing Ant robust world-model raw RMSE 0.679")
+    ablation = pd.read_csv(SHOW / "ant_world_model" / "normalization_fix_ablation.csv")
+    row = ablation[(ablation["variant"] == "floor_0.05") & (ablation["condition"] == "obs_noise_0.02") & (ablation["horizon"] == 1)].iloc[0]
+    require(float(row["nmse_mean"]) < 1.0 and float(row["rmse_mean"]) < 0.6,
+            "Ant normalization ablation floor=0.05 result unexpected")
+
+    lock = (ROOT / "requirements-vla.lock.txt").read_text(encoding="utf-8")
+    for pinned in ("torch==2.11.0+cu128", "lerobot==0.7.1", "hf_libero==0.1.6", "robosuite==1.4.0", "mujoco==3.3.7"):
+        require(pinned in lock, f"VLA lock missing {pinned}")
+    require("-e git+https://github.com" not in lock, "VLA lock should install local repo, not a pinned remote commit")
+
+    require("0.05/12" in power, "statistical_power.md missing Holm power simulation threshold")
+    print(f"docs numbers check passed ({checks} assertions)")
+    return errors
+
+
+def main() -> int:
+    errors = check()
+    if errors:
+        for error in errors:
+            print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

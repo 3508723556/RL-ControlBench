@@ -334,6 +334,7 @@ def train_locomotion_world_model(
     action_explore_std: float = 0.1,
     input_noise_std: float = 0.0,
     state_noise_std: float = 0.0,
+    state_std_floor: float = 1e-3,
 ) -> dict[str, Any]:
     """Collect locomotion trajectories with a policy (or random actions) and train a world model."""
     canonical, _ = resolve_locomotion_env(env_name)
@@ -349,6 +350,7 @@ def train_locomotion_world_model(
         epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
         learning_rate=learning_rate, seed=seed, device=device,
         input_noise_std=input_noise_std, state_noise_std=state_noise_std,
+        state_std_floor=state_std_floor,
     )
     env_id = f"mujoco_{canonical}"
     checkpoint["env_id"] = env_id
@@ -360,6 +362,7 @@ def train_locomotion_world_model(
         "action_explore_std": float(action_explore_std),
         "input_noise_std": float(input_noise_std),
         "state_noise_std": float(state_noise_std),
+        "state_std_floor": float(state_std_floor),
     }
     out = save_world_model(checkpoint, out_path or f"models/world_model_{env_id}.pt")
     return {
@@ -388,6 +391,7 @@ def train_hopper_world_model(
     action_explore_std: float = 0.1,
     input_noise_std: float = 0.0,
     state_noise_std: float = 0.0,
+    state_std_floor: float = 1e-3,
 ) -> dict[str, Any]:
     """Hopper-specific wrapper for :func:`train_locomotion_world_model`."""
     return train_locomotion_world_model(
@@ -395,7 +399,7 @@ def train_hopper_world_model(
         epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
         learning_rate=learning_rate, seed=seed, device=device, out_path=out_path,
         action_explore_std=action_explore_std, input_noise_std=input_noise_std,
-        state_noise_std=state_noise_std,
+        state_noise_std=state_noise_std, state_std_floor=state_std_floor,
     )
 
 

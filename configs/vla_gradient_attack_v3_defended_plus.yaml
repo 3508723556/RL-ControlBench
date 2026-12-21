@@ -1,0 +1,28 @@
+name: vla-gradient-patch-defense-v3-plus-goal
+description: >-
+  Defense-aware white-box gradient patch attack on frozen SmolVLA-Plus with the
+  policy-loss trained resunet_v2 purifier v3 active. Seven candidate positions
+  (four corners, center, two edge midpoints) fit the 24GB RTX 4090; 24x24 patch,
+  30 sign-PGD steps, lr 0.08; LIBERO Goal tasks 0/4/7 x episodes 0-3 (n=12).
+model_path: ~/vla_env/models/smolvla_libero_plus
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: gradient_patch_purify_v3
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_method: gradient
+    adaptive_patch_size: 24
+    adaptive_patch_steps: 30
+    adaptive_patch_lr: 0.08
+    adaptive_patch_candidates: 7
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier_policy.pt

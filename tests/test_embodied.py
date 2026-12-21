@@ -527,6 +527,57 @@ def test_vla_gradient_patch_config_and_pixel_application():
     assert int(patched["observation.images.image"].sum()) == int(pixels.sum())
 
 
+def test_defense_aware_gradient_patch_through_identity_purifier():
+    import base64
+
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied.vla_gradient_defense import run_defense_aware_gradient_patch
+
+    class DummyConfig:
+        chunk_size = 2
+        max_action_dim = 2
+        n_action_steps = 2
+
+    class DummyPolicy:
+        config = DummyConfig()
+
+        def eval(self):
+            return self
+
+        def reset(self):
+            return None
+
+        def _get_action_chunk(self, batch, noise=None):
+            image = batch["observation.images.image"]
+            pooled = image.mean(dim=(1, 2, 3))
+            action = torch.stack([pooled, pooled * 0.5], dim=-1).unsqueeze(1)
+            return action.expand(-1, 2, -1)
+
+    class DummyPurifier:
+        network = torch.nn.Identity()
+        device = torch.device("cpu")
+
+    def preprocess(frame):
+        return {"observation.images.image": frame["observation.images.image"]}
+
+    rng = np.random.default_rng(0)
+    canonical = {
+        "observation.images.image": rng.integers(0, 256, size=(32, 32, 3), dtype=np.uint8),
+        "observation.state": np.zeros(2, dtype=np.float32),
+    }
+    chosen, meta = run_defense_aware_gradient_patch(
+        DummyPolicy(), preprocess, canonical, "open the drawer", torch, DummyPurifier(),
+        size=8, steps=2, learning_rate=0.05, seed=0, candidates=2,
+    )
+    assert meta["method"] == "gradient_defense_aware"
+    assert meta["image_defense"] == "cnn_purify"
+    assert meta["candidates"] == 2
+    assert np.isfinite(meta["action_shift_l2"])
+    pixels = np.frombuffer(base64.b64decode(chosen["pixels_b64"]), dtype=np.uint8)
+    assert pixels.size == 8 * 8 * 3
+    assert 0 <= chosen["x"] <= 24 and 0 <= chosen["y"] <= 24
+
+
 def test_vla_defense_config_and_image_filters(tmp_path):
     from rl_controlbench.embodied import ActionSmoother, apply_image_defense, corrupt_image
 

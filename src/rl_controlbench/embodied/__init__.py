@@ -34,6 +34,13 @@ from .vla_defense import (
     train_purifier_from_frames,
 )
 from .vla_policy_defense import collect_policy_frames, train_policy_loss_purifier
+from .vla_gradient_defense import run_defense_aware_gradient_patch
+from .vla_hierarchy import (
+    build_hierarchical_paired_summary,
+    hierarchical_bootstrap_mean,
+    summarize_single_run_hierarchical,
+    task_signflip_pvalue,
+)
 from .vla_scorecard import build_vla_scorecard, run_vla_scorecard
 from .vla_stats import adjust_pvalues_holm, build_paired_vla_tables, run_paired_vla_comparison
 
@@ -49,6 +56,7 @@ __all__ = [
     "VLARunConfig",
     "adjust_pvalues_holm",
     "apply_image_defense",
+    "build_hierarchical_paired_summary",
     "build_paired_vla_tables",
     "build_vla_scorecard",
     "collect_libero_frames",
@@ -56,6 +64,7 @@ __all__ = [
     "compare_vla_runs",
     "corrupt_image",
     "corrupt_image_eval_matched",
+    "hierarchical_bootstrap_mean",
     "load_purifier",
     "load_vla_config",
     "merge_vla_runs",
@@ -65,11 +74,14 @@ __all__ = [
     "perturb_instruction",
     "perturb_observation_images",
     "regenerate_vla_outputs",
+    "run_defense_aware_gradient_patch",
     "run_paired_vla_comparison",
     "run_vla_benchmark",
     "run_vla_scorecard",
+    "summarize_single_run_hierarchical",
     "summarize_vla_by_task",
     "summarize_vla_rows",
+    "task_signflip_pvalue",
     "train_policy_loss_purifier",
     "train_purifier_from_frames",
     "vla_config_from_dict",

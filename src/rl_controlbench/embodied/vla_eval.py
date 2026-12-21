@@ -872,18 +872,32 @@ def run_vla_benchmark(
                         )
                         purifier = purifier_by_condition.get(condition.name)
                         if condition.adaptive_patch_method == "gradient":
-                            if condition.image_defense != "none" or condition.action_ema > 0:
+                            if condition.image_defense not in ("none", "cnn_purify") or condition.action_ema > 0:
                                 raise ValueError(
-                                    "gradient adaptive patch currently supports only undefended conditions"
+                                    "gradient adaptive patch supports image_defense 'none' or "
+                                    "'cnn_purify' with action_ema=0"
                                 )
-                            chosen_patch, meta = _gradient_adaptive_patch(
-                                policy, preprocess, canonical_init, perturbed, torch,
-                                size=condition.adaptive_patch_size,
-                                steps=condition.adaptive_patch_steps,
-                                learning_rate=condition.adaptive_patch_lr,
-                                seed=episode_seed,
-                                candidates=condition.adaptive_patch_candidates,
-                            )
+                            if condition.image_defense == "cnn_purify":
+                                from .vla_gradient_defense import run_defense_aware_gradient_patch
+
+                                chosen_patch, meta = run_defense_aware_gradient_patch(
+                                    policy, preprocess, canonical_init, perturbed, torch,
+                                    purifier,
+                                    size=condition.adaptive_patch_size,
+                                    steps=condition.adaptive_patch_steps,
+                                    learning_rate=condition.adaptive_patch_lr,
+                                    seed=episode_seed,
+                                    candidates=condition.adaptive_patch_candidates,
+                                )
+                            else:
+                                chosen_patch, meta = _gradient_adaptive_patch(
+                                    policy, preprocess, canonical_init, perturbed, torch,
+                                    size=condition.adaptive_patch_size,
+                                    steps=condition.adaptive_patch_steps,
+                                    learning_rate=condition.adaptive_patch_lr,
+                                    seed=episode_seed,
+                                    candidates=condition.adaptive_patch_candidates,
+                                )
                             meta["image_defense"] = condition.image_defense
                             meta["action_ema"] = float(condition.action_ema)
                             adaptive_meta = dumps_json(meta, indent=None)

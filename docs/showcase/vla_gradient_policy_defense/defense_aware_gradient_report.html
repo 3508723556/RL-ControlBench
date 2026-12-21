@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defense-aware gradient patch on VLA purifier v3</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.82rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.36rem;text-align:center}
+th{background:#f0f4f8}img{max-width:100%;border:1px solid #e4e7eb}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>防御感知白盒梯度补丁：v3 净化器</h1>
+<p><a href="report.html">← 返回梯度攻击与防御 v1–v3 报告</a> · <a href="gradient_defense_v3_summary.csv">summary CSV</a> · <a href="gradient_defense_v3_paired.csv">paired CSV</a></p>
+<div class="note">与 v1.4.0 的无防御梯度补丁不同，本实验把 24×24 补丁直接放进 128×128 原始观测空间，先通过可微的 <code>vla_purifier_policy.pt</code>（v3 <code>resunet_v2</code>，带直通 uint8 量化以匹配闭环），再反传到冻结 SmolVLA 的动作块；每回合 30 步 sign-PGD、9 候选（Plus 因显存用 7 候选），Goal 任务 0/4/7 × 4 初始状态（n=12）。</div>
+<img src="plots/gradient_defense_v3.png" alt="Defense-aware gradient attack success rates">
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>condition</th>
+      <th>success</th>
+      <th>mean_action_shift_l2</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>clean_purify_v3</td>
+      <td>11/12 (91.7%)</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>gradient_no_defense</td>
+      <td>5/12 (41.7%)</td>
+      <td>0.377</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>gradient_defense_aware_v3</td>
+      <td>7/12 (58.3%)</td>
+      <td>0.442</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>clean_purify_v3</td>
+      <td>11/12 (91.7%)</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>gradient_no_defense</td>
+      <td>10/12 (83.3%)</td>
+      <td>0.346</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>gradient_defense_aware_v3</td>
+      <td>7/12 (58.3%)</td>
+      <td>0.387</td>
+    </tr>
+  </tbody>
+</table>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>comparison</th>
+      <th>diff</th>
+      <th>ci</th>
+      <th>raw_p</th>
+      <th>holm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>gradient_defense_aware_v3 vs gradient_no_defense</td>
+      <td>+16.7 pts</td>
+      <td>[+0.0, +41.7]</td>
+      <td>0.491</td>
+      <td>0.679</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>gradient_defense_aware_v3 vs clean_purify_v3</td>
+      <td>-33.3 pts</td>
+      <td>[-58.3, -8.3]</td>
+      <td>0.120</td>
+      <td>0.480</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>gradient_defense_aware_v3 vs gradient_no_defense</td>
+      <td>-25.0 pts</td>
+      <td>[-50.0, +0.0]</td>
+      <td>0.265</td>
+      <td>0.679</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>gradient_defense_aware_v3 vs clean_purify_v3</td>
+      <td>-33.3 pts</td>
+      <td>[-66.7, +0.0]</td>
+      <td>0.226</td>
+      <td>0.679</td>
+    </tr>
+  </tbody>
+</table>
+<p>解读：v3 在无防御梯度补丁下把 SmolVLA base 从 5/12 提升到 7/12，但防御感知梯度仍把成功率压到 7/12，明显低于同在 v3 防护下的 clean 11/12。说明 v3 对固定攻击有部分缓冲，但并未消除白盒自适应攻击面；这不是“防御已解决”。所有结果均为 Goal n=12 仿真试点。</p>
+</body></html>

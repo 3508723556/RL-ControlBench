@@ -1,0 +1,7 @@
+model,condition,n,n_success,success_rate,mean_action_shift_l2
+SmolVLA (base),clean_purify_v3,12,11,0.9166666666666666,
+SmolVLA (base),gradient_no_defense,12,5,0.4166666666666667,0.37678816666666665
+SmolVLA (base),gradient_defense_aware_v3,12,7,0.5833333333333334,0.4418629166666666
+SmolVLA (Plus),clean_purify_v3,12,11,0.9166666666666666,
+SmolVLA (Plus),gradient_no_defense,12,10,0.8333333333333334,0.3462995833333333
+SmolVLA (Plus),gradient_defense_aware_v3,12,7,0.5833333333333334,0.38658258333333334

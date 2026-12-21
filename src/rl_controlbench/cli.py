@@ -243,6 +243,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_hopper_wm.add_argument("--explore-std", type=float, default=0.1)
     p_hopper_wm.add_argument("--input-noise-std", type=float, default=0.0, help="Gaussian noise on normalized state inputs during world-model training")
     p_hopper_wm.add_argument("--state-noise-std", type=float, default=0.0, help="Raw-state Gaussian noise std for noise-augmented world-model training")
+    p_hopper_wm.add_argument("--state-std-floor", type=float, default=1e-3, help="Minimum per-dimension state std for normalization")
     p_hopper_wm.add_argument("--device", default="auto")
     p_hopper_wm.set_defaults(func=_cmd_train_hopper_world_model)
 
@@ -284,6 +285,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_loco_wm.add_argument("--explore-std", type=float, default=0.1)
     p_loco_wm.add_argument("--input-noise-std", type=float, default=0.0, help="Gaussian noise on normalized state inputs during world-model training")
     p_loco_wm.add_argument("--state-noise-std", type=float, default=0.0, help="Raw-state Gaussian noise std for noise-augmented world-model training")
+    p_loco_wm.add_argument("--state-std-floor", type=float, default=1e-3, help="Minimum per-dimension state std for normalization (raise to protect near-constant features)")
     p_loco_wm.add_argument("--device", default="auto")
     p_loco_wm.set_defaults(func=_cmd_train_locomotion_world_model)
 
@@ -633,6 +635,7 @@ def _cmd_train_locomotion_world_model(args) -> int:
         batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
         device=args.device, out_path=args.out, action_explore_std=args.explore_std,
         input_noise_std=args.input_noise_std, state_noise_std=args.state_noise_std,
+        state_std_floor=args.state_std_floor,
     )
     print(
         f"Saved {args.env} world model: {meta['out_path']} | transitions {meta['n_transitions']} | "
@@ -679,6 +682,7 @@ def _cmd_train_hopper_world_model(args) -> int:
         batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
         device=args.device, out_path=args.out, action_explore_std=args.explore_std,
         input_noise_std=args.input_noise_std, state_noise_std=args.state_noise_std,
+        state_std_floor=args.state_std_floor,
     )
     print(
         f"Saved Hopper world model: {meta['out_path']} | transitions {meta['n_transitions']} | "

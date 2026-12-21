@@ -1,0 +1,30 @@
+---
+name: Feature or benchmark request / 功能或基准建议
+description: Suggest a new environment, perturbation, metric, baseline or usability improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Research or usage need / 使用场景与问题
+      description: What limitation are you trying to address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change / 建议方案
+      description: Describe the interface, metric definition and expected artifacts.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: References or prior art / 参考资料或已有工作
+      description: Link papers, repositories or issues if available.
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I can help implement or test this.

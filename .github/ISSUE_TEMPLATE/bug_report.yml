@@ -1,0 +1,35 @@
+---
+name: Bug report / 缺陷报告
+description: Report a reproducible defect in evaluation, metrics, reports or CLI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened? / 问题描述
+      description: Include the command, config and observed vs expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction / 最小复现
+      description: Commands, config snippet, Python/OS/hardware and optional dependency versions.
+      placeholder: |
+        python --version
+        rlcb --version
+        rlcb run --config ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or traceback / 日志或报错
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed secrets, tokens and private paths from logs.
+          required: true

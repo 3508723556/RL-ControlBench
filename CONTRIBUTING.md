@@ -9,7 +9,11 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate   Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -q
+python scripts/check_docs.py
+python scripts/check_docs_numbers.py
 ```
+
+环境锁与完整 VLA 重建流程见 [docs/reproducibility.md](docs/reproducibility.md)。修改 `docs/showcase/` 聚合 CSV 后请运行 `python scripts/build_leaderboard.py` 与 `python scripts/analyze_vla_hierarchy.py`，确保排行榜和任务层级分析同步。安全相关问题请先阅读 [SECURITY.md](SECURITY.md)。
 
 可选扩展的验证：
 

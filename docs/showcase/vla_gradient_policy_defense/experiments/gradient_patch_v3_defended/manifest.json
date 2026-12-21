@@ -1,0 +1,20 @@
+{
+  "experiment": "vla-gradient-patch-defense-v3-goal",
+  "description": "Defense-aware white-box gradient patch attack on frozen SmolVLA with the policy-loss trained resunet_v2 purifier v3 active. The 24x24 patch is optimized through the differentiable purifier and policy action chunk (30 sign-PGD steps, 9 candidate locations) on LIBERO Goal tasks 0/4/7 x episodes 0-3 (n=12), matching the undefended gradient_patch_base protocol.",
+  "rl_controlbench_version": "1.1.0",
+  "created_utc": "2026-12-21T09:02:36+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.28,
+  "n_episodes": 12,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  }
+}

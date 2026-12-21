@@ -1,0 +1,301 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task-hierarchical VLA sensitivity analysis</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.8rem;margin:.6rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.35rem;text-align:center}
+th{background:#f0f4f8}img{max-width:100%;border:1px solid #e4e7eb}code{background:#f7f9fb;padding:.1rem .3rem}
+.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813;margin:1rem 0}</style>
+</head><body><h1>Task-hierarchical sensitivity analysis</h1>
+<p><a href="../report.html">← 返回 6 任务总览</a> · 数据：<code>model_hierarchical_summary.csv</code> / <code>paired_hierarchical_summary.csv</code></p>
+<div class="note">Wilson 区间与原有配对检验按 <code>(task, episode)</code> 单元计算，回答的是“已测任务集”上的问题；本页先按任务重采样、再在任务内重采样初始状态，并对 6 个任务做精确任务级符号翻转检验（2^6=64 种符号模式），用于检验对“新任务”的外推。6 个任务时任务级最小双侧 p 为 0.03125，经 12 组 Holm 校正后任何单组都无法达到 0.05。</div>
+<h2>配对差异：单元级 vs 任务层级 95% CI</h2>
+<img src="plots/hierarchical_paired_forest.png" alt="Unit-level versus task-hierarchical paired confidence intervals">
+<p>任务级 Holm 显著：<b>0/12</b>（原有单元级 Holm 显著为 6/12）。</p>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>task_suite</th>
+      <th>model_a</th>
+      <th>model_b</th>
+      <th>diff_pct</th>
+      <th>unit_ci</th>
+      <th>hier_ci</th>
+      <th>task_p</th>
+      <th>task_holm</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>libero_spatial</td>
+      <td>SmolVLA (base)</td>
+      <td>SmolVLA (Plus)</td>
+      <td>-7.1</td>
+      <td>[-12.1, -2.1]</td>
+      <td>[-14.6, 0.0]</td>
+      <td>0.1250</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_spatial</td>
+      <td>SmolVLA (base)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-20.4</td>
+      <td>[-28.8, -12.1]</td>
+      <td>[-30.4, -10.8]</td>
+      <td>0.0312</td>
+      <td>0.3750</td>
+    </tr>
+    <tr>
+      <td>libero_spatial</td>
+      <td>SmolVLA (Plus)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-13.3</td>
+      <td>[-22.1, -4.6]</td>
+      <td>[-24.6, -2.1]</td>
+      <td>0.0625</td>
+      <td>0.5625</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>SmolVLA (base)</td>
+      <td>SmolVLA (Plus)</td>
+      <td>-12.1</td>
+      <td>[-17.1, -7.1]</td>
+      <td>[-21.7, -0.4]</td>
+      <td>0.1250</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>SmolVLA (base)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-31.2</td>
+      <td>[-36.7, -25.8]</td>
+      <td>[-42.1, -19.6]</td>
+      <td>0.0312</td>
+      <td>0.3750</td>
+    </tr>
+    <tr>
+      <td>libero_goal</td>
+      <td>SmolVLA (Plus)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-19.2</td>
+      <td>[-27.1, -10.8]</td>
+      <td>[-39.6, 0.4]</td>
+      <td>0.1875</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>SmolVLA (base)</td>
+      <td>SmolVLA (Plus)</td>
+      <td>-5.0</td>
+      <td>[-11.7, 1.7]</td>
+      <td>[-13.3, 2.5]</td>
+      <td>0.2500</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>SmolVLA (base)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-35.8</td>
+      <td>[-45.8, -24.2]</td>
+      <td>[-50.0, -20.8]</td>
+      <td>0.0312</td>
+      <td>0.3750</td>
+    </tr>
+    <tr>
+      <td>libero_object</td>
+      <td>SmolVLA (Plus)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-30.8</td>
+      <td>[-42.5, -17.5]</td>
+      <td>[-46.7, -11.6]</td>
+      <td>0.0625</td>
+      <td>0.5625</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>SmolVLA (base)</td>
+      <td>SmolVLA (Plus)</td>
+      <td>-10.8</td>
+      <td>[-17.5, -4.2]</td>
+      <td>[-20.8, -0.0]</td>
+      <td>0.1250</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>SmolVLA (base)</td>
+      <td>pi0 (finetuned)</td>
+      <td>-9.2</td>
+      <td>[-25.0, 5.8]</td>
+      <td>[-27.5, 7.5]</td>
+      <td>0.1875</td>
+      <td>0.8750</td>
+    </tr>
+    <tr>
+      <td>libero_10</td>
+      <td>SmolVLA (Plus)</td>
+      <td>pi0 (finetuned)</td>
+      <td>1.7</td>
+      <td>[-12.5, 15.0]</td>
+      <td>[-18.3, 20.8]</td>
+      <td>1.0000</td>
+      <td>1.0000</td>
+    </tr>
+  </tbody>
+</table>
+<h2>单模型总体成功率（全部 5 条件）</h2>
+<table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>model</th>
+      <th>task_suite</th>
+      <th>n_units</th>
+      <th>n_tasks</th>
+      <th>overall_success</th>
+      <th>overall_unit_ci95_low</th>
+      <th>overall_unit_ci95_high</th>
+      <th>overall_hier_ci95_low</th>
+      <th>overall_hier_ci95_high</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_spatial</td>
+      <td>48</td>
+      <td>6</td>
+      <td>29.2</td>
+      <td>25.0</td>
+      <td>33.3</td>
+      <td>22.1</td>
+      <td>36.3</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_spatial</td>
+      <td>48</td>
+      <td>6</td>
+      <td>36.2</td>
+      <td>32.1</td>
+      <td>40.4</td>
+      <td>28.3</td>
+      <td>44.2</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_spatial</td>
+      <td>48</td>
+      <td>6</td>
+      <td>49.6</td>
+      <td>41.2</td>
+      <td>57.9</td>
+      <td>39.6</td>
+      <td>60.0</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_goal</td>
+      <td>48</td>
+      <td>6</td>
+      <td>31.7</td>
+      <td>28.7</td>
+      <td>34.6</td>
+      <td>25.4</td>
+      <td>37.9</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_goal</td>
+      <td>48</td>
+      <td>6</td>
+      <td>43.8</td>
+      <td>39.2</td>
+      <td>48.8</td>
+      <td>32.1</td>
+      <td>55.4</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_goal</td>
+      <td>48</td>
+      <td>6</td>
+      <td>62.9</td>
+      <td>57.5</td>
+      <td>67.9</td>
+      <td>51.7</td>
+      <td>73.8</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_object</td>
+      <td>24</td>
+      <td>6</td>
+      <td>34.2</td>
+      <td>30.0</td>
+      <td>37.5</td>
+      <td>28.3</td>
+      <td>39.2</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_object</td>
+      <td>24</td>
+      <td>6</td>
+      <td>39.2</td>
+      <td>32.5</td>
+      <td>46.7</td>
+      <td>28.3</td>
+      <td>50.8</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_object</td>
+      <td>24</td>
+      <td>6</td>
+      <td>70.0</td>
+      <td>59.2</td>
+      <td>79.2</td>
+      <td>56.7</td>
+      <td>81.7</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (base)</td>
+      <td>libero_10</td>
+      <td>24</td>
+      <td>6</td>
+      <td>19.2</td>
+      <td>13.3</td>
+      <td>25.0</td>
+      <td>10.0</td>
+      <td>29.2</td>
+    </tr>
+    <tr>
+      <td>SmolVLA (Plus)</td>
+      <td>libero_10</td>
+      <td>24</td>
+      <td>6</td>
+      <td>30.0</td>
+      <td>23.3</td>
+      <td>36.7</td>
+      <td>15.8</td>
+      <td>41.7</td>
+    </tr>
+    <tr>
+      <td>pi0 (finetuned)</td>
+      <td>libero_10</td>
+      <td>24</td>
+      <td>6</td>
+      <td>28.3</td>
+      <td>14.2</td>
+      <td>43.3</td>
+      <td>11.7</td>
+      <td>47.5</td>
+    </tr>
+  </tbody>
+</table>
+<p>报告生成命令：<code>python scripts/analyze_vla_hierarchy.py</code>。</p>
+</body></html>

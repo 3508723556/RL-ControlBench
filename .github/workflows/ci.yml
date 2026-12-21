@@ -22,6 +22,8 @@ jobs:
         run: pytest -q
       - name: Validate documentation links and JSON
         run: python scripts/check_docs.py
+      - name: Validate headline numbers against CSV evidence
+        run: python scripts/check_docs_numbers.py
 
   optional-rl-web-tests:
     runs-on: ubuntu-latest

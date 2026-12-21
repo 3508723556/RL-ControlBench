@@ -77,6 +77,7 @@ def fit_dynamics_ensemble(
     device: str = "auto",
     input_noise_std: float = 0.0,
     state_noise_std: float = 0.0,
+    state_std_floor: float = 1e-3,
 ) -> dict[str, Any]:
     """Train an ensemble of dynamics MLPs on transition arrays and return a checkpoint dict.
 
@@ -84,7 +85,10 @@ def fit_dynamics_ensemble(
     state part of training inputs while keeping clean delta targets.
     ``state_noise_std`` instead specifies noise in raw state units (converted
     per-dimension by ``state_std``), matching the observation-noise protocol
-    used during rollout evaluation.
+    used during rollout evaluation.  ``state_std_floor`` sets the minimum state
+    standard deviation used for normalization; raising it prevents near-constant
+    observation dimensions from amplifying small raw perturbations into huge
+    normalized errors (e.g. Ant's contact-force features).
     """
     states = np.asarray(states, dtype=np.float32)
     actions = np.asarray(actions, dtype=np.float32)
@@ -101,10 +105,12 @@ def fit_dynamics_ensemble(
         raise ValueError("input_noise_std must be finite and non-negative")
     if not np.isfinite(state_noise_std) or state_noise_std < 0:
         raise ValueError("state_noise_std must be finite and non-negative")
+    if not np.isfinite(state_std_floor) or state_std_floor <= 0:
+        raise ValueError("state_std_floor must be finite and positive")
     target_device = resolve_device(device)
     obs_dim, action_dim = states.shape[1], actions.shape[1]
     state_mean = states.mean(axis=0)
-    state_std = np.maximum(states.std(axis=0), 1e-3)
+    state_std = np.maximum(states.std(axis=0), float(state_std_floor))
     action_mean = actions.mean(axis=0)
     action_std = np.maximum(actions.std(axis=0), 1e-3)
     x = np.concatenate(
@@ -178,6 +184,7 @@ def fit_dynamics_ensemble(
         "seed": int(seed),
         "input_noise_std": float(input_noise_std),
         "state_noise_std": float(state_noise_std),
+        "state_std_floor": float(state_std_floor),
         "created_utc": utc_now(),
     }
 
