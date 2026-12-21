@@ -75,8 +75,17 @@ def fit_dynamics_ensemble(
     val_fraction: float = 0.1,
     seed: int = 0,
     device: str = "auto",
+    input_noise_std: float = 0.0,
+    state_noise_std: float = 0.0,
 ) -> dict[str, Any]:
-    """Train an ensemble of dynamics MLPs on transition arrays and return a checkpoint dict."""
+    """Train an ensemble of dynamics MLPs on transition arrays and return a checkpoint dict.
+
+    ``input_noise_std`` adds Gaussian noise (in normalized state units) to the
+    state part of training inputs while keeping clean delta targets.
+    ``state_noise_std`` instead specifies noise in raw state units (converted
+    per-dimension by ``state_std``), matching the observation-noise protocol
+    used during rollout evaluation.
+    """
     states = np.asarray(states, dtype=np.float32)
     actions = np.asarray(actions, dtype=np.float32)
     next_states = np.asarray(next_states, dtype=np.float32)
@@ -88,6 +97,10 @@ def fit_dynamics_ensemble(
         raise ValueError("states and next_states must have the same width")
     if epochs < 1 or ensemble_size < 1 or hidden < 1:
         raise ValueError("epochs, ensemble_size and hidden must be positive")
+    if not np.isfinite(input_noise_std) or input_noise_std < 0:
+        raise ValueError("input_noise_std must be finite and non-negative")
+    if not np.isfinite(state_noise_std) or state_noise_std < 0:
+        raise ValueError("state_noise_std must be finite and non-negative")
     target_device = resolve_device(device)
     obs_dim, action_dim = states.shape[1], actions.shape[1]
     state_mean = states.mean(axis=0)
@@ -123,7 +136,19 @@ def fit_dynamics_ensemble(
         order = torch.randperm(len(x_train), generator=generator).to(target_device)
         for start in range(0, len(order), batch_size):
             idx = order[start : start + batch_size]
-            pred = model(x_train[idx])
+            batch_x = x_train[idx]
+            if input_noise_std > 0.0 or state_noise_std > 0.0:
+                noise = torch.randn(batch_x.shape, generator=generator).to(target_device)
+                noise[:, obs_dim:] = 0.0
+                if input_noise_std > 0.0:
+                    batch_x = batch_x + float(input_noise_std) * noise
+                if state_noise_std > 0.0:
+                    raw_scale = torch.from_numpy(
+                        (float(state_noise_std) / state_std).astype(np.float32)
+                    ).to(target_device)
+                    state_part = batch_x[:, :obs_dim] + noise[:, :obs_dim] * raw_scale.unsqueeze(0)
+                    batch_x = torch.cat([state_part, batch_x[:, obs_dim:]], dim=1)
+            pred = model(batch_x)
             target = y_train[idx].unsqueeze(1).expand_as(pred)
             loss = torch.mean((pred - target) ** 2)
             optimizer.zero_grad(set_to_none=True)
@@ -151,6 +176,8 @@ def fit_dynamics_ensemble(
         "n_transitions": int(n),
         "epochs": int(epochs),
         "seed": int(seed),
+        "input_noise_std": float(input_noise_std),
+        "state_noise_std": float(state_noise_std),
         "created_utc": utc_now(),
     }
 

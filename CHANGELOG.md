@@ -2,6 +2,17 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.4.0] - 2026-12-21
+
+### Added
+
+- Unified VLA protocol expanded from 3 to **6 tasks per suite** (tasks 0/1/4/5/7/8, `action_steps=10`, 5 conditions): Spatial/Goal = 6 tasks × 8 initial states = **48 clusters (n=48/condition, 240 episodes/model/suite)**; Object/Long-10 = 6 tasks × 4 initial states = **24 clusters (n=24/condition, 120 episodes/model/suite)**. 6 of 12 overall paired tests pass Holm correction: Spatial base vs pi0 −20.4 pts (Holm 0.006); Goal base vs Plus −12.1, base vs pi0 −31.3, Plus vs pi0 −19.2 (all Holm 0.006); Object base vs pi0 −35.8 (0.006), Plus vs pi0 −30.8 (0.007). Goal Plus vs pi0 changes from −2.5 pts (3 tasks) to −19.2 pts (6 tasks). Showcase `docs/showcase/vla_unified_tasks6/`; `docs/statistical_power.md` §3.2.
+- White-box gradient adaptive patch (`VLACondition.adaptive_patch_method="gradient"`, `adaptive_patch_steps`, `adaptive_patch_lr`, `adaptive_patch_candidates`): frozen SmolVLA `_get_action_chunk` + `VLAFlowMatching.sample_actions` backprop to a 24px RGB patch, 30-step sign-PGD (lr 0.08); configs `configs/vla_gradient_attack.yaml` (base, 9 candidates) and `configs/vla_gradient_attack_plus.yaml` (Plus, 7 candidates due to empty-camera memory); pixels serialized as `pixels_b64`. Goal n=12: base 12/12→5/12 (paired −58.3 pts, raw p=0.0175, Holm 0.070; stronger than black-box 7–8/12); Plus 10/12 (weaker than black-box 36q/72q 8/12, 7/12); pi0 not backpropagated. Showcase `docs/showcase/vla_gradient_policy_defense/`.
+- Policy-loss defense training v3 (`embodied/vla_policy_defense.py`, `rlcb train-vla-defense`): `resunet_v2` purifier trained through the frozen SmolVLA action chunk on 120 Goal frames with `eval_matched` perturbations (batch 4, 300 steps, 204 s on RTX 4090; val action MSE 0.3447→0.1671); checkpoint `models/vla_purifier_policy.pt`; config `configs/vla_defense_v3.yaml`. Closed-loop Goal n=12: v3 improves over v1/v2 on compound perturbation (base 3/12 vs 1/12, 2/12; Plus 6/12 vs 3/12, 1/12) but does not beat no-defense overall (all 21 defense pairs Holm p=1.0); still purifier-only, not policy-weight adversarial fine-tuning.
+- Multi-seed locomotion (seed 0/1/2, mean±std ddof=1): Walker2d 300k nominal survival 579.9±113.8, fall 0.60±0.20, return 2081.6±470.8, delay-2 survival 150.1±242.7 (seeds 1/2 fall within 10 steps); Ant 80k nominal survival 715.2±138.3, obs-noise-0.02 survival 212.9±30.1 (fall 1.0), world-model h=20 obs-noise-0.02 NMSE 115.93±1.48. Showcase `docs/showcase/locomotion_multiseed/`.
+- World-model input/state noise augmentation (`fit_dynamics_ensemble(..., input_noise_std, state_noise_std)`, CLI `--input-noise-std` / `--state-noise-std`, unit test); Ant ablation (raw 0.02/0.05) is an honest negative result: nominal h=1 NMSE 0.6157→0.8187/1.2006 and obs-noise error barely changes, because 24/105 state dimensions have `state_std` clipped to 1e-3. `docs/showcase/ant_world_model/noise_augmentation_ablation.csv`.
+- Docs/tests: `docs/release_notes_v1.4.0.md`, 90 pytest tests (v1.3.0: 88), updated README/README_EN/technical report/baseline/statistical power/safety card/config reference/vla guide/locomotion guide/roadmap/publishing/landing/showcase/leaderboard; bundled templates for all three new configs.
+
 ## [1.3.0] - 2026-12-21
 
 ### Added

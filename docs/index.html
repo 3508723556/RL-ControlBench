@@ -43,14 +43,14 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="actions">
     <a class="btn primary" href="showcase/index.html">打开完整成果展示</a>
     <a class="btn" href="leaderboard.html">查看排行榜</a>
-    <a class="btn" href="showcase/vla_unified24/report.html">24 聚类 VLA 总览</a>
-    <a class="btn" href="showcase/vla_unified12_other/report.html">Object/Long-10 扩展</a>
-    <a class="btn" href="showcase/vla_attack_defense_v2/report.html">攻击缩放与防御 v2</a>
+    <a class="btn" href="showcase/vla_unified_tasks6/report.html">6 任务 VLA 总览</a>
+    <a class="btn" href="showcase/vla_gradient_policy_defense/report.html">梯度攻击与策略级防御 v3</a>
+    <a class="btn" href="showcase/locomotion_multiseed/report.html">运动控制 3 种子</a>
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.3.0</span>
-    <span class="badge">88 pytest tests</span>
+    <span class="badge">version v1.4.0</span>
+    <span class="badge">90 pytest tests</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
     <span class="badge">Linux + RTX 4090 verified</span>
@@ -59,35 +59,59 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
 
 <section class="stats" aria-label="项目规模">
   <div class="stat"><b>840</b><span>低维控制基线与扰动回合</span></div>
-  <div class="stat"><b>4</b><span>LIBERO 套件统一协议（n=24 / n=12）</span></div>
-  <div class="stat"><b>4</b><span>MuJoCo 运动环境（Hopper / Walker2d / Ant / Humanoid）</span></div>
+  <div class="stat"><b>4</b><span>LIBERO 套件统一协议（每套件 6 任务；n=48 / n=24）</span></div>
+  <div class="stat"><b>4</b><span>MuJoCo 运动环境（Walker2d / Ant 为 3 种子）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
-  <div class="stat"><b>88</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>90</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
 <div class="grid2">
   <article class="card">
-    <a href="showcase/vla_unified24/report.html"><img src="showcase/vla_unified24/plots/vla_unified24_overview.png" alt="24 聚类统一协议 VLA 配对对比"></a>
+    <a href="showcase/vla_unified_tasks6/report.html"><img src="showcase/vla_unified_tasks6/plots/vla_tasks6_overview.png" alt="6-task unified VLA protocol paired comparisons"></a>
     <div class="body">
-      <h3>24 聚类统一协议 <span class="pill orange">v1.2.0 new</span></h3>
-      <p>3 模型 × Spatial/Goal × 3 任务 × 8 个初始状态 × 5 条件（n=24/条件，action_steps=10）。Goal 上 base vs Plus −18.3 pts（Holm p=0.003）、base vs pi0 −20.8 pts（Holm p=0.003）；Spatial 上 base vs pi0 −20.8 pts（Holm p=0.010）。</p>
-      <div class="links"><a href="showcase/vla_unified24/report.html">总览报告</a><a href="showcase/vla_unified24/scorecard/report.html">评分卡</a><a href="leaderboard.html">排行榜</a></div>
+      <h3>6 任务统一协议 <span class="pill orange">v1.4.0 new</span></h3>
+      <p>四套件统一扩到 6 个任务（0/1/4/5/7/8）：Spatial/Goal 48 聚类（n=48/条件），Object/Long-10 24 聚类（n=24/条件），<code>action_steps=10</code>。12 组配对中 6 组 Holm 显著；Goal 的 Plus vs pi0 从 3 任务的 −2.5 pts 变为 6 任务的 −19.2 pts（Holm 0.006），说明任务覆盖会改变结论。</p>
+      <div class="links"><a href="showcase/vla_unified_tasks6/report.html">总览报告</a><a href="showcase/vla_unified_tasks6/scorecard/report.html">评分卡</a><a href="leaderboard.html">排行榜</a></div>
     </div>
   </article>
   <article class="card">
-    <a href="showcase/vla_unified12_other/report.html"><img src="showcase/vla_unified12_other/plots/vla_unified12_other_overview.png" alt="Object / Long-10 统一协议配对对比"></a>
+    <a href="showcase/vla_gradient_policy_defense/report.html"><img src="showcase/vla_gradient_policy_defense/plots/gradient_policy_defense_overview.png" alt="White-box gradient patch and policy-loss defense training"></a>
     <div class="body">
-      <h3>统一协议补齐 Object / Long-10 <span class="pill orange">v1.3.0 new</span></h3>
-      <p>Object 与 Long-10 扩到 3 任务 × 4 初始状态（n=12/条件，action_steps=10）。Object 上 pi0 总体配对成功率比 base/Plus 高 43.3 pts（Holm p=0.015/0.006）；Long-10 clean：Plus 10/12、base 6/12、pi0 3/12。</p>
+      <h3>白盒梯度补丁与策略级防御 v3 <span class="pill orange">v1.4.0 new</span></h3>
+      <p>冻结 SmolVLA 反传到 128×128 图像（30 步 sign-PGD）：base clean 12/12→<b>5/12</b>（Holm 0.070，强于黑盒 7–8/12），Plus 10/12（弱于黑盒 7–8/12）。<code>train-vla-defense</code> 用冻结策略动作 MSE 训练 <code>resunet_v2</code>（验证 0.3447→0.1671），Plus 复合扰动 6/12（无防御 5），但全部防御配对 Holm p=1.0，仍无显著净收益。</p>
+      <div class="links"><a href="showcase/vla_gradient_policy_defense/report.html">报告</a><a href="showcase/vla_gradient_policy_defense/attack_summary.csv">攻击 CSV</a><a href="showcase/vla_gradient_policy_defense/defense_summary.csv">防御 CSV</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/locomotion_multiseed/report.html"><img src="showcase/locomotion_multiseed/plots/locomotion_multiseed_overview.png" alt="Walker2d and Ant multi-seed locomotion robustness"></a>
+    <div class="body">
+      <h3>Walker2d / Ant 多随机种子 <span class="pill orange">v1.4.0 new</span></h3>
+      <p>3 个训练种子（mean±std）：Walker2d 300k 标称生存 579.9±113.8、回报 2081.6±470.8，但延迟 2 步仅 150.1±242.7（seed 1/2 在 10 步内跌倒）；Ant 80k 标称 715.2±138.3，观测噪声 0.02 骤降至 212.9±30.1。Ant 世界模型状态噪声增广消融为负结果（标称 h=1 NMSE 0.616→0.819/1.201）。</p>
+      <div class="links"><a href="showcase/locomotion_multiseed/report.html">多随机种子报告</a><a href="showcase/ant_world_model/noise_augmentation_ablation.csv">噪声增广消融 CSV</a><a href="locomotion_guide.md">运动指南</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_unified24/report.html"><img src="showcase/vla_unified24/plots/vla_unified24_overview.png" alt="24 聚类统一协议 VLA 配对对比"></a>
+    <div class="body">
+      <h3>3 任务 / 24 聚类协议 <span class="pill">v1.2.0 历史对照</span></h3>
+      <p>3 模型 × Spatial/Goal × 任务 0/4/7 × 8 个初始状态 × 5 条件（n=24/条件，action_steps=10）。Goal 上 base vs Plus −18.3 pts（Holm 0.003）；作为 6 任务结论的历史对照保留。</p>
+      <div class="links"><a href="showcase/vla_unified24/report.html">总览报告</a><a href="showcase/vla_unified24/scorecard/report.html">评分卡</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_unified12_other/report.html"><img src="showcase/vla_unified12_other/plots/vla_unified12_other_overview.png" alt="Object / Long-10 3-task unified protocol paired comparisons"></a>
+    <div class="body">
+      <h3>Object / Long-10 3 任务对照 <span class="pill">v1.3.0 历史对照</span></h3>
+      <p>任务 0/4/7 × 4 初始状态（n=12/条件）。Object 上 pi0 比 base/Plus 高 43.3 pts（Holm 0.015/0.006）；6 任务扩展见上方新报告。</p>
       <div class="links"><a href="showcase/vla_unified12_other/report.html">总览报告</a><a href="showcase/vla_unified12_other/scorecard/report.html">评分卡</a></div>
     </div>
   </article>
   <article class="card">
-    <a href="showcase/vla_attack_defense_v2/report.html"><img src="showcase/vla_attack_defense_v2/plots/attack_defense_v2_overview.png" alt="攻击缩放与防御 v2 对比"></a>
+    <a href="showcase/vla_attack_defense_v2/report.html"><img src="showcase/vla_attack_defense_v2/plots/attack_defense_v2_overview.png" alt="Attack scaling and defense v2 对比"></a>
     <div class="body">
-      <h3>攻击缩放与防御 v2 <span class="pill orange">v1.3.0 new</span></h3>
-      <p>Goal n=12/条件：72 查询补丁让 Plus 12/12→7/12（72q vs 12q −41.7 pts，Holm 0.890）；<code>resunet_v2</code> 净化器（验证 MSE 0.0283→0.0137）比 v1 温和，但相对无防御仍无显著收益（防御配对 Holm p=1.0），诚实记录负结果。</p>
+      <h3>攻击缩放与防御 v1/v2 <span class="pill">v1.3.0 历史对照</span></h3>
+      <p>Goal n=12/条件：72 查询补丁让 Plus 12/12→7/12（Holm 0.890）；<code>resunet_v2</code> 净化器（验证 MSE 0.0283→0.0137）比 v1 温和，但相对无防御仍无显著收益（Holm p=1.0）。</p>
       <div class="links"><a href="showcase/vla_attack_defense_v2/report.html">报告</a><a href="showcase/vla_defense/report.html">防御 v1</a></div>
     </div>
   </article>
@@ -102,9 +126,9 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <article class="card">
     <a href="showcase/walker2d_world_model/report.html"><img src="showcase/walker2d_world_model/plots/walker2d_policy_robustness.png" alt="Walker2d 运动策略鲁棒性"></a>
     <div class="body">
-      <h3>Walker2d / Ant / Humanoid 运动世界模型 <span class="pill orange">v1.3.0</span></h3>
-      <p>Walker2d 300k 策略标称 h=20 NMSE 0.296、生存 449.4、回报 1541.6（80k 为 401、597）；Ant 正式 80k 标称生存 869.8 步，但 105 维世界模型 h=1 NMSE 0.616；Humanoid 250k 仅标称 195 步（探索性基线）。</p>
-      <div class="links"><a href="showcase/walker2d_world_model/report.html">Walker2d</a><a href="showcase/ant_world_model/report.html">Ant</a><a href="showcase/humanoid_world_model/report.html">Humanoid</a><a href="locomotion_guide.md">运动指南</a></div>
+      <h3>Walker2d / Ant / Humanoid 运动世界模型 <span class="pill">v1.3.0 seed 0</span></h3>
+      <p>Walker2d 300k 种子 0：标称 h=20 NMSE 0.296、生存 449.4、回报 1541.6；Ant 正式 80k 种子 0 标称生存 869.8，但 105 维世界模型 h=1 NMSE 0.616；Humanoid 250k 仅标称 195 步（探索性基线）。3 种子结果见上方 v1.4.0 卡片。</p>
+      <div class="links"><a href="showcase/locomotion_multiseed/report.html">3 种子汇总</a><a href="showcase/walker2d_world_model/report.html">Walker2d</a><a href="showcase/ant_world_model/report.html">Ant</a><a href="showcase/humanoid_world_model/report.html">Humanoid</a></div>
     </div>
   </article>
   <article class="card">
@@ -154,7 +178,7 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <tr><th>方向</th><th>被评测对象 / 环境</th><th>扰动与工况</th><th>指标与产物</th></tr>
   <tr><td><b>经典控制 / RL</b></td><td>双积分器、弹簧阻尼器、非线性倒立摆；PID / LQR / CEM / SB3 PPO-SAC-TD3-DDPG</td><td>固定与随机抖动延迟、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动</td><td>RMSE、IAE、超调、调节时间、控制能耗、成功率、PDF/Excel/LaTeX/HTML、Plotly</td></tr>
   <tr><td><b>MuJoCo 世界模型</b></td><td>InvertedPendulum-v5、Hopper-v5、Walker2d-v5、Ant-v5、Humanoid-v5；动力学集成、WorldModelPolicy、CEM/MPC</td><td>观测/动作噪声、动作延迟、质量摄动</td><td>多步 rollout NMSE、闭环成功率/RMSE/能耗、survival/fall-rate/velocity/energy</td></tr>
-  <tr><td><b>具身 VLA</b></td><td>LIBERO Spatial / Object / Goal / Long-10 统一协议（n=24 / n=12）；SmolVLA base/HF/Plus、pi0 微调</td><td>模糊、遮挡、相机丢失/偏移/旋转、语言劫持/替换、动作延迟/噪声、复合扰动、迭代黑盒自适应补丁（12/36/72 查询，24/32px）、测试时防御 v1/v2</td><td>逐条件/逐任务成功率、Wilson 区间、评分卡、聚类配对 bootstrap/置换检验、Holm 校正</td></tr>
+  <tr><td><b>具身 VLA</b></td><td>LIBERO Spatial / Object / Goal / Long-10 统一协议（每套件 6 任务；Spatial/Goal n=48、Object/Long-10 n=24）；SmolVLA base/HF/Plus、pi0 微调</td><td>模糊、遮挡、相机丢失/偏移/旋转、语言劫持/替换、动作延迟/噪声、复合扰动、黑盒自适应补丁（12/36/72 查询，24/32px）、白盒梯度补丁（SmolVLA base/Plus）、测试时/策略级防御 v1–v3</td><td>逐条件/逐任务成功率、Wilson 区间、评分卡、聚类配对 bootstrap/置换检验、Holm 校正</td></tr>
 </table></div>
 
 <h2>快速开始</h2>
@@ -169,26 +193,31 @@ rlcb vla-scorecard --inputs RUN_A RUN_B --labels A B --out runs/scorecard --over
 rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite
 rlcb train-vla-purifier --task-suite libero_goal --steps 1200 --out models/vla_purifier.pt --device cuda
 rlcb vla-eval --config configs/vla_defense.yaml --model-path /path/to/smolvla_libero --out runs/defense --overwrite
+# v1.4.0 白盒梯度补丁与策略级防御训练
+rlcb vla-eval --config configs/vla_gradient_attack.yaml --model-path /path/to/smolvla_libero --out runs/gradient_patch_base --overwrite
+rlcb train-vla-defense --model-path /path/to/smolvla_libero --steps 300 --batch-size 4 --out models/vla_purifier_policy.pt --device cuda
+rlcb vla-eval --config configs/vla_defense_v3.yaml --model-path /path/to/smolvla_libero --out runs/defense_v3_base --overwrite
 
 # 可选：足式 / 四足运动世界模型（需 [rl,mujoco]）
 rlcb train-locomotion-policy --env walker2d --timesteps 80000 --out models/sac_walker2d.zip --device cuda:0
 rlcb train-locomotion-world-model --env walker2d --policy models/sac_walker2d.zip --out models/world_model_mujoco_walker2d.pt --device cuda:0
 rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-model models/world_model_mujoco_walker2d.pt --out runs/eval_walker2d --overwrite</code></pre>
 
-<div class="note"><b>解读提醒：</b>VLA 统一协议覆盖四个 LIBERO 套件：Spatial/Goal 为 3 个任务 × 8 个初始状态（n=24 聚类/条件），Object/Long-10 为 3 个任务 × 4 个初始状态（n=12 聚类/条件）；每套件仍只有 3 个任务，早期复合扰动与迭代自适应试点仍为 n=6。攻击为无梯度、动作偏移最大化的黑盒补丁（12/36/72 查询，24/32px 尺寸）——Plus 随预算单调下降但未通过 Holm 校正；防御是测试时图像净化（v1 残差卷积 / v2 残差 U-Net）/滤波/动作 EMA，实测未带来稳定收益，不能解读为“防御已解决”或“模型免疫”。Walker2d（300k）已明显提升，Ant 80k 为正式策略、300k 为权衡对照，Humanoid 250k 仅标称 195 步为探索性基线，Ant 世界模型误差偏高；倒立摆 CEM/MPC 调参后标称 4/5 但能耗高、2 步延迟仍失效；人形机器人环境已接入探索性基线。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a> 与 <a href="technical_report.md">technical_report.md</a>。</div>
+<div class="note"><b>解读提醒：</b>VLA 统一协议覆盖四个 LIBERO 套件各 6 个任务（0/1/4/5/7/8）：Spatial/Goal 为 48 聚类（n=48/条件），Object/Long-10 为 24 聚类（n=24/条件）；仍非全部 10 个任务，早期复合扰动、迭代自适应试点与跨套件矩阵仍为 n=6。攻击包含黑盒补丁（12/36/72 查询，24/32px）与白盒梯度补丁（仅 SmolVLA base/Plus，Goal n=12，pi0 未反传），均非最强攻击；复合扰动只有一种参数组合。防御包含测试时净化/滤波/动作 EMA 与策略损失净化器 v3（策略权重冻结），全部防御配对 Holm p=1.0，仍无统计显著净收益，不能解读为“防御已解决”。Walker2d（300k）与 Ant（80k）为 3 种子：Walker2d 延迟 2 步种子方差极大（150.1±242.7），Ant 对观测噪声 0.02 系统性敏感（生存 212.9±30.1、世界模型 h=20 NMSE 115.9±1.5），噪声增广消融为负结果；Hopper 与 Humanoid 仍为单种子，Humanoid 250k 仅约 195 步；倒立摆 CEM/MPC 标称 4/5 但能耗高、2 步延迟仍 0/5；无跨仿真器或真机验证。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a> 与 <a href="technical_report.md">technical_report.md</a>。</div>
 
 <h2>文档与展示</h2>
 <div class="table-wrap"><table>
   <tr><th>资源</th><th>链接</th></tr>
-  <tr><td>排行榜（24 聚类 + 攻击/防御 + 运动模型 + 历史试点）</td><td><a href="leaderboard.html">leaderboard.html</a></td></tr>
+  <tr><td>排行榜（6 任务 VLA + 梯度/防御 + 多随机种子运动 + 历史试点）</td><td><a href="leaderboard.html">leaderboard.html</a></td></tr>
   <tr><td>完整成果展示（控制 / VLA / 防御 / 运动 / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
   <tr><td>可复现基线汇总</td><td><a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">GitHub 渲染版</a></td></tr>
-  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、迭代补丁、防御）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
+  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、统一分块、迭代补丁、梯度攻击、防御 v1–v3）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
   <tr><td>运动指南（Hopper / Walker2d / Ant）与世界模型指南</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/locomotion_guide.md">locomotion_guide.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a></td></tr>
   <tr><td>技术报告（方法、结果、统计与局限）</td><td><a href="technical_report.md">docs/technical_report.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/technical_report.md">GitHub 渲染版</a></td></tr>
   <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
   <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
   <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
+  <tr><td>v1.4.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.4.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.4.0.md">release_notes_v1.4.0.md</a></td></tr>
   <tr><td>v1.3.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.3.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.3.0.md">release_notes_v1.3.0.md</a></td></tr>
   <tr><td>v1.2.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.2.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.2.0.md">release_notes_v1.2.0.md</a></td></tr>
 </table></div>

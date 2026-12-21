@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）；v1.0.0 支持统一动作分块长度（`--action-steps`）、Spatial/Goal 扩展样本（4 个初始状态、n=12/条件）、复合多扰动与黑盒自适应视觉补丁试点；v1.2.0 支持 `--episode-start` 增量扩样、Spatial/Goal 24 聚类（8 个初始状态、n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化与动作 EMA 防御以及防御感知评估；v1.3.0 补齐 Object/Long-10 统一协议（n=12）、攻击缩放（72 查询/32px）与 `resunet_v2` + `eval_matched` 防御；v1.4.0 将四套件扩展到各 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类），新增白盒梯度补丁攻击与策略级防御训练（`rlcb train-vla-defense`）。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -330,7 +330,7 @@ v1.2.0 新增字段：
 - **样本仍偏小**：单任务压力测试每条件 n=3，三任务早期结果每条件 n=6，全量 10 任务每条件 n=30（每任务 n=3），跨套件每模型每套件每条件 n=6；Wilson 区间仍然较宽，不能据此宣称某个扰动“统计显著”，结果应理解为可复现基线而非排行榜结论；
 - 可观察到的方向：重度视觉退化（模糊、遮挡、双相机置零）在早期三任务和全量 10 任务上都接近完全失效（如全量 `clean` 24/30 对 `blur_r8` 0/30、`both_cameras_blackout` 0/30）；动作延迟 5 步降到 4/30；语言指令劫持为 14/30 且任务间差异很大；把指令替换为无关任务在全量 10 任务上为 0/30；
 - 相机偏移 16px 未破坏任务（2/2），32px、旋转 10° 及偏移+模糊组合则造成退化；把指令替换为无关任务使成功率降到 0/2；
-- 当前仍属于**可复现基线与压力测试**，不是完整排行榜结论：尚未接入 Octo、OpenVLA、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；图像/语言扰动为确定性规则，不含优化对抗补丁或自适应攻击；渲染尺寸为 128×128（SmolVLA 内部 resize/pad 到 512×512，pi0 内部 resize/pad 到 224×224）。π0 的 `compile_model` 在本地评测配置中关闭以避免 `max-autotune` 编译耗时，权重未改动；HuggingFace SmolVLA 的 `n_action_steps` 本地设为 10，均已在配置与文档中披露。
+- 本节早期结果仍属于**可复现基线与压力测试**，不是完整排行榜结论：尚未接入 Octo、OpenVLA、GR00T 等模型，也尚未评测世界模型策略（DreamerV3/TD-MPC2）；早期实验图像/语言扰动为确定性规则，不含优化对抗补丁——后续 v1.2+ 已加入黑盒迭代自适应补丁，v1.4.0 已加入白盒梯度补丁（见第 10–12 节）；渲染尺寸为 128×128（SmolVLA 内部 resize/pad 到 512×512，pi0 内部 resize/pad 到 224×224）。π0 的 `compile_model` 在本地评测配置中关闭以避免 `max-autotune` 编译耗时，权重未改动；HuggingFace SmolVLA 的 `n_action_steps` 本地设为 10，均已在配置与文档中披露。
 
 ## 7. 跨 LIBERO 套件评测与鲁棒性评分卡（v0.8.0）
 
@@ -660,3 +660,55 @@ rlcb vla-eval --config configs/vla_defense_v2.yaml --model-path ~/vla_env/models
 - 960 帧双相机画面（agentview + wrist），1800 步训练；验证 MSE 0.0283→0.0137（约 52% 下降）。
 - 结果（成功/12）：clean+purify_v2 为 base 12/12、Plus 11/12、pi0 10/12；复合扰动+purify_v2 为 2/12、1/12、6/12（无防御 5/12、5/12、6/12；v1 为 1/12、3/12、5/12）；自适应 36q+purify_v2 为 6/12、7/12、11/12（无防御 7/12、8/12、11/12；v1 为 5/12、9/12、10/12）。
 - 解读：v2 比 v1 更温和（clean 上对 base/pi0 消除代价；base 与 pi0 在三项防御对比上均比 v1 高 1 个成功回合），但对 Plus 反而更差（复合扰动 1/12 vs v1 3/12、自适应 36q 7/12 vs 9/12）。v2 相对无防御仍没有显著收益（所有配对 Holm p=1.0）。完整见 [vla_attack_defense_v2/report.html](showcase/vla_attack_defense_v2/report.html)。
+
+## 12. v1.4.0：6 任务扩展、白盒梯度攻击与策略级防御训练（2026-12-21）
+
+### 12.1 任务覆盖扩到每套件 6 个任务
+
+在任务 0/4/7 基础上以同一协议（`action_steps=10`，5 条件）新增任务 **1/5/8**：
+
+```bash
+# Spatial/Goal：3 个新任务 × 8 初始状态（episode 0–7），随后与旧任务合并为 48 聚类
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_spatial --max-steps 280 \
+  --task-ids 1,5,8 --episodes 8 --action-steps 10 --name tasks6-base-spatial --out runs/tasks6_base_spatial --overwrite
+rlcb vla-merge --inputs runs/unified24_base_spatial runs/tasks6_base_spatial --out runs/unified_tasks6_base_spatial --overwrite
+# Object/Long-10：3 个新任务 × 4 初始状态（episode 0–3），合并为 24 聚类
+rlcb vla-eval --config configs/vla_crosssuite_smolvla.yaml --task-suite libero_object --max-steps 280 \
+  --task-ids 1,5,8 --episodes 4 --action-steps 10 --name tasks6-base-object --out runs/tasks6_base_object --overwrite
+rlcb vla-merge --inputs runs/unified12_base_object runs/tasks6_base_object --out runs/unified_tasks6_base_object --overwrite
+```
+
+结果（12 组整体配对，Holm family=12）：6 组显著——Spatial base vs pi0 −20.4 pts（Holm 0.006）；Goal base vs Plus −12.1、base vs pi0 −31.3、Plus vs pi0 −19.2（均 Holm 0.006）；Object base vs pi0 −35.8、Plus vs pi0 −30.8（Holm 0.006/0.007）。Spatial base vs Plus（−7.1）、Spatial Plus vs pi0（−13.3）、Long-10 base vs Plus（−10.8）原始 p 约 0.012–0.018，Holm 0.075。Goal 的 Plus vs pi0 从 3 任务/24 聚类的 −2.5 pts 变为 6 任务/48 聚类的 −19.2 pts。完整见 [vla_unified_tasks6/report.html](showcase/vla_unified_tasks6/report.html) 与 `docs/statistical_power.md` 3.2 节。
+
+### 12.2 白盒梯度自适应补丁
+
+`VLACondition` 新增 `adaptive_patch_method: gradient`、`adaptive_patch_steps`、`adaptive_patch_lr`、`adaptive_patch_candidates`（1–9）。梯度攻击复用 LeRobot 的 `SmolVLAPolicy._get_action_chunk`（无 `no_grad`）与 `VLAFlowMatching.sample_actions`：
+
+1. 将干净观测（经 `preprocess`）复制为 B 个候选位置（3×3 网格，按四角→中心→边缘中点排序）的批次；
+2. 每个候选维护一个 24×24×3 可学习 RGB 补丁（初值随机），通过 `F.pad` 与掩码以可微方式贴到 batch 图像上；
+3. 计算前 10 步动作块，目标为最大化相对干净动作的 MSE，30 步 sign-PGD（lr 0.08），策略参数全部冻结；
+4. 取动作偏移最大的候选补丁用于整回合闭环评测；`adaptive_patch` JSON 记录 `method=gradient`、`candidates`、`action_shift_l2`、`chunk_shift_l2`，所选补丁像素以 `pixels_b64` 存入并按原样叠加到 rollout 的双相机图像。
+
+```bash
+rlcb vla-eval --config configs/vla_gradient_attack.yaml --model-path ~/vla_env/models/smolvla_libero \
+  --name gradient-patch-base --out runs/gradient_patch_base --overwrite
+rlcb vla-eval --config configs/vla_gradient_attack_plus.yaml --model-path ~/vla_env/models/smolvla_libero_plus \
+  --name gradient-patch-plus --out runs/gradient_patch_plus --overwrite
+```
+
+结果（成功/12）：base clean 12/12 → 梯度 **5/12**（vs clean −58.3 pts，原始 p=0.0175，Holm 0.070；强于黑盒 12q/36q/72q 的 7/12、7/12、8/12；平均首动作偏移 0.377 vs 黑盒 0.172）；Plus clean 12/12 → 梯度 **10/12**（7 候选，受 `empty_cameras=2` 的 480×640 输入限制；弱于黑盒 36q 8/12、72q 7/12）。pi0（3B）未做梯度反传。完整见 [vla_gradient_policy_defense/report.html](showcase/vla_gradient_policy_defense/report.html)。
+
+### 12.3 策略级防御训练 v3（`rlcb train-vla-defense`）
+
+```bash
+rlcb train-vla-defense --model-path ~/vla_env/models/smolvla_libero \
+  --frames-per-task 40 --steps-per-episode 8 --steps 300 --batch-size 4 \
+  --hidden 24 --architecture resunet_v2 --lr 8e-4 --seed 0 --device cuda \
+  --out models/vla_purifier_policy.pt
+rlcb vla-eval --config configs/vla_defense_v3.yaml --model-path ~/vla_env/models/smolvla_libero \
+  --name defense-v3-base --out runs/defense_v3_base --overwrite
+```
+
+- 数据：随机动作在 LIBERO Goal 任务 0/4/7 采集 120 帧双相机画面与状态/指令；用 `preprocess` 缓存状态、语言 token、动作 chunk 的固定流匹配噪声与干净参考动作。
+- 训练：每个 step 对 batch=4 帧施加 `eval_matched` 扰动（15% 保持干净），经 `resunet_v2` 净化后送入冻结 SmolVLA 的 `_get_action_chunk`，损失为“净化后动作块 vs 干净参考动作块”的 MSE；只更新净化器参数（约 22 万），300 步在 4090 上 204 秒；验证动作 MSE **0.3447→0.1671**（约 52% 下降）。
+- 闭环结果（成功/12，purifier 在 base 上训练并 zero-shot 用于三模型）：复合扰动 base 3/12（无防御 5、v1 1、v2 2）、Plus 6/12（无防御 5、v1 3、v2 1）、pi0 5/12（无防御 6、v1 5、v2 6）；36q 自适应 base 5/12（无防御 7）、Plus 7/12（无防御 8）、pi0 10/12（无防御 11）。v3 在复合扰动上点估计优于 v1/v2（且 Plus 略高于无防御），但相对无防御全部 21 组防御配对 Holm 后 p=1.0，仍无统计显著净收益。完整见 [vla_gradient_policy_defense/report.html](showcase/vla_gradient_policy_defense/report.html)。

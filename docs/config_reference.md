@@ -184,6 +184,9 @@ output:
 | `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |
 | `configs/vla_defense_v2.yaml` | 防御 v2：`resunet_v2` + `eval_matched` 净化器，复合扰动与 36 查询防御感知补丁（Goal，n=12/条件） |
 | `configs/vla_attack_scaling.yaml` | 攻击缩放：72 查询 24px 补丁与 36 查询 32px 补丁（Goal，n=12/条件，无防御） |
+| `configs/vla_gradient_attack.yaml` | 白盒梯度自适应补丁攻击（SmolVLA base，Goal n=12，9 候选位置并行 sign-PGD） |
+| `configs/vla_gradient_attack_plus.yaml` | SmolVLA-Plus 梯度补丁攻击（3 候选位置以适配 24GB 显存，Goal n=12） |
+| `configs/vla_defense_v3.yaml` | 策略级防御 v3：用冻结 SmolVLA 动作损失训练的净化器（Goal，n=12/条件） |
 | `configs/mujoco_pendulum_world_model_mpc.yaml` | MuJoCo 倒立摆 LQR / WorldModelPolicy / 调参后 CEM-MPC 对比（v1.3.0 标称 4/5、能耗偏高） |
 
 足式/四足/人形运动通过 CLI 参数配置（`rlcb train-locomotion-policy` / `train-locomotion-world-model` / `eval-locomotion --env {hopper,walker2d,ant,humanoid}`；`train-hopper-*` / `eval-hopper` 为兼容别名），条件集合定义在 `embodied/locomotion_world_model.py` 的 `default_locomotion_conditions()` / `default_hopper_conditions()`；详见 `docs/locomotion_guide.md` 与 `docs/hopper_guide.md`。

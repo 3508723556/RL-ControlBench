@@ -332,6 +332,8 @@ def train_locomotion_world_model(
     device: str = "auto",
     out_path: str | Path | None = None,
     action_explore_std: float = 0.1,
+    input_noise_std: float = 0.0,
+    state_noise_std: float = 0.0,
 ) -> dict[str, Any]:
     """Collect locomotion trajectories with a policy (or random actions) and train a world model."""
     canonical, _ = resolve_locomotion_env(env_name)
@@ -346,6 +348,7 @@ def train_locomotion_world_model(
         states, actions, next_states,
         epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
         learning_rate=learning_rate, seed=seed, device=device,
+        input_noise_std=input_noise_std, state_noise_std=state_noise_std,
     )
     env_id = f"mujoco_{canonical}"
     checkpoint["env_id"] = env_id
@@ -355,6 +358,8 @@ def train_locomotion_world_model(
         "hidden": int(hidden), "ensemble_size": int(ensemble_size), "batch_size": int(batch_size),
         "learning_rate": float(learning_rate), "seed": int(seed),
         "action_explore_std": float(action_explore_std),
+        "input_noise_std": float(input_noise_std),
+        "state_noise_std": float(state_noise_std),
     }
     out = save_world_model(checkpoint, out_path or f"models/world_model_{env_id}.pt")
     return {
@@ -381,13 +386,16 @@ def train_hopper_world_model(
     device: str = "auto",
     out_path: str | Path = "models/world_model_mujoco_hopper.pt",
     action_explore_std: float = 0.1,
+    input_noise_std: float = 0.0,
+    state_noise_std: float = 0.0,
 ) -> dict[str, Any]:
     """Hopper-specific wrapper for :func:`train_locomotion_world_model`."""
     return train_locomotion_world_model(
         "hopper", policy_path=policy_path, episodes=episodes, max_steps=max_steps,
         epochs=epochs, hidden=hidden, ensemble_size=ensemble_size, batch_size=batch_size,
         learning_rate=learning_rate, seed=seed, device=device, out_path=out_path,
-        action_explore_std=action_explore_std,
+        action_explore_std=action_explore_std, input_noise_std=input_noise_std,
+        state_noise_std=state_noise_std,
     )
 
 

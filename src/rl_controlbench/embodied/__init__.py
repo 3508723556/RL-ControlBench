@@ -33,6 +33,7 @@ from .vla_defense import (
     load_purifier,
     train_purifier_from_frames,
 )
+from .vla_policy_defense import collect_policy_frames, train_policy_loss_purifier
 from .vla_scorecard import build_vla_scorecard, run_vla_scorecard
 from .vla_stats import adjust_pvalues_holm, build_paired_vla_tables, run_paired_vla_comparison
 
@@ -51,6 +52,7 @@ __all__ = [
     "build_paired_vla_tables",
     "build_vla_scorecard",
     "collect_libero_frames",
+    "collect_policy_frames",
     "compare_vla_runs",
     "corrupt_image",
     "corrupt_image_eval_matched",
@@ -68,6 +70,7 @@ __all__ = [
     "run_vla_scorecard",
     "summarize_vla_by_task",
     "summarize_vla_rows",
+    "train_policy_loss_purifier",
     "train_purifier_from_frames",
     "vla_config_from_dict",
 ]

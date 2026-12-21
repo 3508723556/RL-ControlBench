@@ -133,6 +133,27 @@ def _build_parser() -> argparse.ArgumentParser:
     p_purifier.add_argument("--out", type=Path, default=Path("models/vla_purifier.pt"))
     p_purifier.set_defaults(func=_cmd_train_vla_purifier)
 
+    p_pdef = sub.add_parser(
+        "train-vla-defense",
+        help="Train a VLA image purifier against the frozen policy's action loss (policy-in-the-loop)",
+    )
+    p_pdef.add_argument("--model-path", required=True, type=Path)
+    p_pdef.add_argument("--task-suite", default="libero_goal")
+    p_pdef.add_argument("--task-ids", default="0,4,7")
+    p_pdef.add_argument("--frames-per-task", type=int, default=40)
+    p_pdef.add_argument("--steps-per-episode", type=int, default=8)
+    p_pdef.add_argument("--steps", type=int, default=300)
+    p_pdef.add_argument("--batch-size", type=int, default=4)
+    p_pdef.add_argument("--hidden", type=int, default=24)
+    p_pdef.add_argument(
+        "--architecture", default="resunet_v2", choices=["residual_conv3_v1", "resunet_v2"]
+    )
+    p_pdef.add_argument("--lr", type=float, default=1e-3)
+    p_pdef.add_argument("--seed", type=int, default=0)
+    p_pdef.add_argument("--device", default="cuda")
+    p_pdef.add_argument("--out", type=Path, default=Path("models/vla_purifier_policy.pt"))
+    p_pdef.set_defaults(func=_cmd_train_vla_defense)
+
     p_vmerge = sub.add_parser("vla-merge", help="Merge sharded vla-eval outputs into one report")
     p_vmerge.add_argument("--inputs", nargs="+", required=True, type=Path)
     p_vmerge.add_argument("--out", required=True, type=Path)
@@ -220,6 +241,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_hopper_wm.add_argument("--lr", type=float, default=1e-3)
     p_hopper_wm.add_argument("--seed", type=int, default=0)
     p_hopper_wm.add_argument("--explore-std", type=float, default=0.1)
+    p_hopper_wm.add_argument("--input-noise-std", type=float, default=0.0, help="Gaussian noise on normalized state inputs during world-model training")
+    p_hopper_wm.add_argument("--state-noise-std", type=float, default=0.0, help="Raw-state Gaussian noise std for noise-augmented world-model training")
     p_hopper_wm.add_argument("--device", default="auto")
     p_hopper_wm.set_defaults(func=_cmd_train_hopper_world_model)
 
@@ -259,6 +282,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_loco_wm.add_argument("--lr", type=float, default=1e-3)
     p_loco_wm.add_argument("--seed", type=int, default=0)
     p_loco_wm.add_argument("--explore-std", type=float, default=0.1)
+    p_loco_wm.add_argument("--input-noise-std", type=float, default=0.0, help="Gaussian noise on normalized state inputs during world-model training")
+    p_loco_wm.add_argument("--state-noise-std", type=float, default=0.0, help="Raw-state Gaussian noise std for noise-augmented world-model training")
     p_loco_wm.add_argument("--device", default="auto")
     p_loco_wm.set_defaults(func=_cmd_train_locomotion_world_model)
 
@@ -458,6 +483,25 @@ def _cmd_train_vla_purifier(args) -> int:
     return 0
 
 
+def _cmd_train_vla_defense(args) -> int:
+    from .embodied.vla_policy_defense import train_policy_loss_purifier
+
+    task_ids = tuple(int(x) for x in args.task_ids.split(",") if x.strip())
+    meta = train_policy_loss_purifier(
+        args.model_path, args.out, task_suite=args.task_suite, task_ids=task_ids,
+        frames_per_task=args.frames_per_task, steps_per_episode=args.steps_per_episode,
+        steps=args.steps, batch_size=args.batch_size, hidden=args.hidden,
+        architecture=args.architecture, learning_rate=args.lr, seed=args.seed,
+        device=args.device,
+    )
+    print(
+        f"Saved policy-loss VLA purifier: {meta['out_path']} | frames {meta['frames']} | steps {meta['steps']} | "
+        f"arch {meta['architecture']} | val action MSE corrupt {meta['val_action_mse_corrupt']:.6g} -> "
+        f"purified {meta['val_action_mse_purified']:.6g} | {meta['seconds']}s"
+    )
+    return 0
+
+
 def _cmd_vla_merge(args) -> int:
     from .embodied import load_vla_config, merge_vla_runs
 
@@ -588,6 +632,7 @@ def _cmd_train_locomotion_world_model(args) -> int:
         epochs=args.epochs, hidden=args.hidden, ensemble_size=args.ensemble_size,
         batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
         device=args.device, out_path=args.out, action_explore_std=args.explore_std,
+        input_noise_std=args.input_noise_std, state_noise_std=args.state_noise_std,
     )
     print(
         f"Saved {args.env} world model: {meta['out_path']} | transitions {meta['n_transitions']} | "
@@ -633,6 +678,7 @@ def _cmd_train_hopper_world_model(args) -> int:
         epochs=args.epochs, hidden=args.hidden, ensemble_size=args.ensemble_size,
         batch_size=args.batch_size, learning_rate=args.lr, seed=args.seed,
         device=args.device, out_path=args.out, action_explore_std=args.explore_std,
+        input_noise_std=args.input_noise_std, state_noise_std=args.state_noise_std,
     )
     print(
         f"Saved Hopper world model: {meta['out_path']} | transitions {meta['n_transitions']} | "

@@ -39,6 +39,25 @@ def test_hopper_env_wrapper_shapes_and_mass_perturbation():
         env.close()
 
 
+def test_fit_dynamics_ensemble_input_noise_augmentation():
+    from rl_controlbench.embodied.world_model import fit_dynamics_ensemble
+
+    rng = np.random.default_rng(0)
+    states = rng.normal(size=(64, 4)).astype("float32")
+    actions = rng.normal(size=(64, 1)).astype("float32")
+    next_states = states + 0.1 * np.pad(actions, ((0, 0), (0, 3))) + 0.01 * rng.normal(size=(64, 4)).astype("float32")
+    clean = fit_dynamics_ensemble(states, actions, next_states, epochs=2, hidden=8, ensemble_size=2, batch_size=16, seed=0, device="cpu")
+    noisy = fit_dynamics_ensemble(states, actions, next_states, epochs=2, hidden=8, ensemble_size=2, batch_size=16, seed=0, device="cpu", input_noise_std=0.1)
+    assert clean["input_noise_std"] == 0.0 and noisy["input_noise_std"] == 0.1
+    assert np.isfinite(noisy["val_loss"]) and noisy["val_loss"] >= 0
+    with pytest.raises(ValueError):
+        fit_dynamics_ensemble(states, actions, next_states, epochs=1, input_noise_std=-0.1)
+    raw_noisy = fit_dynamics_ensemble(states, actions, next_states, epochs=2, hidden=8, ensemble_size=2, batch_size=16, seed=0, device="cpu", state_noise_std=0.02)
+    assert raw_noisy["state_noise_std"] == 0.02 and np.isfinite(raw_noisy["val_loss"])
+    with pytest.raises(ValueError):
+        fit_dynamics_ensemble(states, actions, next_states, epochs=1, state_noise_std=-0.1)
+
+
 @pytest.mark.parametrize(
     ("env_name", "obs_dim", "action_dim"),
     [("hopper", 11, 3), ("walker2d", 17, 6), ("ant", 105, 8), ("humanoid", 348, 17)],

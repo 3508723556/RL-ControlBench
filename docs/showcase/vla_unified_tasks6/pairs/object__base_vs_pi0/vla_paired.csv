@@ -1,0 +1,2 @@
+model_a,model_b,task_suite,n_matched_episodes,n_units,n_tasks,n_conditions,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,only_a,only_b,both_success,both_fail,n_resamples,seed
+SmolVLA (base),pi0 (finetuned),libero_object,120,24,6,5,0.3416666666666667,0.7,-0.35833333333333334,-0.4583333333333333,-0.25,0.0004997501249375312,7,50,34,29,2000,0

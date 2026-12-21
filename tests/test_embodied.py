@@ -488,6 +488,45 @@ def test_paired_vla_comparison_requires_matched_keys(tmp_path):
         build_paired_vla_tables(run_a, run_b, labels=["A", "A"])
 
 
+def test_vla_gradient_patch_config_and_pixel_application():
+    import base64
+
+    from rl_controlbench.embodied.vla_eval import _apply_adaptive_patch, _gradient_patch_positions
+
+    condition = VLACondition(
+        name="grad", adaptive_patch=True, adaptive_patch_method="gradient",
+        adaptive_patch_size=16, adaptive_patch_steps=5, adaptive_patch_lr=0.05,
+        adaptive_patch_candidates=3,
+    )
+    roundtrip = vla_config_from_dict(
+        VLARunConfig(name="g", model_path="m", conditions=[condition]).to_dict()
+    )
+    grad = roundtrip.conditions[0]
+    assert grad.adaptive_patch_method == "gradient"
+    assert grad.adaptive_patch_steps == 5 and grad.adaptive_patch_lr == 0.05
+    assert grad.adaptive_patch_candidates == 3
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_candidates=0)
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_candidates=10)
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_method="nope")
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_steps=0)
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_lr=0.0)
+    positions = _gradient_patch_positions(128, 128, 24)
+    assert len(positions) == 9 and positions[0] == (0, 0)
+    assert set(positions[:4]) == {(0, 0), (0, 104), (104, 0), (104, 104)}
+    assert positions[4] == (52, 52)
+    image = np.zeros((32, 32, 3), dtype=np.uint8)
+    pixels = np.arange(8 * 8 * 3, dtype=np.uint8).reshape(8, 8, 3)
+    patch = {"x": 4, "y": 6, "size": 8, "pixels_b64": base64.b64encode(pixels.tobytes()).decode()}
+    patched = _apply_adaptive_patch({"observation.images.image": image}, patch)
+    assert np.array_equal(patched["observation.images.image"][6:14, 4:12], pixels)
+    assert int(patched["observation.images.image"].sum()) == int(pixels.sum())
+
+
 def test_vla_defense_config_and_image_filters(tmp_path):
     from rl_controlbench.embodied import ActionSmoother, apply_image_defense, corrupt_image
 

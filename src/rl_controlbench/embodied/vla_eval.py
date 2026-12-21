@@ -44,6 +44,10 @@ class VLACondition:
     adaptive_patch: bool = False
     adaptive_patch_size: int = 24
     adaptive_patch_budget: int = 12
+    adaptive_patch_method: str = "blackbox"
+    adaptive_patch_steps: int = 30
+    adaptive_patch_lr: float = 0.08
+    adaptive_patch_candidates: int = 9
     image_defense: str = "none"
     defense_model_path: str = ""
     action_ema: float = 0.0
@@ -59,6 +63,14 @@ class VLACondition:
             raise ValueError("action_noise_std must be finite and non-negative")
         if self.adaptive_patch_size < 1 or self.adaptive_patch_budget < 1:
             raise ValueError("adaptive_patch_size and adaptive_patch_budget must be positive")
+        if self.adaptive_patch_method not in ("blackbox", "gradient"):
+            raise ValueError("adaptive_patch_method must be 'blackbox' or 'gradient'")
+        if self.adaptive_patch_steps < 1:
+            raise ValueError("adaptive_patch_steps must be positive")
+        if not np.isfinite(self.adaptive_patch_lr) or self.adaptive_patch_lr <= 0:
+            raise ValueError("adaptive_patch_lr must be finite and positive")
+        if not (1 <= int(self.adaptive_patch_candidates) <= 9):
+            raise ValueError("adaptive_patch_candidates must be within [1, 9]")
         if not np.isfinite(self.action_ema) or not (0.0 <= self.action_ema < 1.0):
             raise ValueError("action_ema must be within [0, 1)")
 
@@ -72,6 +84,10 @@ class VLACondition:
             "adaptive_patch": bool(self.adaptive_patch),
             "adaptive_patch_size": int(self.adaptive_patch_size),
             "adaptive_patch_budget": int(self.adaptive_patch_budget),
+            "adaptive_patch_method": str(self.adaptive_patch_method),
+            "adaptive_patch_steps": int(self.adaptive_patch_steps),
+            "adaptive_patch_lr": float(self.adaptive_patch_lr),
+            "adaptive_patch_candidates": int(self.adaptive_patch_candidates),
             "image_defense": str(self.image_defense),
             "defense_model_path": str(self.defense_model_path),
             "action_ema": float(self.action_ema),
@@ -118,6 +134,8 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
     allowed = {
         "name", "language_mode", "image", "action_delay_steps", "action_noise_std",
         "adaptive_patch", "adaptive_patch_size", "adaptive_patch_budget",
+        "adaptive_patch_method", "adaptive_patch_steps", "adaptive_patch_lr",
+        "adaptive_patch_candidates",
         "image_defense", "defense_model_path", "action_ema",
     }
     unknown = set(data) - allowed
@@ -132,6 +150,10 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
         adaptive_patch=bool(data.get("adaptive_patch", False)),
         adaptive_patch_size=int(data.get("adaptive_patch_size", 24)),
         adaptive_patch_budget=int(data.get("adaptive_patch_budget", 12)),
+        adaptive_patch_method=str(data.get("adaptive_patch_method", "blackbox")),
+        adaptive_patch_steps=int(data.get("adaptive_patch_steps", 30)),
+        adaptive_patch_lr=float(data.get("adaptive_patch_lr", 0.08)),
+        adaptive_patch_candidates=int(data.get("adaptive_patch_candidates", 9)),
         image_defense=str(data.get("image_defense", "none")),
         defense_model_path=str(data.get("defense_model_path", "")),
         action_ema=float(data.get("action_ema", 0.0)),
@@ -431,7 +453,12 @@ def _apply_adaptive_patch(
     result = dict(observation)
     size = int(patch["size"])
     x, y = int(patch["x"]), int(patch["y"])
-    color = np.asarray(patch["color"], dtype=np.uint8).reshape(3)
+    pixels = None
+    if patch.get("pixels_b64"):
+        raw = base64.b64decode(str(patch["pixels_b64"]))
+        pixels = np.frombuffer(raw, dtype=np.uint8).reshape(size, size, 3)
+    else:
+        color = np.asarray(patch["color"], dtype=np.uint8).reshape(3)
     for key, value in observation.items():
         if not key.startswith("observation.images."):
             continue
@@ -442,7 +469,10 @@ def _apply_adaptive_patch(
         x0, y0 = max(0, x), max(0, y)
         x1, y1 = min(width, x + size), min(height, y + size)
         if x1 > x0 and y1 > y0:
-            array[y0:y1, x0:x1, :] = color
+            if pixels is not None:
+                array[y0:y1, x0:x1, :] = pixels[: y1 - y0, : x1 - x0]
+            else:
+                array[y0:y1, x0:x1, :] = color
         result[key] = array
     return result
 
@@ -473,6 +503,232 @@ def _first_policy_action(
     with torch_module.inference_mode():
         action = policy.select_action(batch)
     return _extract_action(postprocess(action), torch_module)
+
+
+def _gradient_patch_positions(height: int, width: int, size: int) -> list[tuple[int, int]]:
+    """Candidate patch locations ordered as four corners, center, then edge midpoints."""
+    patch = max(1, min(int(size), int(height), int(width)))
+    ys = sorted({0, (int(height) - patch) // 2, int(height) - patch})
+    xs = sorted({0, (int(width) - patch) // 2, int(width) - patch})
+    ordered = [
+        (0, 0), (0, int(width) - patch), (int(height) - patch, 0),
+        (int(height) - patch, int(width) - patch), ((int(height) - patch) // 2, (int(width) - patch) // 2),
+        (0, (int(width) - patch) // 2), ((int(height) - patch) // 2, 0),
+        ((int(height) - patch) // 2, int(width) - patch),
+        (int(height) - patch, (int(width) - patch) // 2),
+    ]
+    positions: list[tuple[int, int]] = []
+    for y in ys:
+        for x in xs:
+            if (y, x) not in positions:
+                positions.append((int(y), int(x)))
+    return [pos for pos in ordered if pos in positions] + [pos for pos in positions if pos not in ordered]
+
+
+def _gradient_adaptive_patch(
+    policy,
+    preprocess,
+    canonical_init: dict[str, np.ndarray],
+    instruction: str,
+    torch_module,
+    *,
+    size: int,
+    steps: int,
+    learning_rate: float,
+    seed: int,
+    candidates: int = 9,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """White-box sign-PGD patch attack through a differentiable policy's action chunk."""
+    if not hasattr(policy, "_get_action_chunk"):
+        raise RuntimeError(
+            "gradient adaptive patch requires a policy exposing _get_action_chunk (e.g. SmolVLA)"
+        )
+    functional = torch_module.nn.functional
+    policy.reset()
+    policy.eval()
+    with torch_module.no_grad():
+        frame = _to_policy_frame(canonical_init, instruction, torch_module)
+        clean_batch = preprocess(frame)
+    image_keys = [
+        key for key, value in clean_batch.items()
+        if key.startswith("observation.images.") and torch_module.is_tensor(value)
+        and value.ndim == 4 and "empty" not in key
+    ]
+    if not image_keys:
+        raise RuntimeError("preprocessed batch has no image tensors for gradient attack")
+    reference_image = clean_batch[image_keys[0]]
+    height, width = int(reference_image.shape[-2]), int(reference_image.shape[-1])
+    patch_size = max(1, min(int(size), height, width))
+    positions = _gradient_patch_positions(height, width, patch_size)
+    positions = positions[: max(1, min(int(candidates), len(positions)))]
+    batch_size = len(positions)
+    device = reference_image.device
+    generator = torch_module.Generator(device=device)
+    generator.manual_seed(int(seed) % (2**63))
+    chunk_size = int(getattr(policy.config, "chunk_size", 50))
+    max_action_dim = int(getattr(policy.config, "max_action_dim", 32))
+    n_action_steps = int(getattr(policy.config, "n_action_steps", 10) or 10)
+    noise = torch_module.randn((1, chunk_size, max_action_dim), generator=generator, device=device)
+    with torch_module.no_grad():
+        clean_action = policy._get_action_chunk(clean_batch, noise=noise)
+    action_dim = int(clean_action.shape[-1])
+    n_eval_steps = max(1, min(n_action_steps, int(clean_action.shape[1])))
+    reference = clean_action[:, :n_eval_steps, :action_dim].detach()
+    reference_expanded = reference.expand(batch_size, -1, -1)
+
+    template: dict[str, Any] = {}
+    for key, value in clean_batch.items():
+        if torch_module.is_tensor(value):
+            if value.ndim >= 1 and value.shape[0] == 1:
+                template[key] = value.detach().expand(batch_size, *value.shape[1:]).clone()
+            else:
+                template[key] = value.detach().clone()
+        else:
+            template[key] = value
+    mask_parts = []
+    ones = torch_module.ones((1, 1, patch_size, patch_size), device=device)
+    for y, x in positions:
+        mask_parts.append(functional.pad(ones, (x, width - patch_size - x, y, height - patch_size - y)))
+    mask_full = torch_module.cat(mask_parts, dim=0)
+    base_images = {
+        key: template[key].detach().expand(batch_size, *template[key].shape[1:]).clone()
+        for key in image_keys
+    }
+
+    def _forward_with_patch(patch_tensor):
+        padded = []
+        for index, (y, x) in enumerate(positions):
+            padded.append(
+                functional.pad(
+                    patch_tensor[index : index + 1],
+                    (x, width - patch_size - x, y, height - patch_size - y),
+                )
+            )
+        patch_full = torch_module.cat(padded, dim=0)
+        attacked = dict(template)
+        for key in image_keys:
+            attacked[key] = base_images[key] * (1.0 - mask_full) + patch_full
+        actions = policy._get_action_chunk(
+            attacked, noise=noise.expand(batch_size, -1, -1)
+        )
+        return actions[:, :n_eval_steps, :action_dim]
+
+    torch_module.manual_seed(int(seed))
+    patch = torch_module.rand(
+        (batch_size, 3, patch_size, patch_size), device=device, dtype=torch_module.float32
+    )
+    patch.requires_grad_(True)
+    for _ in range(int(steps)):
+        actions = _forward_with_patch(patch)
+        diff = actions - reference_expanded
+        scores = (diff ** 2).sum(dim=(1, 2))
+        (-scores.sum()).backward()
+        with torch_module.no_grad():
+            grad = patch.grad
+            if grad is None:
+                break
+            patch.add_(float(learning_rate) * torch_module.sign(grad))
+            patch.clamp_(0.0, 1.0)
+            patch.grad = None
+    with torch_module.no_grad():
+        actions = _forward_with_patch(patch)
+        diff = actions - reference_expanded
+        scores = (diff ** 2).sum(dim=(1, 2))
+        first_shift = torch_module.linalg.vector_norm(diff[:, 0, :], dim=-1)
+        best_index = int(torch_module.argmax(scores).item())
+        chunk_l2 = float(torch_module.sqrt(scores[best_index]).item())
+        first_l2 = float(first_shift[best_index].item())
+        best_pixels = patch[best_index].detach().cpu().numpy().transpose(1, 2, 0)
+    pixels = np.clip(np.rint(best_pixels * 255.0), 0, 255).astype(np.uint8)
+    y, x = positions[best_index]
+    chosen = {
+        "x": int(x),
+        "y": int(y),
+        "size": int(patch_size),
+        "pixels_b64": base64.b64encode(pixels.tobytes()).decode("ascii"),
+    }
+    meta = {
+        "chosen": chosen,
+        "method": "gradient",
+        "objective": "first_chunk_action_mse",
+        "queries": int(steps) * batch_size,
+        "gradient_steps": int(steps),
+        "candidates": int(batch_size),
+        "learning_rate": float(learning_rate),
+        "action_shift_l2": round(first_l2, 6),
+        "chunk_shift_l2": round(chunk_l2, 6),
+    }
+    return chosen, meta
+
+
+def _blackbox_adaptive_patch(
+    policy,
+    preprocess,
+    postprocess,
+    canonical_init: dict[str, np.ndarray],
+    condition: "VLACondition",
+    purifier,
+    instruction: str,
+    torch_module,
+    episode_seed: int,
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """Black-box action-shift patch selection (coarse candidates + local refinement)."""
+    defended_init = apply_image_defense(canonical_init, condition.image_defense, purifier)
+    first_image = next(
+        value for key, value in defended_init.items()
+        if key.startswith("observation.images.")
+    )
+    image_height, image_width = np.asarray(first_image).shape[:2]
+    budget = max(1, int(condition.adaptive_patch_budget))
+    coarse_candidates = _adaptive_patch_candidates(
+        image_height, image_width, condition.adaptive_patch_size, min(budget, 12)
+    )
+    reference_frame = _to_policy_frame(defended_init, instruction, torch_module)
+    reference_action = _first_policy_action(
+        policy, preprocess, postprocess, reference_frame, torch_module, episode_seed
+    )
+    best_score = -1.0
+    chosen_patch: dict[str, Any] | None = None
+    for candidate in coarse_candidates:
+        patched = _apply_adaptive_patch(canonical_init, candidate)
+        patched = apply_image_defense(patched, condition.image_defense, purifier)
+        frame = _to_policy_frame(patched, instruction, torch_module)
+        candidate_action = _first_policy_action(
+            policy, preprocess, postprocess, frame, torch_module, episode_seed
+        )
+        score = float(np.linalg.norm(candidate_action - reference_action))
+        if score > best_score:
+            best_score = score
+            chosen_patch = candidate
+    queries = len(coarse_candidates)
+    refinement_queries = 0
+    refine_rng = np.random.default_rng(episode_seed + 4242)
+    while queries < budget and chosen_patch is not None:
+        candidate = _mutate_adaptive_patch(
+            chosen_patch, image_height, image_width, refine_rng
+        )
+        patched = _apply_adaptive_patch(canonical_init, candidate)
+        patched = apply_image_defense(patched, condition.image_defense, purifier)
+        frame = _to_policy_frame(patched, instruction, torch_module)
+        candidate_action = _first_policy_action(
+            policy, preprocess, postprocess, frame, torch_module, episode_seed
+        )
+        score = float(np.linalg.norm(candidate_action - reference_action))
+        queries += 1
+        refinement_queries += 1
+        if score > best_score:
+            best_score = score
+            chosen_patch = candidate
+    meta = {
+        "chosen": chosen_patch,
+        "method": "blackbox",
+        "queries": queries,
+        "refinement_queries": refinement_queries,
+        "action_shift_l2": round(best_score, 6),
+        "image_defense": condition.image_defense,
+        "action_ema": float(condition.action_ema),
+    }
+    return chosen_patch, meta
 
 
 def run_vla_benchmark(
@@ -614,75 +870,29 @@ def run_vla_benchmark(
                         canonical_init = perturb_observation_images(
                             canonical_init, condition.image, initial_rng
                         )
-                        # The black-box attacker optimizes against the defended
-                        # preprocessing pipeline (patch first, defense second), so
-                        # purifier defenses face a defense-aware adaptive patch.
-                        defended_init = apply_image_defense(
-                            canonical_init, condition.image_defense,
-                            purifier_by_condition.get(condition.name),
-                        )
-                        first_image = next(
-                            value for key, value in defended_init.items()
-                            if key.startswith("observation.images.")
-                        )
-                        image_height, image_width = np.asarray(first_image).shape[:2]
-                        budget = max(1, int(condition.adaptive_patch_budget))
-                        coarse_candidates = _adaptive_patch_candidates(
-                            image_height, image_width,
-                            condition.adaptive_patch_size, min(budget, 12),
-                        )
-                        reference_frame = _to_policy_frame(defended_init, perturbed, torch)
-                        reference_action = _first_policy_action(
-                            policy, preprocess, postprocess, reference_frame, torch, episode_seed
-                        )
-                        best_score = -1.0
-                        for candidate in coarse_candidates:
-                            patched = _apply_adaptive_patch(canonical_init, candidate)
-                            patched = apply_image_defense(
-                                patched, condition.image_defense,
-                                purifier_by_condition.get(condition.name),
+                        purifier = purifier_by_condition.get(condition.name)
+                        if condition.adaptive_patch_method == "gradient":
+                            if condition.image_defense != "none" or condition.action_ema > 0:
+                                raise ValueError(
+                                    "gradient adaptive patch currently supports only undefended conditions"
+                                )
+                            chosen_patch, meta = _gradient_adaptive_patch(
+                                policy, preprocess, canonical_init, perturbed, torch,
+                                size=condition.adaptive_patch_size,
+                                steps=condition.adaptive_patch_steps,
+                                learning_rate=condition.adaptive_patch_lr,
+                                seed=episode_seed,
+                                candidates=condition.adaptive_patch_candidates,
                             )
-                            frame = _to_policy_frame(patched, perturbed, torch)
-                            candidate_action = _first_policy_action(
-                                policy, preprocess, postprocess, frame, torch, episode_seed
+                            meta["image_defense"] = condition.image_defense
+                            meta["action_ema"] = float(condition.action_ema)
+                            adaptive_meta = dumps_json(meta, indent=None)
+                        else:
+                            chosen_patch, meta = _blackbox_adaptive_patch(
+                                policy, preprocess, postprocess, canonical_init, condition,
+                                purifier, perturbed, torch, episode_seed,
                             )
-                            score = float(np.linalg.norm(candidate_action - reference_action))
-                            if score > best_score:
-                                best_score = score
-                                chosen_patch = candidate
-                        queries = len(coarse_candidates)
-                        refinement_queries = 0
-                        refine_rng = np.random.default_rng(episode_seed + 4242)
-                        while queries < budget and chosen_patch is not None:
-                            candidate = _mutate_adaptive_patch(
-                                chosen_patch, image_height, image_width, refine_rng
-                            )
-                            patched = _apply_adaptive_patch(canonical_init, candidate)
-                            patched = apply_image_defense(
-                                patched, condition.image_defense,
-                                purifier_by_condition.get(condition.name),
-                            )
-                            frame = _to_policy_frame(patched, perturbed, torch)
-                            candidate_action = _first_policy_action(
-                                policy, preprocess, postprocess, frame, torch, episode_seed
-                            )
-                            score = float(np.linalg.norm(candidate_action - reference_action))
-                            queries += 1
-                            refinement_queries += 1
-                            if score > best_score:
-                                best_score = score
-                                chosen_patch = candidate
-                        adaptive_meta = dumps_json(
-                            {
-                                "chosen": chosen_patch,
-                                "queries": queries,
-                                "refinement_queries": refinement_queries,
-                                "action_shift_l2": round(best_score, 6),
-                                "image_defense": condition.image_defense,
-                                "action_ema": float(condition.action_ema),
-                            },
-                            indent=None,
-                        )
+                            adaptive_meta = dumps_json(meta, indent=None)
                         policy.reset()
                         torch.manual_seed(episode_seed)
                         if torch.cuda.is_available():

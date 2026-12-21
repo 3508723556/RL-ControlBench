@@ -1,0 +1,34 @@
+{
+  "experiment": "vla-robustness-scorecard",
+  "created_utc": "2026-12-21T08:19:10+00:00",
+  "rl_controlbench_version": "1.3.0",
+  "inputs": [
+    "runs/unified_tasks6_base_spatial",
+    "runs/unified_tasks6_plus_spatial",
+    "runs/unified_tasks6_pi0_spatial",
+    "runs/unified_tasks6_base_goal",
+    "runs/unified_tasks6_plus_goal",
+    "runs/unified_tasks6_pi0_goal",
+    "runs/unified_tasks6_base_object",
+    "runs/unified_tasks6_plus_object",
+    "runs/unified_tasks6_pi0_object",
+    "runs/unified_tasks6_base_long10",
+    "runs/unified_tasks6_plus_long10",
+    "runs/unified_tasks6_pi0_long10"
+  ],
+  "clean_condition": "clean",
+  "metrics": {
+    "nominal_success": "success rate of the clean condition",
+    "mean_perturbed_success": "unweighted mean of non-clean condition success rates",
+    "worst_condition_success": "minimum success rate across non-clean conditions",
+    "performance_drop": "nominal_success - mean_perturbed_success",
+    "robustness_retention": "mean_perturbed_success / nominal_success when nominal_success > 0",
+    "worst_task_nominal_success": "minimum clean success rate across tasks"
+  },
+  "n_rows": 12,
+  "outputs": {
+    "scorecard": "vla_scorecard.csv",
+    "plot": "plots/vla_scorecard.png",
+    "report": "report.html"
+  }
+}

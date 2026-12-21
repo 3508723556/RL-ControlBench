@@ -1,0 +1,51 @@
+name: vla-defense-v3-policy-goal
+description: >-
+  Policy-loss trained image purifier (resunet_v2 trained by self-distillation
+  against the frozen SmolVLA action loss on 120 LIBERO Goal frames with
+  eval-matched corruptions) evaluated on Goal tasks 0/4/7 x episodes 0-3
+  (n=12 per condition): clean, compound visual+action perturbation, and
+  36-query defense-aware adaptive patch, alongside matching no-defense
+  conditions.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: clean_purify_v3
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier_policy.pt
+
+  - name: compound_visual_action
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+    image_defense: none
+
+  - name: compound_visual_action_purify_v3
+    image: {blur_radius: 4, shift_x: 16, brightness: -0.15}
+    action_delay_steps: 3
+    action_noise_std: 0.1
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier_policy.pt
+
+  - name: adaptive_patch_36
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 36
+    image_defense: none
+
+  - name: adaptive_patch_36_purify_v3
+    image: {blur_radius: 2}
+    adaptive_patch: true
+    adaptive_patch_size: 24
+    adaptive_patch_budget: 36
+    image_defense: cnn_purify
+    defense_model_path: ~/vla_env/models/vla_purifier_policy.pt

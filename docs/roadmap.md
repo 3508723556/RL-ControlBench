@@ -2,7 +2,7 @@
 
 本项目面向 2026–2027 年度开源安全奖励计划「原创开源软件赛道·新开发开源项目」。官方通知给出的关键节点是：报名截止 2026-12-24 12:00；2027-03-15 前提交初始数据与项目地址链接且中途不得更换；计分统计周期至 2027-05-31。下列计划按这些节点倒排（具体评分细则以钉钉群资料为准）。
 
-## 当前状态（2026-12-21，v1.3.0）
+## 当前状态（2026-12-21，v1.4.0）
 
 已完成并验证：
 
@@ -11,12 +11,12 @@
 - 固定延迟、随机抖动延迟（`delay_jitter`）、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动
 - 多随机种子、公共随机数、OFAT/网格扫描、95% 置信区间
 - 论文图（PNG/PDF）、Plotly 交互页、PDF/Excel/LaTeX/HTML 报告
-- FastAPI 仪表盘与 JSON API、CLI、**88 项** pytest 测试 + CI 文档链接/JSON 校验（含 SB3、MuJoCo、世界模型、Hopper/Walker2d/Ant/Humanoid、VLA 多任务/合并/跨模型/评分卡/配对统计/迭代与缩放自适应补丁/两代净化防御/CEM-MPC 测试）
-- **具身/VLA 评测（四套件统一协议/攻击缩放/防御 v2）**：通用 LeRobot 策略加载（SmolVLA、SmolVLA-Plus、pi0）、统一 `--action-steps` 与 `--episode-start` 增量扩样、`vla-merge`/`vla-compare`/`vla-scorecard`/`vla-paired`、复合多扰动、迭代式黑盒自适应视觉补丁（12/36/72 查询、24/32px）、`cnn_purify` 两代净化器（v1 残差卷积、v2 `resunet_v2` + `eval_matched`）/中值滤波/动作 EMA 与防御感知评估；完成 Spatial/Goal **24 聚类（n=24/条件）** 与 Object/Long-10 **12 聚类（n=12/条件）** 统一协议、n=12 攻击缩放/防御对比、n=6 迭代补丁试点；静态排行榜见 `docs/leaderboard.html`
-- **发布**：v1.3.0 GitHub Release 附 wheel/sdist；**尚未上传 PyPI**（需维护者 PyPI token/Trusted Publisher，见 `docs/publishing.md`）
-- **世界模型评测**：自包含动力学集成网络（倒立摆 7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测；**WorldModelPolicy** 在 MuJoCo 倒立摆内训练并对比（195 回合）；**CEM/MPC 重新调参后标称成功 4/5、跌倒 0、RMSE 0.043**（延迟 2 步仍 0/5、能耗偏高）；**Hopper（120k）/ Walker2d（300k，v1.3.0 升级）/ Ant（80k 正式 + 300k 对照）/ Humanoid（250k 探索）** 运动世界模型与 SAC 策略鲁棒性评测（7 条件 rollout + survival/velocity/return/energy 指标；Ant 世界模型误差偏高、Humanoid 仅走约 195 步，均如实标注）
+- FastAPI 仪表盘与 JSON API、CLI、**90 项** pytest 测试 + CI 文档链接/JSON 校验（含 SB3、MuJoCo、世界模型、Hopper/Walker2d/Ant/Humanoid、VLA 多任务/合并/跨模型/评分卡/配对统计/迭代与缩放自适应补丁/白盒梯度补丁/防御 v1–v3/世界模型噪声增广/CEM-MPC 测试）
+- **具身/VLA 评测（四套件每套件 6 任务 / 梯度攻击 / 策略级防御 v3）**：通用 LeRobot 策略加载（SmolVLA、SmolVLA-Plus、pi0）、统一 `--action-steps` 与 `--episode-start` 增量扩样、`vla-merge`/`vla-compare`/`vla-scorecard`/`vla-paired`、复合多扰动、迭代式黑盒自适应视觉补丁（12/36/72 查询、24/32px）、白盒梯度补丁（24px、30 步 sign-PGD；SmolVLA base 9 候选 / Plus 7 候选）、`cnn_purify` 三代净化器（v1 残差卷积、v2 `resunet_v2` + `eval_matched`、v3 策略动作损失训练 `train-vla-defense`）/中值滤波/动作 EMA 与防御感知评估；完成四套件 **6 任务统一协议（Spatial/Goal 48 聚类 n=48/条件，Object/Long-10 24 聚类 n=24/条件）**、Goal n=12 梯度攻击与防御 v3 对比；静态排行榜见 `docs/leaderboard.html`
+- **发布**：v1.4.0 GitHub Release 附 wheel/sdist；**尚未上传 PyPI**（需维护者 PyPI token/Trusted Publisher，见 `docs/publishing.md`）
+- **世界模型评测**：自包含动力学集成网络（倒立摆 7680 条转移，验证损失 0.00139）与多步开环 rollout 鲁棒性评测；**WorldModelPolicy** 在 MuJoCo 倒立摆内训练并对比（195 回合）；**CEM/MPC 重新调参后标称成功 4/5、跌倒 0、RMSE 0.043**（延迟 2 步仍 0/5、能耗偏高）；**Hopper（120k，单种子）/ Walker2d（300k，3 种子）/ Ant（80k，3 种子 + 300k 对照）/ Humanoid（250k 单种子探索）** 运动世界模型与 SAC 策略鲁棒性评测（7 条件 rollout + survival/velocity/return/energy 指标；Ant 世界模型误差偏高且观测噪声 0.02 下 h=20 NMSE ~116，Walker2d 延迟 2 步种子方差大，Humanoid 仅走约 195 步；噪声增广消融为负结果）
 - `pip install -e .` 可安装的包结构与复现 manifest
-- 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、防御、运动与世界模型报告在 `docs/showcase/`（`vla_unified24`、`vla_unified12_other`、`vla_adaptive_iterative`、`vla_defense`、`vla_attack_defense_v2`、`mujoco_world_model_mpc`、`walker2d_world_model`、`ant_world_model`、`humanoid_world_model`、`hopper_world_model` 等）
+- 演示与展示结果：`runs/demo`（840 回合）、`runs/cem-delay`（105 回合）、`runs/mujoco-pendulum`（180 回合）、`runs/stochastic-delay`（30 回合）；VLA、防御、运动与世界模型报告在 `docs/showcase/`（`vla_unified_tasks6`、`vla_gradient_policy_defense`、`locomotion_multiseed`、`vla_unified24`、`vla_unified12_other`、`vla_adaptive_iterative`、`vla_defense`、`vla_attack_defense_v2`、`mujoco_world_model_mpc`、`walker2d_world_model`、`ant_world_model`、`humanoid_world_model`、`hopper_world_model` 等）
 
 ## 2026-12-24 前：报名与对外可见
 
@@ -36,7 +36,8 @@
 - [x] Hopper 足式运动环境、SAC 策略、动力学世界模型、rollout 误差与 survival/velocity/return/energy 指标（v1.1.0）；人形/四足完整控制策略仍待接入。
 - [x] Holm 多重比较校正、统计功效与样本量说明、`rlcb init-config`、英文 README、安全卡与 CI 文档校验（v1.1.0）。
 - [x] Spatial/Goal 扩到 24 聚类（8 个初始状态，n=24/条件）、迭代式自适应补丁（12/36 查询）、CNN 图像净化/中值滤波/动作 EMA 防御与防御感知评估、Walker2d/Ant 运动世界模型（v1.2.0）；策略级防御训练与梯度攻击仍待完成。
-- [x] 四套件统一协议补齐（Object/Long-10 n=12）、攻击缩放（72 查询、32px）、`resunet_v2` + `eval_matched` 防御 v2、CEM/MPC 调参（标称 4/5）、Walker2d 300k 策略与 24k 世界模型、Ant 300k 对照与 40k 消融、Humanoid-v5 探索性基线（v1.3.0）；策略级防御训练、梯度攻击与多任务覆盖仍待完成。
+- [x] 四套件统一协议补齐（Object/Long-10 n=12）、攻击缩放（72 查询、32px）、`resunet_v2` + `eval_matched` 防御 v2、CEM/MPC 调参（标称 4/5）、Walker2d 300k 策略与 24k 世界模型、Ant 300k 对照与 40k 消融、Humanoid-v5 探索性基线（v1.3.0）。
+- [x] 四套件扩到每套件 6 个任务（Spatial/Goal 48 聚类、Object/Long-10 24 聚类）、白盒梯度自适应补丁（SmolVLA base/Plus）、策略级防御训练 v3（`train-vla-defense`，验证动作 MSE 0.3447→0.1671，闭环仍无显著净收益）、Walker2d/Ant 3 随机种子与 Ant 世界模型噪声增广消融（v1.4.0）；仍未做策略权重对抗微调/LoRA、pi0 梯度反传、全 10 任务覆盖。
 - [x] 自包含动力学集成世界模型训练与多步 rollout 鲁棒性评测（4090 实测，2240 条 rollout 样本）；CEM/MPC v1.3.0 调参后标称 4/5（能耗偏高、2 步延迟仍 0/5）。
 - [x] 增加足式/四足/人形 MuJoCo 环境（Hopper / Walker2d / Ant / Humanoid）的 locomotion 指标族（速度、生存时间、跌倒率、回报、能耗）与适配示例（v1.1–v1.3）；Humanoid 仅 250k 探索性基线，成熟人形策略仍待训练。
 - [ ] 增加基准回归：`configs/` 中提供可一键复现的延迟、噪声、摄动、扰动四组实验。
