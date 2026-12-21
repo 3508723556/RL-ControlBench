@@ -205,3 +205,19 @@ CEM 在训练阶段见过延迟 2 步，因此在测试延迟 2 步时仍保持�
 | pi0 (finetuned) | Long-10 | 1/6 | 1/6 | 1/6 | 0/6 | 0/6 |
 
 评分卡定义与完整讨论见 [vla_guide.md](vla_guide.md) 第 7 节；报告见 [showcase/vla_crosssuite/scorecard/report.html](showcase/vla_crosssuite/scorecard/report.html)，逐套件对比见 [showcase/vla_crosssuite/comparisons/](showcase/vla_crosssuite/comparisons/)。每条件 n=6，结果仅作可复现基线，不构成显著性结论。
+
+## v0.9.0 匹配种子配对统计检验
+
+对 4 个套件的 3 模型及 Spatial 的 HuggingFace SmolVLA 做了 13 组配对检验；每组严格匹配 `(task_suite, task_id, episode, seed, condition)`，按 `(task_suite, task_id, episode, seed)` 聚类做 2000 次 bootstrap 与双侧符号翻转置换检验：
+
+| 套件 | 对比 | A 成功 | B 成功 | 配对差（A−B） | 95% bootstrap CI | 置换 p |
+|---|---|---:|---:|---:|---|---:|
+| Goal | SmolVLA base vs Plus | 36.7% | 56.7% | -20.0 pts | [-20.0, -20.0] | 0.034 |
+| Goal | SmolVLA base vs pi0 | 36.7% | 80.0% | -43.3 pts | [-53.3, -33.3] | 0.034 |
+| Goal | SmolVLA Plus vs pi0 | 56.7% | 80.0% | -23.3 pts | [-33.3, -13.3] | 0.050 |
+| Object | SmolVLA Plus vs pi0 | 23.3% | 70.0% | -46.7 pts | [-63.3, -30.0] | 0.034 |
+| Spatial | SmolVLA base vs HF SmolVLA | 40.0% | 20.0% | +20.0 pts | [+6.7, +33.3] | 0.117 |
+| Spatial | SmolVLA base vs Plus | 40.0% | 33.3% | +6.7 pts | [-6.7, +23.3] | 0.741 |
+| Long-10 | SmolVLA base vs Plus | 16.7% | 23.3% | -6.7 pts | [-13.3, 0.0] | 0.491 |
+
+每套件仅 6 个聚类单元，聚类符号翻转检验最小双侧 p 值约为 `2/2^6 ≈ 0.031`；p 值未做多重比较校正，13 组若做 Bonferroni/Holm 校正均不显著，因此这些结果只能作为探索性证据。完整 13 组结果见 [showcase/vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 与 [summary.csv](showcase/vla_paired_stats/summary.csv)。

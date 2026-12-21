@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL-ControlBench — 强化学习与智能控制鲁棒性评测平台</title>
+<meta name="description" content="RL-ControlBench：可复现的强化学习、经典控制、世界模型与具身 VLA 策略鲁棒性评测与可视化平台。">
+<style>
+:root{--bg:#f6f8fb;--card:#ffffff;--ink:#17212b;--muted:#556575;--line:#dce4ec;--accent:#0067b1;--accent2:#0d8a6a;--warn:#a85a05;--code:#eef3f8;--shadow:0 8px 24px rgba(23,33,43,.06)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:1180px;margin:0 auto;padding:0 1.15rem 3rem}
+.hero{padding:3.2rem 0 2rem}.eyebrow{display:inline-block;font-size:.8rem;font-weight:650;letter-spacing:.04em;color:var(--accent);background:#e8f2fa;border:1px solid #cfe2f2;border-radius:999px;padding:.2rem .7rem}
+h1{font-size:clamp(2rem,4.3vw,3.15rem);line-height:1.15;margin:.75rem 0 .55rem;letter-spacing:-.02em}
+.sub{font-size:clamp(1rem,1.7vw,1.2rem);color:var(--muted);max-width:800px;margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1.25rem}
+.btn{display:inline-block;padding:.55rem .95rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:.9rem}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.badges{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}.badge{font-size:.78rem;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.16rem .55rem;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem;margin:1.2rem 0 2.1rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.95rem 1rem;box-shadow:var(--shadow)}.stat b{display:block;font-size:1.55rem;line-height:1.2;color:var(--accent)}.stat span{font-size:.82rem;color:var(--muted)}
+h2{font-size:1.38rem;margin:2.2rem 0 .85rem;letter-spacing:-.01em}h2 small{font-weight:450;color:var(--muted);font-size:.84rem;margin-left:.4rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.card img{width:100%;height:auto;display:block;background:#fff;border-bottom:1px solid var(--line)}
+.card .body{padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:.45rem;flex:1}.card h3{font-size:1.02rem;margin:0}.card p{margin:0;color:var(--muted);font-size:.88rem}.links{margin-top:auto;padding-top:.35rem;display:flex;flex-wrap:wrap;gap:.6rem;font-size:.86rem;font-weight:600}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.86rem}th,td{padding:.55rem .65rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef3f8;font-weight:650;white-space:nowrap}tr:last-child td{border-bottom:0}
+.note{background:#fff9e9;border-left:4px solid var(--warn);border-radius:6px;padding:.75rem .95rem;color:#5d4314;font-size:.88rem;margin:1rem 0}
+code{background:var(--code);padding:.08rem .32rem;border-radius:5px;font-size:.9em}
+.pill{display:inline-block;font-size:.72rem;padding:.1rem .45rem;border-radius:999px;background:#e8f2fa;color:var(--accent);font-weight:650;margin-right:.25rem}.pill.green{background:#e7f6ef;color:#116b51}.pill.orange{background:#fff0dd;color:#91500b}
+pre{background:#111b25;color:#e7eef5;padding:1rem;border-radius:10px;overflow-x:auto;font-size:.82rem;line-height:1.55}
+footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;color:var(--muted);font-size:.84rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem}
+@media(max-width:640px){.hero{padding-top:2.2rem}.btn{width:100%;text-align:center}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+  <span class="eyebrow">OPEN SOURCE · REPRODUCIBLE ROBUSTNESS BENCHMARK</span>
+  <h1>RL-ControlBench</h1>
+  <p class="sub">强化学习、经典控制、世界模型与具身 VLA 策略的鲁棒性评测与可视化平台。用统一的配置、扰动注入、指标与报告，回答一个具体问题：<b>策略在标称条件下表现良好，并不代表它在延迟、噪声、参数摄动和外界扰动下仍然可靠。</b></p>
+  <div class="actions">
+    <a class="btn primary" href="showcase/index.html">打开完整成果展示</a>
+    <a class="btn" href="showcase/vla_crosssuite/scorecard/report.html">VLA 跨套件评分卡</a>
+    <a class="btn" href="showcase/vla_paired_stats/report.html">配对统计检验</a>
+    <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
+  </div>
+  <div class="badges">
+    <span class="badge">version v0.9.0</span>
+    <span class="badge">76 pytest tests</span>
+    <span class="badge">MIT License</span>
+    <span class="badge">Python 3.10+</span>
+    <span class="badge">Linux + RTX 4090 verified</span>
+  </div>
+</section>
+
+<section class="stats" aria-label="项目规模">
+  <div class="stat"><b>840</b><span>低维控制基线与扰动回合</span></div>
+  <div class="stat"><b>4</b><span>LIBERO 套件（Spatial / Object / Goal / Long-10）</span></div>
+  <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
+  <div class="stat"><b>2240</b><span>世界模型多步 rollout 评测样本</span></div>
+  <div class="stat"><b>76</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+</section>
+
+<h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
+<div class="grid2">
+  <article class="card">
+    <a href="showcase/vla_crosssuite/scorecard/report.html"><img src="showcase/vla_crosssuite/scorecard/plots/vla_scorecard.png" alt="跨 LIBERO 套件鲁棒性评分卡"></a>
+    <div class="body">
+      <h3>跨套件 VLA 评分卡 <span class="pill">embodied</span></h3>
+      <p>SmolVLA base / SmolVLA-Plus / pi0 在 4 个 LIBERO 套件、每模型 120 回合上的标称成功率、平均扰动成功率、最差扰动条件与保持率。</p>
+      <div class="links"><a href="showcase/vla_crosssuite/scorecard/report.html">评分卡报告</a><a href="showcase/vla_crosssuite/scorecard/vla_scorecard.csv">CSV</a><a href="showcase/vla_crosssuite/comparisons/goal/report.html">Goal 对比</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_full/report.html"><img src="showcase/vla_full/plots/vla_success_by_task.png" alt="LIBERO Spatial 全任务热力图"></a>
+    <div class="body">
+      <h3>LIBERO Spatial 全 10 任务热力图 <span class="pill">210 episodes</span></h3>
+      <p>SmolVLA 在 10 个任务 × 3 初始状态 × 7 工况上的逐任务成功率：clean 24/30，模糊/双相机黑屏/无关指令均 0/30，语言劫持 14/30，任务间差异明显。</p>
+      <div class="links"><a href="showcase/vla_full/report.html">完整报告</a><a href="showcase/vla_full/vla_task_summary.csv">逐任务 CSV</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/control_demo/report.html"><img src="showcase/control_demo/plots/robustness_delay_steps.png" alt="PID/LQR 动作延迟鲁棒性"></a>
+    <div class="body">
+      <h3>低维经典控制与 RL 策略基准 <span class="pill green">CPU-only</span></h3>
+      <p>3 个被控对象 × PID/LQR/CEM/SB3 × 28 工况 × 5 种子；支持延迟、观测/动作噪声、参数摄动与外部扰动，生成论文级图与 PDF/Excel/LaTeX/HTML 报告。</p>
+      <div class="links"><a href="showcase/control_demo/report.html">控制报告</a><a href="showcase/control_demo/summary.csv">summary.csv</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_paired_stats/report.html"><img src="showcase/vla_paired_stats/plots/vla_paired_overview.png" alt="VLA 配对统计检验总览"></a>
+    <div class="body">
+      <h3>匹配种子配对统计检验 <span class="pill orange">v0.9.0 new</span></h3>
+      <p>按 (task, episode, seed) 聚类重采样与符号翻转置换检验，给出 13 组模型对比的配对差、bootstrap 95% CI 与探索性 p 值。</p>
+      <div class="links"><a href="showcase/vla_paired_stats/report.html">统计总览</a><a href="showcase/vla_paired_stats/summary.csv">summary.csv</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/mujoco_world_model/report.html"><img src="showcase/mujoco_world_model/plots/robustness_delay_steps.png" alt="MuJoCo 世界模型策略延迟鲁棒性"></a>
+    <div class="body">
+      <h3>MuJoCo 倒立摆与世界模型策略 <span class="pill">world model</span></h3>
+      <p>5 个 MLP 组成的动力学集成（验证损失 0.00139）、多步 rollout 误差评测，以及在学到的动力学模型内用可微 rollout 训练的 WorldModelPolicy（195 回合对比）。</p>
+      <div class="links"><a href="showcase/mujoco_world_model/report.html">对比报告</a><a href="showcase/world_model_eval/report.html">rollout 误差</a></div>
+    </div>
+  </article>
+  <article class="card">
+    <a href="showcase/vla_crosssuite/comparisons/spatial/report.html"><img src="showcase/vla_crosssuite/comparisons/spatial/plots/vla_model_comparison.png" alt="Spatial 四模型对比"></a>
+    <div class="body">
+      <h3>多模型、多架构 VLA 对比 <span class="pill">SmolVLA / pi0</span></h3>
+      <p>通过 LeRobot 策略工厂加载不同检查点，支持相机键重映射、逐任务统计、分片合并、跨模型对比与跨套件覆盖参数；已适配离线环境。</p>
+      <div class="links"><a href="showcase/vla_crosssuite/comparisons/spatial/report.html">Spatial 四模型对比</a><a href="showcase/index.html">全部报告</a></div>
+    </div>
+  </article>
+</div>
+
+<h2>评测矩阵</h2>
+<div class="table-wrap"><table>
+  <tr><th>方向</th><th>被评测对象 / 环境</th><th>扰动与工况</th><th>指标与产物</th></tr>
+  <tr><td><b>经典控制 / RL</b></td><td>双积分器、弹簧阻尼器、非线性倒立摆；PID / LQR / CEM / SB3 PPO-SAC-TD3-DDPG</td><td>固定与随机抖动延迟、观测/动作噪声、参数摄动、常值/正弦/脉冲扰动</td><td>RMSE、IAE、超调、调节时间、控制能耗、成功率、PDF/Excel/LaTeX/HTML、Plotly</td></tr>
+  <tr><td><b>MuJoCo 世界模型</b></td><td>InvertedPendulum-v5；动力学集成、WorldModelPolicy</td><td>观测噪声、动作噪声、动作延迟、质量摄动</td><td>多步 rollout NMSE、闭环成功率/RMSE/能耗、对比报告</td></tr>
+  <tr><td><b>具身 VLA</b></td><td>LIBERO Spatial / Object / Goal / Long-10；SmolVLA base/HF/Plus、pi0 微调</td><td>模糊、遮挡、相机丢失/偏移/旋转、语言劫持/替换、动作延迟/噪声</td><td>逐条件/逐任务成功率、Wilson 区间、评分卡、配对 bootstrap/置换检验</td></tr>
+</table></div>
+
+<h2>快速开始</h2>
+<pre><code># 核心安装（不需要 GPU 即可运行低维控制基准）
+pip install -e .
+rlcb demo --out runs/demo --seeds 5
+rlcb serve --results runs
+
+# 可选：VLA 评测（Linux GPU，需安装 [vla] 额外依赖）
+rlcb vla-eval --config configs/vla_libero_full.yaml --out runs/vla-full --overwrite
+rlcb vla-scorecard --inputs RUN_A RUN_B --labels A B --out runs/scorecard --overwrite
+rlcb vla-paired --inputs RUN_A RUN_B --labels A B --out runs/paired --overwrite</code></pre>
+
+<div class="note"><b>解读提醒：</b>跨套件 VLA 评测每个条件只有 n=6（3 任务 × 2 初始状态），配对检验每套件只有 6 个匹配单元且未做多重比较校正；不同检查点的动作分块长度（10 或 50）与训练数据不同。结果用于展示可复现评测能力与提出假设，不构成排行榜或显著性结论。</div>
+
+<h2>文档与展示</h2>
+<div class="table-wrap"><table>
+  <tr><th>资源</th><th>链接</th></tr>
+  <tr><td>完整成果展示（控制 / VLA / 世界模型）</td><td><a href="showcase/index.html">showcase/index.html</a></td></tr>
+  <tr><td>可复现基线汇总</td><td><a href="benchmark_baseline.md">docs/benchmark_baseline.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/benchmark_baseline.md">GitHub 渲染版</a></td></tr>
+  <tr><td>VLA 评测指南（扰动、评分卡、跨套件、局限）</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/vla_guide.md">vla_guide.md</a></td></tr>
+  <tr><td>世界模型指南</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/world_model_guide.md">world_model_guide.md</a></td></tr>
+  <tr><td>v0.9.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v0.9.0">GitHub Release</a></td></tr>
+</table></div>
+
+<footer>
+  <span>RL-ControlBench Contributors · MIT License</span>
+  <span>离线自包含页面 · 不加载外部脚本、样式或字体</span>
+</footer>
+</main>
+</body>
+</html>

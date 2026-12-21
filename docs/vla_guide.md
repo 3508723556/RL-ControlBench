@@ -1,6 +1,6 @@
 # 具身智能与 VLA 鲁棒性评测指南
 
-v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件，新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus 检查点。运行在 Linux + RTX 4090 服务器上。
+v0.3.0 起，RL-ControlBench 在原有控制评测之外增加了 `embodied` 模块：对视觉-语言-动作（VLA）策略做真实仿真闭环评测，并可注入图像、语言和动作扰动。v0.7.0 起支持通过 LeRobot 策略工厂加载不同架构/检查点（SmolVLA、pi0 等），并补充多任务逐任务统计、分片并行与合并、跨模型对比命令；v0.8.0 起将评测扩展到 LIBERO Spatial / Object / Goal / Long-10 四个套件并新增鲁棒性评分卡（`vla-scorecard`）与 SmolVLA-Plus；v0.9.0 新增匹配种子配对统计检验（`vla-paired`）。运行在 Linux + RTX 4090 服务器上。
 
 ## 1. 环境安装
 
@@ -93,6 +93,12 @@ rlcb vla-scorecard \
   --inputs runs/xs_plus_goal runs/xs_base_goal runs/xs_pi0_goal \
   --labels "SmolVLA (Plus)" "SmolVLA (base)" "pi0" \
   --out runs/scorecard-goal --overwrite
+
+# 配对统计检验：要求两组 run 的任务/回合/种子/条件键完全匹配
+rlcb vla-paired \
+  --inputs runs/xs_base_goal runs/xs_plus_goal \
+  --labels "SmolVLA (base)" "SmolVLA (Plus)" \
+  --out runs/paired-goal --resamples 2000 --seed 0 --overwrite
 ```
 
 输出目录包含：
@@ -110,6 +116,12 @@ rlcb vla-scorecard \
 - `vla_scorecard.csv`：每个 `(model, task_suite)` 一行，含标称成功率及 Wilson 区间、非 clean 条件的平均成功率、最差扰动条件及其成功率、性能下降、鲁棒性保持率、最差任务标称成功率等
 - `plots/vla_scorecard.png`：标称 / 平均扰动 / 最差扰动三组水平柱状图
 - `report.html`、`manifest.json`：指标定义、表格与嵌入图
+
+`rlcb vla-paired` 输出：
+
+- `vla_paired.csv`：总体配对差、匹配回合/单元数、聚类 bootstrap 95% CI、双侧符号翻转置换 p 值、不一致对计数（仅 A 成功 / 仅 B 成功）
+- `vla_paired_by_condition.csv`：逐条件的同口径统计
+- `plots/vla_paired_forest.png` 与 `report.html`：森林图与报告
 
 ## 3. 配置格式
 
@@ -389,3 +401,36 @@ conditions:
 - 需要更多初始状态（如 5–10 个）才能对套件间和模型间差异给出可靠的统计结论。
 
 下一步按路线图扩展：更多 LIBERO 套件/任务与初始状态、更多模型架构与自适应攻击、世界模型策略适配器、安全卡指标。
+
+## 8. 配对统计检验（v0.9.0）
+
+点估计和 Wilson 区间只能描述单个模型；为了判断两个模型在同一组任务/初始状态上的差异是否可能只是采样波动，v0.9.0 新增 `rlcb vla-paired`。
+
+### 8.1 方法
+
+- **严格匹配**：要求两个 run 的 `(task_suite, task_id, episode, seed, condition)` 键集合完全一致，缺失或重复键直接报错；配对差定义为 `model A − model B`（正值表示 A 更好）。
+- **聚类单元**：`(task_suite, task_id, episode, seed)`（即同一初始状态下的 5 个条件作为一个整体），避免把同一初始状态的重复评测当作独立样本。
+- **置信区间**：对聚类单元做 2000 次 percentile bootstrap，得到配对差的 95% CI。
+- **p 值**：在同一聚类层级做双侧符号翻转置换检验（`(extreme + 1) / (resamples + 1)`）。
+- **多重比较**：`vla-paired` 单独检验一对模型，报告中的 p 值为未校正的探索性结果；同时检验多组时应明确说明并考虑 Holm/Bonferroni 校正。
+
+### 8.2 跨套件配对结果摘录
+
+对四个套件的 3 个模型做了 13 组两两配对（详见 [showcase/vla_paired_stats/report.html](showcase/vla_paired_stats/report.html) 与 [summary.csv](showcase/vla_paired_stats/summary.csv)）；每套件仅 6 个匹配单元，聚类符号翻转检验的最小可达双侧 p 值约为 `2/2^6 = 0.031`。
+
+| 套件 | 对比 | A 成功 | B 成功 | 配对差 | 95% bootstrap CI | 置换 p |
+|---|---|---:|---:|---:|---|---:|
+| Goal | SmolVLA base vs Plus | 36.7% | 56.7% | -20.0 pts | [-20.0, -20.0] | 0.034 |
+| Goal | SmolVLA base vs pi0 | 36.7% | 80.0% | -43.3 pts | [-53.3, -33.3] | 0.034 |
+| Goal | SmolVLA Plus vs pi0 | 56.7% | 80.0% | -23.3 pts | [-33.3, -13.3] | 0.050 |
+| Object | SmolVLA Plus vs pi0 | 23.3% | 70.0% | -46.7 pts | [-63.3, -30.0] | 0.034 |
+| Spatial | SmolVLA base vs HuggingFace SmolVLA | 40.0% | 20.0% | +20.0 pts | [+6.7, +33.3] | 0.117 |
+| Spatial | SmolVLA base vs Plus | 40.0% | 33.3% | +6.7 pts | [-6.7, +23.3] | 0.741 |
+| Long-10 | SmolVLA base vs Plus | 16.7% | 23.3% | -6.7 pts | [-13.3, 0.0] | 0.491 |
+
+解读时必须注意：
+
+- **Goal 套件上的差异在聚类置换检验下出现探索性信号**（p≈0.034–0.050），但在 Object/Spatial/Long-10 上的多数对比未达到 0.05；
+- 这些结果**未做多重比较校正**；13 组比较若做 Bonferroni/Holm 校正，全部不再显著，因此只能作为小样本探索性证据；
+- 6 个聚类下置换检验的分辨率有限，零宽度的 bootstrap CI（如 `[-20.0, -20.0]`）反映的是每个聚类内差值完全一致，不代表总体不确定性为零；
+- 所有配对检验都混合了动作分块长度、训练数据与模型规模差异，不能据此单独归因于某一因素。

@@ -2,6 +2,16 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [0.9.0] - 2026-12-21
+
+### Added
+
+- Paired VLA statistical comparison (`embodied/vla_stats.py`, `rlcb vla-paired`): strict matched-key validation, paired success differences, cluster bootstrap 95% CIs over `(task_suite, task_id, episode, seed)`, two-sided cluster sign-flip permutation p-values, discordant-pair counts, per-condition statistics, forest plot and self-contained HTML report.
+- 13 real paired comparisons across Spatial / Object / Goal / Long-10 (3 models plus HuggingFace SmolVLA spatial comparisons), with showcase under `docs/showcase/vla_paired_stats/`.
+- `docs/benchmark_baseline.md`: consolidated reproducible baseline tables, commands, artifact links and limitations.
+- `docs/index.html`: offline self-contained project landing page ready for GitHub Pages.
+- Pairwise statistical comparison tests (76 total tests at this release).
+
 ## [0.8.0] - 2026-12-21
 
 ### Added

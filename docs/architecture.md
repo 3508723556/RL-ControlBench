@@ -31,6 +31,7 @@ YAML / Python ExperimentConfig
 | `embodied/perturbations.py` | 具身策略的图像（亮度/对比度/噪声/模糊/遮挡/相机丢失）、语言（改写/错字/干扰/指令劫持/截断）与动作（FIFO 延迟/噪声）扰动 |
 | `embodied/vla_eval.py` | 通用 LeRobot VLA 闭环评测（SmolVLA / SmolVLA-Plus / pi0）：策略工厂加载、相机键重映射、跨套件参数覆盖、分片合并、跨模型对比，输出 CSV/JSON/PNG/HTML |
 | `embodied/vla_scorecard.py` | VLA 鲁棒性评分卡：标称成功、平均扰动成功、最差条件、性能下降与保持率，输出 CSV/PNG/HTML |
+| `embodied/vla_stats.py` | 匹配种子配对统计：严格键匹配、聚类 bootstrap 95% CI、双侧符号翻转置换检验，输出 CSV/森林图/HTML |
 | `embodied/world_model.py` | 动力学集成网络训练/保存/加载与实验性 CEM/MPC 规划器 `WorldModelMPCPolicy` |
 | `embodied/world_model_policy.py` | 在动力学模型内用可微 rollout 训练的 `WorldModelPolicy`（model-based policy optimization） |
 | `embodied/world_model_eval.py` | 世界模型多步开环 rollout 误差评测：观测噪声、动作噪声、动作延迟、质量摄动，输出 CSV/HTML/PNG |

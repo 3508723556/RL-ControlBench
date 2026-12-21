@@ -121,6 +121,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_vscore.add_argument("--overwrite", action="store_true")
     p_vscore.set_defaults(func=_cmd_vla_scorecard)
 
+    p_vpaired = sub.add_parser("vla-paired", help="Paired cluster-bootstrap comparison of two matched VLA runs")
+    p_vpaired.add_argument("--inputs", nargs=2, required=True, type=Path, metavar=("RUN_A", "RUN_B"))
+    p_vpaired.add_argument("--labels", nargs=2, default=None, metavar=("MODEL_A", "MODEL_B"))
+    p_vpaired.add_argument("--out", required=True, type=Path)
+    p_vpaired.add_argument("--resamples", type=int, default=2000)
+    p_vpaired.add_argument("--seed", type=int, default=0)
+    p_vpaired.add_argument("--overwrite", action="store_true")
+    p_vpaired.set_defaults(func=_cmd_vla_paired)
+
     p_wm = sub.add_parser("train-world-model", help="Train learned-dynamics world-model baseline")
     p_wm.add_argument("--env", default="mujoco_inverted_pendulum")
     p_wm.add_argument("--episodes", type=int, default=80)
@@ -326,6 +335,22 @@ def _cmd_vla_scorecard(args) -> int:
     )
     print(f"Scorecard directory: {result['run_dir']}")
     print(result["scorecard"].drop(columns=["run_dir"]).to_string(index=False))
+    print(f"Report: {Path(result['run_dir']) / 'report.html'}")
+    return 0
+
+
+def _cmd_vla_paired(args) -> int:
+    from .embodied import run_paired_vla_comparison
+
+    if args.labels is not None and len(args.labels) != 2:
+        raise ValueError("--labels requires exactly two names")
+    result = run_paired_vla_comparison(
+        args.inputs[0], args.inputs[1], args.out, labels=args.labels,
+        n_resamples=args.resamples, seed=args.seed, overwrite=args.overwrite,
+    )
+    print(f"Paired comparison directory: {result['run_dir']}")
+    print(result["summary"].drop(columns=["seed"]).to_string(index=False))
+    print(result["by_condition"][["condition", "success_a", "success_b", "mean_diff", "diff_ci95_low", "diff_ci95_high", "perm_p_two_sided"]].to_string(index=False))
     print(f"Report: {Path(result['run_dir']) / 'report.html'}")
     return 0
 

@@ -8,6 +8,7 @@ from rl_controlbench.embodied import (
     ImagePerturbation,
     VLACondition,
     VLARunConfig,
+    build_paired_vla_tables,
     build_vla_scorecard,
     compare_vla_runs,
     load_vla_config,
@@ -17,6 +18,7 @@ from rl_controlbench.embodied import (
     perturb_image,
     perturb_instruction,
     perturb_observation_images,
+    run_paired_vla_comparison,
     run_vla_scorecard,
     summarize_vla_by_task,
     summarize_vla_rows,
@@ -345,3 +347,77 @@ def test_vla_scorecard_metrics_and_report(tmp_path):
         run_vla_scorecard([model_a], tmp_path / "scorecard", labels=["A"], overwrite=False)
     with pytest.raises(ValueError):
         build_vla_scorecard([model_a], labels=["A"], clean_condition="no_such_condition")
+
+
+def _write_paired_run(path, success_fn, suite="libero_goal"):
+    path.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for condition in ("clean", "blur_r8"):
+        for task_id in (0, 1, 2):
+            for episode in (0, 1):
+                success = bool(success_fn(condition, task_id, episode))
+                rows.append({
+                    "condition": condition, "task_suite": suite, "task_id": task_id,
+                    "task_name": f"task_{task_id}", "episode": episode,
+                    "seed": 1000 + task_id * 100000 + episode, "success": success,
+                    "steps": 100 if success else 280, "wall_time_s": 9.0 if success else 14.0,
+                })
+    pd.DataFrame(rows).to_csv(path / "vla_episodes.csv", index=False)
+
+
+def test_paired_vla_comparison_bootstrap_and_permutation(tmp_path):
+    run_a = tmp_path / "a"
+    run_b = tmp_path / "b"
+    run_same = tmp_path / "same"
+    _write_paired_run(run_a, lambda c, t, e: True)
+    _write_paired_run(run_b, lambda c, t, e: False)
+    _write_paired_run(run_same, lambda c, t, e: True)
+
+    overall, conditions = build_paired_vla_tables(
+        run_a, run_b, labels=["Always", "Never"], n_resamples=999, seed=0
+    )
+    row = overall.iloc[0]
+    assert row["n_matched_episodes"] == 12
+    assert row["n_units"] == 6
+    assert row["success_a"] == pytest.approx(1.0)
+    assert row["success_b"] == pytest.approx(0.0)
+    assert row["mean_diff"] == pytest.approx(1.0)
+    assert row["diff_ci95_low"] == pytest.approx(1.0)
+    assert row["diff_ci95_high"] == pytest.approx(1.0)
+    assert row["only_a"] == 12 and row["only_b"] == 0
+    # With 6 matched clusters and all differences positive, the exact two-sided
+    # sign-flip p-value is 2 / 2^6 = 0.03125; the Monte Carlo estimate is close.
+    assert 0.015 < row["perm_p_two_sided"] < 0.08
+    assert len(conditions) == 2
+    assert conditions["mean_diff"].tolist() == pytest.approx([1.0, 1.0])
+
+    same, _ = build_paired_vla_tables(run_a, run_same, labels=["A", "A2"], n_resamples=99)
+    assert same.iloc[0]["mean_diff"] == pytest.approx(0.0)
+    assert same.iloc[0]["perm_p_two_sided"] == pytest.approx(1.0)
+    assert same.iloc[0]["diff_ci95_low"] == pytest.approx(0.0)
+    assert same.iloc[0]["diff_ci95_high"] == pytest.approx(0.0)
+
+    result = run_paired_vla_comparison(
+        run_a, run_b, tmp_path / "paired", labels=["Always", "Never"],
+        n_resamples=99, seed=1, overwrite=True,
+    )
+    assert (tmp_path / "paired" / "vla_paired.csv").exists()
+    assert (tmp_path / "paired" / "vla_paired_by_condition.csv").exists()
+    assert (tmp_path / "paired" / "plots" / "vla_paired_forest.png").exists()
+    assert (tmp_path / "paired" / "report.html").exists()
+    assert result["manifest"]["method"]["unit"] == "(task_suite, task_id, episode, seed)"
+
+
+def test_paired_vla_comparison_requires_matched_keys(tmp_path):
+    run_a = tmp_path / "a"
+    run_b = tmp_path / "b"
+    _write_paired_run(run_a, lambda c, t, e: True)
+    _write_paired_run(run_b, lambda c, t, e: True)
+    frame = pd.read_csv(run_b / "vla_episodes.csv")
+    frame.iloc[:-1].to_csv(run_b / "vla_episodes.csv", index=False)
+    with pytest.raises(ValueError, match="not fully matched"):
+        build_paired_vla_tables(run_a, run_b, labels=["A", "B"], n_resamples=50)
+    with pytest.raises(ValueError):
+        build_paired_vla_tables(run_a, run_a, labels=["A", "B"])
+    with pytest.raises(ValueError):
+        build_paired_vla_tables(run_a, run_b, labels=["A", "A"])

@@ -1,0 +1,2 @@
+model_a,model_b,task_suite,n_matched_episodes,n_units,n_tasks,n_conditions,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,only_a,only_b,both_success,both_fail,n_resamples,seed
+SmolVLA (lerobot),pi0 (finetuned),libero_goal,30,6,3,5,0.36666666666666664,0.8,-0.43333333333333335,-0.5333333333333333,-0.3333333333333333,0.034482758620689655,0,13,11,6,2000,0

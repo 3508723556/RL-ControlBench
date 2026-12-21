@@ -1,0 +1,6 @@
+model_a,model_b,condition,n,n_units,success_a,success_b,mean_diff,diff_ci95_low,diff_ci95_high,perm_p_two_sided,only_a,only_b,both_success,both_fail
+SmolVLA (lerobot),SmolVLA (Plus),action_delay_5,6,6,0.3333333333333333,0.5,-0.16666666666666666,-0.6666666666666666,0.3333333333333333,1.0,1,2,1,2
+SmolVLA (lerobot),SmolVLA (Plus),blur_r8,6,6,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,6
+SmolVLA (lerobot),SmolVLA (Plus),both_cameras_blackout,6,6,0.0,0.0,0.0,0.0,0.0,1.0,0,0,0,6
+SmolVLA (lerobot),SmolVLA (Plus),clean,6,6,1.0,1.0,0.0,0.0,0.0,1.0,0,0,6,0
+SmolVLA (lerobot),SmolVLA (Plus),language_override,6,6,0.6666666666666666,0.16666666666666666,0.5,0.16666666666666666,0.8333333333333334,0.23088455772113944,3,0,1,2
