@@ -1,6 +1,6 @@
 # RL-ControlBench 可复现基线汇总
 
-本文档汇总截至 v1.10.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件完整 10 个任务（Spatial/Goal 80 聚类、Object/Long-10 40 聚类，共 3600 回合；6 任务结果保留为历史对照）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
+本文档汇总截至 v1.11.0 的核心实测基线，便于审稿、评审和二次开发时快速核对实验规模、协议与来源文件。所有数字来自仓库代码的实际运行；完整逐回合记录、配置与图见文中链接的 `docs/showcase/` 报告。当前 VLA 主协议为四套件完整 10 个任务（Spatial/Goal 80 聚类、Object/Long-10 40 聚类，共 3600 回合；6 任务结果保留为历史对照）；攻击与防御对比多为 Goal n=12，早期试点与历史矩阵更小，应结合置信区间与局限阅读。
 
 ## 1. 运行环境
 
@@ -265,6 +265,10 @@ Walker2d / Ant 的跨种子汇总（mean ± std，ddof=1；每条件策略 10 �
 
 把 v3 LoRA 扩到 Goal 任务 0–9 × 4 初始状态（40 个匹配聚类，n=40/条件；seed=1000）：clean/blur_r8/delay_5 的无 LoRA baseline 复用 v1.8 完整 10 任务协议 episodes 0–3，strong compound / sensor+language 基线为新跑的 10 任务对照（`configs/vla_lora_baseline_extra.yaml`），自适应 24px 梯度补丁在 10 任务上对 baseline 与 LoRA 各自重新优化。结果（baseline→LoRA，/40）：base clean 36→35、blur 0→0、delay 20→18、strong 1→1、sensor 0→0、梯度 11→15；Plus clean 37→37、blur 16→16、delay 14→15、strong 6→6、sensor 0→0、梯度 18→19。12 组“模型×条件”配对的单元级 Holm 与 10 任务精确任务级符号翻转（1024 模式）Holm 均为 **0/12 显著**；base 梯度 +10 pts 的单元 p=0.3083、任务 p=0.4375，且主要来自已见任务（held-out −8.3、seen +17.9）。strong/sensor 的 n=40 动作变化 L2 基本持平（base strong 0.593→0.600、Plus 0.631→0.629）；LoRA 运行策略 P95 约 172–195 ms、baseline 约 148–155 ms（共享 4090，非纯推理基准），clean/blur/delay 旧 baseline 无遥测字段。3 个训练 seed 在原 3 任务 n=12 上复核：Plus blur 10/9/9、delay 9/8/8、strong 6/5/5；base clean 12/11/12、delay 8/7/6，说明 seed 0 的 +1 改善不可稳健复现。v4 双扰动最坏情况（`--corrupt-views 2 --corruption-aggregation max`）验证 MSE base 0.1444→0.1369、Plus 0.1022→0.0980，3 任务闭环 Plus blur 9→10、梯度 10→11、base 梯度 5→6、delay 8→7，12 组 Holm 后均不显著。完整数据见 [vla_lora_tasks10/report.html](showcase/vla_lora_tasks10/report.html) 与 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html)。
 
+### 6.11 端到端 PGD 对抗式 LoRA v5 与全图 l_inf 评估（v1.11.0）
+
+`train-vla-lora` 新增 `--adversarial-steps/--adversarial-epsilon/--adversarial-lr/--adversarial-weight`：每步在 clean 图像上以随机起点执行 2 步全图 l_inf sign-PGD（ε=8/255、步长 2/255），通过冻结 SmolVLA 动作块最大化动作 MSE，并将对抗视图与 clean/随机扰动视图联合训练。v5 base 在 clean 阈值内选到 step 0 恒等适配；Plus 选 step 20，验证扰动 MSE 0.102224→0.101831（−0.4%）、clean 0.000268→0.000647。Goal 0/4/7 n=12 闭环：Plus clean 12/12、blur 10/12、delay 8/12、strong 5/12（baseline 6）、sensor 0/12、自适应梯度补丁 7/12（baseline 10），6 组配对 Holm 均为 1.0。新增 `gradient_linf` 评估（`configs/vla_lora_pgd_linf.yaml`，逐相机 int8 delta ≤8 像素，在每帧叠加）：base baseline 10/12；Plus baseline 9/12、v3 9/12、v5 9/12，配对差 0.0 pts、p=1.0。完整结果见 [vla_lora_policy_defense/report.html](showcase/vla_lora_policy_defense/report.html) 与 [pgd_linf_report.html](showcase/vla_lora_policy_defense/pgd_linf_report.html)。
+
 ## 7. 复现与产物索引
 
 ```bash
@@ -303,7 +307,7 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 - VLA 统一协议已覆盖四个 LIBERO 套件的完整 **10 个任务**（0–9）：Spatial/Goal 为 10 任务 × 8 初始状态（80 聚类，n=80/条件），Object/Long-10 为 10 任务 × 4 初始状态（40 聚类，n=40/条件）。单元级 **9/12**、任务层级精确检验 **4/12** 通过 Holm 校正；其余 8 组与全部 Long-10 组合未通过，仍需结合任务层级 CI 与效应量阅读。6 任务结果作为历史对照保留。
 - 不同模型的训练数据、规模与本地推理配置不同；统一 `action_steps=10` 覆盖四套件 6 任务协议，v0.8–0.9 跨套件矩阵保留原生 10/50 动作分块，仅作历史探索；旧的 3 任务统一协议结果（24/12 聚类）保留作对照。
 - 攻击：黑盒方法为无梯度动作偏移最大化（12/36/72 查询，24/32px 单一补丁）；白盒梯度方法为 24px sign-PGD，覆盖 SmolVLA base（9 候选）与 Plus（7 候选，受 empty_camera 显存限制），pi0（3B）未做梯度反传；防御感知梯度补丁经可微 v3 净化器后单种子 base/Plus 均 7/12；3 种子（1000/1001/1002）成功数/12：无防御梯度 base 4.33±1.15、Plus 9.00±1.00，防御感知梯度 base 6.33±0.58、Plus 6.67±0.58，仍远低于同防御 clean 11/12，n=12 配对未通过 Holm。复合扰动已做 mild/medium/strong 三档 + sensor/language 对照（Goal n=12/条件；strong vs mild 为 −41.7/−50.0/−41.7 pts，12 组 Holm 后均不显著），但无多补丁联合优化或迁移攻击。
-- 防御：v1/v2/v3 输入净化器均已评估；v3 在验证动作 MSE 与固定/防御感知梯度补丁下优于 v1/v2，但相对同防御 clean 11/12 仍差 4 个回合，且全部 21 组防御配对无显著净收益（Holm 校正后均不显著，v3 组最小 p=0.518）。v1.9.0 新增策略权重级 LoRA 适配（v1–v4）；v1.10.0 在 Goal 全 10 任务 n=40/条件上复核，12 组配对的单元级和任务级 Holm 均为 0/12 显著，3 种子复核显示 3 任务 +1 改善不可稳定复现，v4 双扰动最坏情况训练也仅得到不显著的单回合点估计；尚未做端到端 LoRA 对抗微调、多攻击联合训练、pi0 梯度反传或跨仿真器/真机验证。
+- 防御：v1/v2/v3 输入净化器均已评估；v3 在验证动作 MSE 与固定/防御感知梯度补丁下优于 v1/v2，但相对同防御 clean 11/12 仍差 4 个回合，且全部 21 组防御配对无显著净收益（Holm 校正后均不显著，v3 组最小 p=0.518）。v1.9.0 新增策略权重级 LoRA 适配（v1–v4）；v1.10.0 在 Goal 全 10 任务 n=40/条件上复核，12 组配对的单元级和任务级 Holm 均为 0/12 显著，3 种子复核显示 3 任务 +1 改善不可稳定复现，v4 双扰动最坏情况训练也仅得到不显著的单回合点估计；v1.11.0 的 v5 端到端 PGD 对抗训练为阴性（base 退回恒等、Plus 梯度补丁 7/12 vs baseline 10，PGD-linf 下 Plus baseline/v3/v5 均 9/12）；尚未做更大预算对抗微调、多攻击联合训练、pi0 梯度反传或跨仿真器/真机验证。
 - 运动世界模型覆盖 Walker2d（300k，3 种子）/ Ant（80k，5 种子，鲁棒归一化；另有 300k 与 40k 世界模型对照）/ Hopper（120k，3 种子）/ Humanoid（250k，单种子探索），均每条件策略 10 回合：Walker2d 延迟 2 步种子方差仍大（173.1±282.5）；Ant 5 种子标称 653.6±152.3、观测噪声 0.02 为 410.6±104.2（策略仍系统性降级），世界模型 h=20 obs0.02 NMSE 0.694±0.116（raw RMSE 0.662）；Hopper 3 种子标称 532.5±418.8（种子间差异巨大），延迟 2 步 72.3±56.1；Humanoid 250k 仅约 220 步且世界模型对质量摄动失效（NMSE 879/984）；状态噪声增广仍为负结果，尚无 locomotion 模型内策略或 MPC。倒立摆 CEM/MPC 标称 4/5，但控制能耗远高于 LQR、延迟 2 步仍 0/5。
 - 世界模型长时域与不确定性（v1.7.0）：h=100 时 Walker2d/Hopper/Humanoid 误差显著增大，留出 90% 集成预测区间实际覆盖率仅 0%–87.5%，集成分歧在部分环境与误差排序相关但在 Ant 标称 h=100 为 −0.307；因此不确定性暂不能作为规划安全约束，需异方差概率世界模型与更好校准。
 - VLA 运行遥测仅覆盖 Goal 6 条件 × n=12/模型的 216 回合审计，共享 4090 延迟受竞争影响；仍缺任务进度、轨迹偏差、约束违反、时域显存/算力与语义失败模式分类。工程上已有 CI 构建验证的 CPU Docker 镜像（GHCR），但仍未上传 PyPI、无 GPU VLA Docker 镜像、无外部真实用户/PR/红队审计或跨仿真器/真机验证。

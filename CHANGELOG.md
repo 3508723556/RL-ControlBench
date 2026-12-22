@@ -2,6 +2,14 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.11.0] - 2026-12-22
+
+### Added
+
+- **End-to-end PGD adversarial LoRA training (v5)**: `train-vla-lora` adds `--adversarial-steps`, `--adversarial-epsilon`, `--adversarial-lr`, `--adversarial-weight`; `_adversarial_images` performs random-start full-image l_inf sign-PGD (2 steps, ε=8/255, step 2/255) through the frozen policy action chunk, then trains LoRA on the adversarial view plus clean/random-corruption views with clean-budget penalty and gradient clipping. Checkpoints `models/vla_lora_smolvla_{base,plus}_v5.pt`. Result: negative — base selects step 0 identity, Plus validation corrupt MSE 0.102224→0.101831 (clean 0.000268→0.000647); 3-task closed-loop Plus clean 12/12, blur 10/12, delay 8/12, strong 5/12, gradient patch 7/12 (baseline 10/12); all 6 Holm comparisons non-significant.
+- **Full-image l_inf PGD evaluation (`gradient_linf`)**: `VLACondition.adaptive_patch_method="gradient_linf"` and `adaptive_patch_linf`; random-start per-camera PGD returns a clipped int8 `delta_b64` (≤8 px) applied to every frame to preserve dynamics. Config `configs/vla_lora_pgd_linf.yaml`; report `docs/showcase/vla_lora_policy_defense/pgd_linf_report.html` + `pgd_linf_summary.csv` / `pgd_linf_paired.csv`. Result (Goal 0/4/7, n=12): base baseline 10/12; Plus baseline 9/12, v3 9/12, v5 9/12; paired difference 0, p=1.0.
+- v1.9 LoRA showcase updated with v5 variant and PGD-linf link; builder `scripts/build_showcase_lora_pgd.py`; tests extend PGD projection/roundtrip/delta application (**103 pytest tests**); version 1.11.0; `docs/release_notes_v1.11.0.md`; updated README/README_EN, technical report, baseline, VLA guide, safety card, roadmap, reproducibility, config reference, landing/showcase/leaderboard and numeric assertions.
+
 ## [1.10.0] - 2026-12-22
 
 ### Added

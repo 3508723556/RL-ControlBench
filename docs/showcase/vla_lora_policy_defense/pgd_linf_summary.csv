@@ -1,0 +1,5 @@
+model,method,run,n,n_success,success_rate,mean_action_shift_l2,mean_chunk_shift_l2,delta_max_pixels,epsilon,gradient_steps
+SmolVLA (base),baseline,baseline_base,12,10,0.8333333333333334,2.5083973333333334,1.1658027499999999,8,0.03137255,2
+SmolVLA (Plus),baseline,baseline_plus,12,9,0.75,2.3278766666666666,0.9267244166666666,8,0.03137255,2
+SmolVLA (Plus),v3 LoRA,v3_plus,12,9,0.75,2.2092610833333333,0.8442406666666668,8,0.03137255,2
+SmolVLA (Plus),v5 PGD-LoRA,v5_plus,12,9,0.75,2.3085215833333335,0.9426380833333333,8,0.03137255,2

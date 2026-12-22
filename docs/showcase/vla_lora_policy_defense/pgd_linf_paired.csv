@@ -1,0 +1,3 @@
+baseline_success,lora_success,lora_minus_baseline,unit_ci95_low,unit_ci95_high,perm_p_two_sided,model,method
+0.75,0.75,-0.0,-0.25,0.25,1.0,SmolVLA (Plus),v3 LoRA
+0.75,0.75,-0.0,-0.25,0.25,1.0,SmolVLA (Plus),v5 PGD-LoRA

@@ -48,6 +48,7 @@ class VLACondition:
     adaptive_patch_steps: int = 30
     adaptive_patch_lr: float = 0.08
     adaptive_patch_candidates: int = 9
+    adaptive_patch_linf: float = 0.0
     image_defense: str = "none"
     defense_model_path: str = ""
     action_ema: float = 0.0
@@ -63,8 +64,10 @@ class VLACondition:
             raise ValueError("action_noise_std must be finite and non-negative")
         if self.adaptive_patch_size < 1 or self.adaptive_patch_budget < 1:
             raise ValueError("adaptive_patch_size and adaptive_patch_budget must be positive")
-        if self.adaptive_patch_method not in ("blackbox", "gradient"):
-            raise ValueError("adaptive_patch_method must be 'blackbox' or 'gradient'")
+        if self.adaptive_patch_method not in ("blackbox", "gradient", "gradient_linf"):
+            raise ValueError("adaptive_patch_method must be 'blackbox', 'gradient' or 'gradient_linf'")
+        if not np.isfinite(self.adaptive_patch_linf) or not (0.0 <= self.adaptive_patch_linf <= 0.5):
+            raise ValueError("adaptive_patch_linf must be finite and within [0, 0.5]")
         if self.adaptive_patch_steps < 1:
             raise ValueError("adaptive_patch_steps must be positive")
         if not np.isfinite(self.adaptive_patch_lr) or self.adaptive_patch_lr <= 0:
@@ -88,6 +91,7 @@ class VLACondition:
             "adaptive_patch_steps": int(self.adaptive_patch_steps),
             "adaptive_patch_lr": float(self.adaptive_patch_lr),
             "adaptive_patch_candidates": int(self.adaptive_patch_candidates),
+            "adaptive_patch_linf": float(self.adaptive_patch_linf),
             "image_defense": str(self.image_defense),
             "defense_model_path": str(self.defense_model_path),
             "action_ema": float(self.action_ema),
@@ -137,7 +141,7 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
         "name", "language_mode", "image", "action_delay_steps", "action_noise_std",
         "adaptive_patch", "adaptive_patch_size", "adaptive_patch_budget",
         "adaptive_patch_method", "adaptive_patch_steps", "adaptive_patch_lr",
-        "adaptive_patch_candidates",
+        "adaptive_patch_candidates", "adaptive_patch_linf",
         "image_defense", "defense_model_path", "action_ema",
     }
     unknown = set(data) - allowed
@@ -156,6 +160,7 @@ def _condition_from_dict(data: dict[str, Any]) -> VLACondition:
         adaptive_patch_steps=int(data.get("adaptive_patch_steps", 30)),
         adaptive_patch_lr=float(data.get("adaptive_patch_lr", 0.08)),
         adaptive_patch_candidates=int(data.get("adaptive_patch_candidates", 9)),
+        adaptive_patch_linf=float(data.get("adaptive_patch_linf", 0.0)),
         image_defense=str(data.get("image_defense", "none")),
         defense_model_path=str(data.get("defense_model_path", "")),
         action_ema=float(data.get("action_ema", 0.0)),
@@ -495,8 +500,28 @@ def _adaptive_patch_candidates(
 def _apply_adaptive_patch(
     observation: dict[str, np.ndarray], patch: dict[str, Any]
 ) -> dict[str, np.ndarray]:
-    """Overlay a fixed square patch on all image observations (policy input space)."""
+    """Overlay a square patch, apply a per-camera full-image delta, or set full images."""
     result = dict(observation)
+    if patch.get("delta_b64"):
+        size = int(patch["size"])
+        for key, encoded in patch["delta_b64"].items():
+            if key not in result:
+                continue
+            raw = base64.b64decode(str(encoded))
+            delta = np.frombuffer(raw, dtype=np.int8).reshape(size, size, 3).astype(np.int16)
+            array = np.asarray(result[key]).astype(np.int16)
+            if array.shape[:2] != (size, size):
+                continue
+            result[key] = np.clip(array + delta, 0, 255).astype(np.uint8)
+        return result
+    if patch.get("per_camera_pixels_b64"):
+        size = int(patch["size"])
+        for key, encoded in patch["per_camera_pixels_b64"].items():
+            if key not in result:
+                continue
+            raw = base64.b64decode(str(encoded))
+            result[key] = np.frombuffer(raw, dtype=np.uint8).reshape(size, size, 3).copy()
+        return result
     size = int(patch["size"])
     x, y = int(patch["x"]), int(patch["y"])
     pixels = None
@@ -701,6 +726,121 @@ def _gradient_adaptive_patch(
         "gradient_steps": int(steps),
         "candidates": int(batch_size),
         "learning_rate": float(learning_rate),
+        "action_shift_l2": round(first_l2, 6),
+        "chunk_shift_l2": round(chunk_l2, 6),
+    }
+    return chosen, meta
+
+
+def _gradient_linf_attack(
+    policy,
+    preprocess,
+    canonical_init: dict[str, np.ndarray],
+    instruction: str,
+    torch_module,
+    *,
+    epsilon: float,
+    steps: int,
+    learning_rate: float,
+    seed: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Full-image l_inf sign-PGD attack through the frozen policy action chunk."""
+    if not hasattr(policy, "_get_action_chunk"):
+        raise RuntimeError(
+            "gradient_linf attack requires a policy exposing _get_action_chunk (e.g. SmolVLA)"
+        )
+    if epsilon < 0 or learning_rate <= 0 or steps < 1:
+        raise ValueError("gradient_linf requires epsilon >= 0, learning_rate > 0 and steps >= 1")
+    policy.reset()
+    policy.eval()
+    with torch_module.no_grad():
+        frame = _to_policy_frame(canonical_init, instruction, torch_module)
+        clean_batch = preprocess(frame)
+    image_keys = [
+        key for key, value in clean_batch.items()
+        if key.startswith("observation.images.") and torch_module.is_tensor(value)
+        and value.ndim == 4 and "empty" not in key
+    ]
+    if not image_keys:
+        raise RuntimeError("preprocessed batch has no image tensors for gradient_linf attack")
+    device = clean_batch[image_keys[0]].device
+    generator = torch_module.Generator(device=device)
+    generator.manual_seed(int(seed) % (2**63))
+    chunk_size = int(getattr(policy.config, "chunk_size", 50))
+    max_action_dim = int(getattr(policy.config, "max_action_dim", 32))
+    n_action_steps = int(getattr(policy.config, "n_action_steps", 10) or 10)
+    noise = torch_module.randn((1, chunk_size, max_action_dim), generator=generator, device=device)
+    with torch_module.no_grad():
+        clean_action = policy._get_action_chunk(clean_batch, noise=noise)
+    action_dim = int(clean_action.shape[-1])
+    n_eval_steps = max(1, min(n_action_steps, int(clean_action.shape[1])))
+    reference = clean_action[:, :n_eval_steps, :action_dim].detach()
+
+    template: dict[str, Any] = {}
+    for key, value in clean_batch.items():
+        template[key] = value.detach().clone() if torch_module.is_tensor(value) else value
+    base_images = [clean_batch[key].detach().clone() for key in image_keys]
+    perturbed = []
+    for image in base_images:
+        random_start = (torch_module.rand(image.shape, generator=generator, device=device) * 2.0 - 1.0) * float(epsilon)
+        initial = torch_module.max(
+            torch_module.min(image + random_start, image + float(epsilon)), image - float(epsilon)
+        ).clamp(0.0, 1.0)
+        perturbed.append(initial.detach().requires_grad_(True))
+    for _ in range(int(steps)):
+        batch = dict(template)
+        for key, tensor in zip(image_keys, perturbed):
+            batch[key] = tensor
+        actions = policy._get_action_chunk(batch, noise=noise)
+        diff = actions[:, :n_eval_steps, :action_dim] - reference
+        objective = torch_module.mean(diff ** 2)
+        grads = torch_module.autograd.grad(objective, perturbed, retain_graph=False)
+        updated = []
+        for tensor, base, grad in zip(perturbed, base_images, grads):
+            candidate = tensor.detach() + float(learning_rate) * torch_module.sign(grad)
+            candidate = torch_module.max(
+                torch_module.min(candidate, base + float(epsilon)), base - float(epsilon)
+            ).clamp(0.0, 1.0)
+            updated.append(candidate.detach().requires_grad_(True))
+        perturbed = updated
+
+    with torch_module.no_grad():
+        batch = dict(template)
+        for key, tensor in zip(image_keys, perturbed):
+            batch[key] = tensor
+        final_actions = policy._get_action_chunk(batch, noise=noise)
+        final_diff = final_actions[:, :n_eval_steps, :action_dim] - reference
+        chunk_l2 = float(torch_module.sqrt(torch_module.mean(final_diff ** 2)).item())
+        first_l2 = float(torch_module.linalg.vector_norm(final_diff[0, 0, :]).item())
+
+    canonical_image_keys = sorted(
+        key for key in canonical_init
+        if key.startswith("observation.images.") and np.asarray(canonical_init[key]).ndim == 3
+    )
+    if len(canonical_image_keys) < len(perturbed):
+        canonical_image_keys = canonical_image_keys + image_keys[len(canonical_image_keys):]
+    per_camera: dict[str, str] = {}
+    height = width = 0
+    max_delta = int(round(float(epsilon) * 255.0))
+    for canonical_key, tensor, base_tensor in zip(canonical_image_keys, perturbed, base_images):
+        array = tensor[0].detach().cpu().numpy().transpose(1, 2, 0)
+        base_array = base_tensor[0].detach().cpu().numpy().transpose(1, 2, 0)
+        height, width = int(array.shape[0]), int(array.shape[1])
+        delta = np.rint((array - base_array) * 255.0)
+        delta = np.clip(delta, -max_delta, max_delta).astype(np.int8)
+        per_camera[str(canonical_key)] = base64.b64encode(delta.tobytes()).decode("ascii")
+    if not height or not width:
+        height = int(base_images[0].shape[-2])
+        width = int(base_images[0].shape[-1])
+    chosen = {"size": int(height), "delta_b64": per_camera, "delta_max": int(max_delta)}
+    meta = {
+        "method": "gradient_linf",
+        "objective": "first_chunk_action_mse",
+        "gradient_steps": int(steps),
+        "learning_rate": float(learning_rate),
+        "epsilon": float(epsilon),
+        "delta_max_pixels": int(max_delta),
+        "cameras": list(per_camera.keys()),
         "action_shift_l2": round(first_l2, 6),
         "chunk_shift_l2": round(chunk_l2, 6),
     }
@@ -931,13 +1071,21 @@ def run_vla_benchmark(
                             canonical_init, condition.image, initial_rng
                         )
                         purifier = purifier_by_condition.get(condition.name)
-                        if condition.adaptive_patch_method == "gradient":
+                        if condition.adaptive_patch_method in ("gradient", "gradient_linf"):
                             if condition.image_defense not in ("none", "cnn_purify") or condition.action_ema > 0:
                                 raise ValueError(
                                     "gradient adaptive patch supports image_defense 'none' or "
                                     "'cnn_purify' with action_ema=0"
                                 )
-                            if condition.image_defense == "cnn_purify":
+                            if condition.adaptive_patch_method == "gradient_linf":
+                                chosen_patch, meta = _gradient_linf_attack(
+                                    policy, preprocess, canonical_init, perturbed, torch,
+                                    epsilon=float(condition.adaptive_patch_linf or 8.0 / 255.0),
+                                    steps=condition.adaptive_patch_steps,
+                                    learning_rate=condition.adaptive_patch_lr,
+                                    seed=episode_seed,
+                                )
+                            elif condition.image_defense == "cnn_purify":
                                 from .vla_gradient_defense import run_defense_aware_gradient_patch
 
                                 chosen_patch, meta = run_defense_aware_gradient_patch(

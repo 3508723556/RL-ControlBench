@@ -1,0 +1,20 @@
+{
+  "experiment": "vla-pgd-linf-goal",
+  "description": "Full-image l_inf sign-PGD attack through the frozen policy on LIBERO Goal tasks 0/4/7 x 4 initial states (n=12): epsilon 8/255, step size 2/255, 2 gradient steps, maximizing action-chunk MSE relative to the clean observation. Matches the v5 adversarial LoRA training attack for direct evaluation.",
+  "rl_controlbench_version": "1.6.0",
+  "created_utc": "2026-12-22T03:13:59+00:00",
+  "model_path": "~/vla_env/models/smolvla_libero",
+  "device": "cuda",
+  "action_steps": 10,
+  "episode_start": 0,
+  "model_load_s": 5.26,
+  "n_episodes": 12,
+  "outputs": {
+    "episodes": "vla_episodes.csv",
+    "summary": "vla_summary.csv",
+    "task_summary": "vla_task_summary.csv",
+    "plot": "plots/vla_success_by_condition.png",
+    "task_plot": "plots/vla_success_by_task.png",
+    "report": "report.html"
+  }
+}

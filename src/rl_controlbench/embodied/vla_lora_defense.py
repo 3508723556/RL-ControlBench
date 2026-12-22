@@ -183,6 +183,17 @@ def _corrupt_images(
     return output
 
 
+def _pgd_ascent_step(images: Any, base: Any, grad: Any, *, epsilon: float, learning_rate: float) -> Any:
+    """One l_inf sign-PGD ascent step projected back to [base-eps, base+eps] and [0, 1]."""
+    import torch
+
+    if float(epsilon) < 0 or float(learning_rate) < 0:
+        raise ValueError("epsilon and learning_rate must be non-negative")
+    updated = images.detach() + float(learning_rate) * torch.sign(grad)
+    projected = torch.max(torch.min(updated, base + float(epsilon)), base - float(epsilon))
+    return projected.clamp(0.0, 1.0)
+
+
 def _aggregate_corrupt_losses(losses: Sequence[Any], aggregation: str) -> Any:
     """Combine corrupted-view losses as mean or worst-case max."""
     import torch
@@ -263,6 +274,10 @@ def train_lora_defense(
     clean_penalty_weight: float = 0.0,
     corrupt_views: int = 1,
     corruption_aggregation: str = "mean",
+    adversarial_steps: int = 0,
+    adversarial_epsilon: float = 8.0 / 255.0,
+    adversarial_lr: float = 2.0 / 255.0,
+    adversarial_weight: float = 1.0,
 ) -> dict[str, Any]:
     """Train LoRA adapters on frozen SmolVLA to reproduce clean action chunks.
 
@@ -293,6 +308,10 @@ def train_lora_defense(
         raise ValueError("corrupt_views must be at least 1")
     if corruption_aggregation not in {"mean", "max"}:
         raise ValueError("corruption_aggregation must be 'mean' or 'max'")
+    if int(adversarial_steps) < 0 or adversarial_epsilon < 0 or adversarial_weight < 0:
+        raise ValueError("adversarial_steps, adversarial_epsilon and adversarial_weight must be non-negative")
+    if int(adversarial_steps) > 0 and adversarial_lr <= 0:
+        raise ValueError("adversarial_lr must be positive when adversarial_steps > 0")
     torch_module = torch
     torch.manual_seed(int(seed))
     resolved_device = _resolve_torch_device(torch_module, device)
@@ -424,17 +443,46 @@ def train_lora_defense(
             chunks.append(torch_module.stack(per_record, dim=0))
         return torch_module.stack(chunks, dim=0).to(device_obj)
 
-    def _forward_mse(indices: Sequence[int], corrupt_flags: Sequence[bool], rng: np.random.Generator):
+    def _batch_from_images(indices: Sequence[int], stacked: Any):
         batch: dict[str, Any] = {}
         for key in static_keys:
             batch[key] = torch_module.cat([cached[i]["static"][key] for i in indices], dim=0).to(device_obj)
-        stacked = _build_images(indices, corrupt_flags, rng)
         for k, policy_key in enumerate(image_keys):
             batch[policy_key] = stacked[:, k]
         noise = torch_module.cat([cached[i]["noise"] for i in indices], dim=0).to(device_obj)
         ref = torch_module.cat([cached[i]["ref_action"] for i in indices], dim=0).to(device_obj)
+        return batch, noise, ref
+
+    def _forward_mse_images(indices: Sequence[int], stacked: Any):
+        batch, noise, ref = _batch_from_images(indices, stacked)
         actions = policy._get_action_chunk(batch, noise=noise)
         return torch_module.mean((actions[:, : int(n_eval_steps), :action_dim] - ref) ** 2)
+
+    def _forward_mse(indices: Sequence[int], corrupt_flags: Sequence[bool], rng: np.random.Generator):
+        return _forward_mse_images(indices, _build_images(indices, corrupt_flags, rng))
+
+    def _adversarial_images(indices: Sequence[int], rng: np.random.Generator):
+        """Full-image l_inf PGD that maximises clean-action discrepancy through the frozen policy."""
+        base = _build_images(indices, [False] * len(indices), rng).detach()
+        if int(adversarial_steps) <= 0 or float(adversarial_epsilon) <= 0:
+            return base
+        _, _, ref = _batch_from_images(indices, base)
+        random_start = rng.uniform(
+            -float(adversarial_epsilon), float(adversarial_epsilon), size=tuple(base.shape)
+        ).astype(np.float32)
+        initial = (base + torch_module.from_numpy(random_start).to(device_obj)).clamp(0.0, 1.0)
+        perturbed = initial.detach().requires_grad_(True)
+        for _ in range(int(adversarial_steps)):
+            batch, noise, _ = _batch_from_images(indices, perturbed)
+            actions = policy._get_action_chunk(batch, noise=noise)
+            diff = actions[:, : int(n_eval_steps), :action_dim] - ref
+            objective = torch_module.mean(diff ** 2)
+            grad = torch_module.autograd.grad(objective, perturbed, retain_graph=False)[0]
+            perturbed = _pgd_ascent_step(
+                perturbed, base, grad,
+                epsilon=float(adversarial_epsilon), learning_rate=float(adversarial_lr),
+            ).detach().requires_grad_(True)
+        return perturbed.detach()
 
     def _evaluate(step: int) -> dict[str, float]:
         with torch_module.no_grad():
@@ -472,6 +520,10 @@ def train_lora_defense(
             corrupt_flags = rng.random(len(indices)) < float(corrupt_fraction)
             corrupt_losses.append(_forward_mse(indices, corrupt_flags, rng))
         corrupt_loss = _aggregate_corrupt_losses(corrupt_losses, corruption_aggregation)
+        adversarial_loss = None
+        if int(adversarial_steps) > 0:
+            adv_images = _adversarial_images(indices, rng)
+            adversarial_loss = _forward_mse_images(indices, adv_images)
         clean_loss = _forward_mse(indices, [False] * len(indices), rng)
         clean_excess = torch_module.relu(clean_loss - float(clean_limit))
         loss = (
@@ -479,6 +531,8 @@ def train_lora_defense(
             + float(clean_weight) * clean_loss
             + float(clean_penalty_weight) * clean_excess
         )
+        if adversarial_loss is not None:
+            loss = loss + float(adversarial_weight) * adversarial_loss
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         if grad_clip_norm > 0:
@@ -487,9 +541,10 @@ def train_lora_defense(
         scheduler.step()
         train_losses.append(float(loss.item()))
         if step % 25 == 0:
+            adv_text = f" adv {float(adversarial_loss.item()):.5f}" if adversarial_loss is not None else ""
             print(
                 f"LoRA step {step}/{steps} loss {train_losses[-1]:.5f} "
-                f"corrupt {float(corrupt_loss.item()):.5f} clean {float(clean_loss.item()):.6f}",
+                f"corrupt {float(corrupt_loss.item()):.5f} clean {float(clean_loss.item()):.6f}{adv_text}",
                 flush=True,
             )
         if step % eval_every == 0 or step == int(steps):
@@ -548,6 +603,10 @@ def train_lora_defense(
         "grad_clip_norm": float(grad_clip_norm),
         "corrupt_views": int(corrupt_views),
         "corruption_aggregation": str(corruption_aggregation),
+        "adversarial_steps": int(adversarial_steps),
+        "adversarial_epsilon": float(adversarial_epsilon),
+        "adversarial_lr": float(adversarial_lr),
+        "adversarial_weight": float(adversarial_weight),
         "clean_mse_limit": round(float(clean_limit), 8),
         "best_step": int(best_entry["step"]),
         "checkpoints_evaluated": int(len(history)),

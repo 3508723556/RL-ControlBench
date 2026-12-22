@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>PGD-l_inf LoRA evaluation</title>
+<style>body{font-family:system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1f2933;line-height:1.6}
+table{border-collapse:collapse;width:100%;font-size:.84rem;margin:.8rem 0}th,td{border-bottom:1px solid #e4e7eb;padding:.4rem;text-align:center}
+th{background:#f0f4f8}.note{background:#fffbeb;border-left:4px solid #b45309;padding:.7rem 1rem;color:#5c4813}a{color:#0072b2;text-decoration:none}</style>
+</head><body><h1>全图 l_inf PGD 攻击下的 LoRA 对比（Goal 0/4/7，n=12）</h1>
+<p><a href="report.html">← LoRA v1–v5 总报告</a> · CSV：<a href="pgd_linf_summary.csv">汇总</a> / <a href="pgd_linf_paired.csv">配对</a></p>
+<div class="note">攻击：<code>configs/vla_lora_pgd_linf.yaml</code>，全图随机起点 2 步 sign-PGD，ε=8/255、步长 2/255，通过冻结 SmolVLA 动作块最大化相对 clean 动作的误差；求得逐相机 int8 扰动后，在每个回合的每一帧上叠加（保持动力学，不做逐帧重优化）。这是有限预算的灰盒评估，不是认证鲁棒性；n=12 仅作试点。</div>
+<h2>单模型结果</h2><table><tr><th>模型</th><th>方法</th><th>成功</th><th>首动作偏移 L2</th><th>动作块偏移 L2</th><th>最大像素扰动</th></tr><tr><td>SmolVLA (base)</td><td>baseline</td><td>10/12 (83.3%)</td><td>2.508</td><td>1.166</td><td>8/255</td></tr><tr><td>SmolVLA (Plus)</td><td>baseline</td><td>9/12 (75.0%)</td><td>2.328</td><td>0.927</td><td>8/255</td></tr><tr><td>SmolVLA (Plus)</td><td>v3 LoRA</td><td>9/12 (75.0%)</td><td>2.209</td><td>0.844</td><td>8/255</td></tr><tr><td>SmolVLA (Plus)</td><td>v5 PGD-LoRA</td><td>9/12 (75.0%)</td><td>2.309</td><td>0.943</td><td>8/255</td></tr></table>
+<h2>Plus：相对 no-LoRA baseline 的配对（LoRA − baseline）</h2><table><tr><th>方法</th><th>baseline → LoRA</th><th>配对差</th><th>95% bootstrap CI</th><th>置换 p（未校正）</th></tr><tr><td>v3 LoRA</td><td>9/12 → 9/12</td><td>-0.0 pts</td><td>[-25.0, +25.0]</td><td>1.000</td></tr><tr><td>v5 PGD-LoRA</td><td>9/12 → 9/12</td><td>-0.0 pts</td><td>[-25.0, +25.0]</td><td>1.000</td></tr></table>
+<p>Plus 相对 baseline：v3 LoRA 9/12→9/12（-0.0 pts，置换 p=1.000）；v5 PGD-LoRA 9/12→9/12（-0.0 pts，置换 p=1.000）。小样本 n=12 下均不能宣称显著优势；base 的 v5 在 clean 约束内选择了 step 0 恒等适配。复现：<code>python scripts/build_showcase_lora_pgd.py</code>。</p>
+</body></html>

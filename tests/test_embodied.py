@@ -597,6 +597,23 @@ def test_lora_multi_view_corruption_aggregation():
         _aggregate_corrupt_losses(losses, "min")
 
 
+def test_lora_pgd_ascent_projection():
+    torch = pytest.importorskip("torch")
+    from rl_controlbench.embodied.vla_lora_defense import _pgd_ascent_step
+
+    base = torch.full((1, 3, 4, 4), 0.5)
+    images = base.clone()
+    grad = torch.ones_like(base)
+    grad[..., 0, 0] = -1.0
+    updated = _pgd_ascent_step(images, base, grad, epsilon=0.1, learning_rate=0.2)
+    assert float(updated.max()) == pytest.approx(0.6)
+    assert float(updated.min()) == pytest.approx(0.4)
+    edge = _pgd_ascent_step(torch.full_like(base, 0.99), torch.full_like(base, 0.99), grad, epsilon=0.1, learning_rate=0.2)
+    assert float(edge.max()) <= 1.0 and float(edge.min()) >= 0.0
+    with pytest.raises(ValueError):
+        _pgd_ascent_step(images, base, grad, epsilon=-0.1, learning_rate=0.2)
+
+
 def test_vla_gradient_patch_config_and_pixel_application():
     import base64
 
@@ -634,6 +651,44 @@ def test_vla_gradient_patch_config_and_pixel_application():
     patched = _apply_adaptive_patch({"observation.images.image": image}, patch)
     assert np.array_equal(patched["observation.images.image"][6:14, 4:12], pixels)
     assert int(patched["observation.images.image"].sum()) == int(pixels.sum())
+
+    linf_condition = VLACondition(
+        name="pgd", adaptive_patch=True, adaptive_patch_method="gradient_linf",
+        adaptive_patch_steps=2, adaptive_patch_lr=2.0 / 255.0, adaptive_patch_linf=8.0 / 255.0,
+    )
+    linf_roundtrip = vla_config_from_dict(
+        VLARunConfig(name="linf", model_path="m", conditions=[linf_condition]).to_dict()
+    ).conditions[0]
+    assert linf_roundtrip.adaptive_patch_method == "gradient_linf"
+    assert linf_roundtrip.adaptive_patch_linf == pytest.approx(8.0 / 255.0)
+    with pytest.raises(ValueError):
+        VLACondition(name="bad", adaptive_patch=True, adaptive_patch_method="gradient_linf", adaptive_patch_linf=0.8)
+    cam_a = np.full((16, 16, 3), 10, dtype=np.uint8)
+    cam_b = np.full((16, 16, 3), 20, dtype=np.uint8)
+    pixels_a = np.full((16, 16, 3), 33, dtype=np.uint8)
+    pixels_b = np.full((16, 16, 3), 44, dtype=np.uint8)
+    per_camera_patch = {
+        "size": 16,
+        "per_camera_pixels_b64": {
+            "observation.images.image": base64.b64encode(pixels_a.tobytes()).decode(),
+            "observation.images.image2": base64.b64encode(pixels_b.tobytes()).decode(),
+        },
+    }
+    patched_both = _apply_adaptive_patch(
+        {"observation.images.image": cam_a, "observation.images.image2": cam_b}, per_camera_patch
+    )
+    assert int(patched_both["observation.images.image"][0, 0, 0]) == 33
+    assert int(patched_both["observation.images.image2"][0, 0, 0]) == 44
+    delta = np.full((16, 16, 3), -8, dtype=np.int8)
+    delta_patch = {
+        "size": 16,
+        "delta_b64": {"observation.images.image": base64.b64encode(delta.tobytes()).decode()},
+        "delta_max": 8,
+    }
+    shifted = _apply_adaptive_patch(
+        {"observation.images.image": np.full((16, 16, 3), 10, dtype=np.uint8)}, delta_patch
+    )
+    assert int(shifted["observation.images.image"][0, 0, 0]) == 2
 
 
 def test_defense_aware_gradient_patch_through_identity_purifier():

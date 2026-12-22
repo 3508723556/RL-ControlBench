@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RL-ControlBench v1.10.0 Showcase</title>
+<title>RL-ControlBench v1.11.0 Showcase</title>
 <style>
 :root{--bg:#f7f9fb;--card:#ffffff;--ink:#1f2933;--muted:#52606d;--line:#d9e2ec;--accent:#0072b2;--ok:#1f7a4d;--warn:#b45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -24,9 +24,20 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 </style>
 </head>
 <body><main>
-<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.10.0</span></h1>
+<h1>RL-ControlBench <span style="font-weight:400;color:#52606d">v1.11.0</span></h1>
 <p class="lead">可复现的强化学习/经典控制策略鲁棒性评测平台 · 低维控制对象、MuJoCo 倒立摆与 Hopper / Walker2d / Ant / Humanoid 运动、SmolVLA / SmolVLA-Plus / π0 + LIBERO 四套件<b>完整 10 任务</b>统一协议（n=80/40，共 3600 回合）、任务层级推断与混合模型、连续指标、官方 clean 流程对齐、世界模型深度集成不确定性与 h=1–100 长时域、VLA 运行遥测、**策略权重级 LoRA 防御**、防御感知梯度补丁、3–5 种子 × 10 回合运动评测、Ant 鲁棒归一化、CEM/MPC 规划器 · <a href="../index.html">项目主页</a> · <a href="../leaderboard.html">排行榜</a></p>
-<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。v1.10.0 把策略权重级 LoRA v3 扩到 Goal 全 10 任务 n=40/条件并补齐 3 seed 与 v4 多视图消融：单元级与任务级 Holm 均 0/12 显著，3 任务 +1 改善不可稳定复现，这是对 v1.9 试点的严格复核与诚实阴性结论。详见 v1.10.0、v1.9.0 与 v1.8.0 小节及各报告。</div>
+<div class="note">所有数字均来自本仓库代码在 RTX 4090 服务器或本地实际运行；每份报告都附带逐回合 CSV 与配置。当前统一 VLA 协议覆盖四个 LIBERO 套件完整 10 个任务（0–9）：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件）；单元级 12 组配对 9/12 通过 Holm，10 任务精确任务级检验 4/12 通过 Holm。v1.10.0 把策略权重级 LoRA v3 扩到 Goal 全 10 任务 n=40/条件并补齐 3 seed 与 v4 多视图消融：单元级与任务级 Holm 均 0/12 显著，3 任务 +1 改善不可稳定复现，这是对 v1.9 试点的严格复核与诚实阴性结论。v1.11.0 新增 v5 端到端全图 l_inf PGD 对抗式 LoRA 与 `gradient_linf` 评估：结果为阴性（v5 base 退回恒等，Plus 梯度补丁 7/12，PGD-linf 下 Plus baseline/v3/v5 均 9/12，n=12）。详见 v1.11.0、v1.10.0、v1.9.0 与 v1.8.0 小节及各报告。</div>
+
+<h2>v1.11.0 新增结果：端到端 PGD 对抗式 LoRA v5 与全图 l_inf 评估</h2>
+<p class="lead">在 `train-vla-lora` 训练循环中加入随机起点 2 步全图 l_inf sign-PGD（ε=8/255、步长 2/255），通过冻结策略动作块最大化动作误差后训练 LoRA；新增 `gradient_linf` 评估条件（逐相机 int8 delta ≤8 像素，在每帧叠加以保持动力学）。</p>
+<div class="scroll"><table>
+<tr><th>评估</th><th>模型 / 方法</th><th>成功</th><th>说明</th></tr>
+<tr><td>3 任务闭环（n=12）</td><td>Plus v5 PGD-LoRA</td><td>clean 12、blur 10、delay 8、strong 5、sensor 0、自适应梯度 7</td><td>baseline strong 6、梯度 10；6 组 Holm 均为 1.0</td></tr>
+<tr><td>全图 l_inf PGD（n=12）</td><td>base baseline</td><td>10/12</td><td>v5 base 选到 step 0 恒等适配</td></tr>
+<tr><td>全图 l_inf PGD（n=12）</td><td>Plus baseline / v3 / v5</td><td>9/12 / 9/12 / 9/12</td><td>v3/v5 相对 baseline 配对差 0.0 pts，p=1.0</td></tr>
+</table></div>
+<p class="lead" style="margin-top:.5rem">v5 Plus 验证扰动 MSE 0.102224→0.101831、clean 0.000268→0.000647；base 在 clean 约束内没有非零可行检查点。端到端对抗训练在当前 rank 4 / 100 步 / 2 步 PGD 小预算下没有净收益，如实作为阴性基线保留。</p>
+<div class="links"><a class="btn" href="vla_lora_policy_defense/pgd_linf_report.html">PGD-linf 报告</a><a class="btn" href="vla_lora_policy_defense/report.html">LoRA v1–v5 总报告</a><a class="btn" href="vla_lora_policy_defense/pgd_linf_summary.csv">PGD 汇总 CSV</a><a class="btn" href="../release_notes_v1.11.0.md">v1.11.0 发布说明</a></div>
 
 <h2>v1.10.0 新增结果：全 10 任务 Goal LoRA 确认性评测（n=40/条件）</h2>
 <p class="lead">在 LIBERO Goal 任务 0–9 × 4 初始状态（40 个匹配聚类，seed=1000）上，以 v3 clean 约束 LoRA 对比 no-LoRA baseline；补齐 strong compound、sensor+language 与 10 任务自适应 24px 梯度补丁的基线。LoRA 仅在 Goal 1/2/3/5/6/8/9 训练，任务 0/4/7 严格留出，其余 7 个评测任务为已见任务。另训练 seed 1/2 在 3 任务 n=12 上复核训练 seed 方差，并训练 v4 双扰动最坏情况（2 视图 max）adapter。</p>

@@ -1,0 +1,2 @@
+condition,n,n_success,success_rate,success_ci95_low,success_ci95_high,mean_steps,mean_wall_time_s
+pgd_linf,12,9,0.75,0.46769466506643426,0.9110583316059453,146.41666666666666,8.974911530812582

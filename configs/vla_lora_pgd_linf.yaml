@@ -1,0 +1,26 @@
+name: vla-pgd-linf-goal
+description: >-
+  Full-image l_inf sign-PGD attack through the frozen policy on LIBERO Goal
+  tasks 0/4/7 x 4 initial states (n=12): epsilon 8/255, step size 2/255, 2
+  gradient steps, maximizing action-chunk MSE relative to the clean observation.
+  Matches the v5 adversarial LoRA training attack for direct evaluation.
+model_path: ~/vla_env/models/smolvla_libero
+task_suite: libero_goal
+task_ids: [0, 4, 7]
+n_episodes: 4
+max_episode_steps: 300
+action_steps: 10
+observation_height: 128
+observation_width: 128
+seed: 1000
+device: cuda
+
+conditions:
+  - name: pgd_linf
+    adaptive_patch: true
+    adaptive_patch_method: gradient_linf
+    adaptive_patch_size: 128
+    adaptive_patch_steps: 2
+    adaptive_patch_lr: 0.00784314
+    adaptive_patch_candidates: 1
+    adaptive_patch_linf: 0.03137255

@@ -51,8 +51,8 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.10.0</span>
-    <span class="badge">102 pytest tests</span>
+    <span class="badge">version v1.11.0</span>
+    <span class="badge">103 pytest tests</span>
     <span class="badge">GHCR CPU Docker image</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
@@ -65,11 +65,19 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="stat"><b>4</b><span>LIBERO 套件完整 10 任务协议（n=80 / n=40；共 3600 回合）</span></div>
   <div class="stat"><b>4</b><span>MuJoCo 运动环境（Walker2d 3 / Ant 5 / Hopper 3 / Humanoid 1 种子）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
-  <div class="stat"><b>102</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>103</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
 <h2>实测亮点 <small>所有数字均可在仓库内追溯到逐回合 CSV 与配置</small></h2>
 <div class="grid2">
+  <article class="card">
+    <a href="showcase/vla_lora_policy_defense/pgd_linf_report.html"><img src="showcase/vla_lora_policy_defense/plots/lora_success_overview.png" alt="Adversarial PGD LoRA v5 and l_inf evaluation"></a>
+    <div class="body">
+      <h3>端到端 PGD 对抗 LoRA v5 与全图 l_inf 评估 <span class="pill orange">v1.11.0</span></h3>
+      <p>训练循环加入随机起点 2 步全图 l_inf PGD（ε=8/255），新增匹配的 <code>gradient_linf</code> 评估（逐相机 int8 delta ≤8 px、每帧叠加）。结果如实为阴性：v5 base 退回 step 0 恒等适配；Plus 3 任务闭环 clean 12/12、blur 10/12、delay 8/12、strong 5/12、梯度补丁 7/12（baseline 10）；PGD-linf 下 Plus baseline / v3 / v5 均为 9/12（配对差 0，p=1.0），base baseline 10/12。</p>
+      <div class="links"><a href="showcase/vla_lora_policy_defense/pgd_linf_report.html">PGD-linf 报告</a><a href="showcase/vla_lora_policy_defense/report.html">LoRA v1–v5 总报告</a><a href="showcase/vla_lora_policy_defense/pgd_linf_paired.csv">PGD 配对 CSV</a><a href="release_notes_v1.11.0.md">v1.11.0 发布说明</a></div>
+    </div>
+  </article>
   <article class="card">
     <a href="showcase/vla_lora_tasks10/report.html"><img src="showcase/vla_lora_tasks10/plots/lora_tasks10_success.png" alt="Policy-weight LoRA defense full 10-task Goal evaluation"></a>
     <div class="body">
@@ -220,7 +228,7 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
 <pre><code># 核心安装（不需要 GPU 即可运行低维控制基准）
 pip install -e .
 # 或使用 CI 构建验证的 CPU Docker 镜像（GHCR，不含 PyTorch/MuJoCo/VLA GPU 栈）
-docker run --rm ghcr.io/3508723556/rl-controlbench:v1.10.0 --version
+docker run --rm ghcr.io/3508723556/rl-controlbench:v1.11.0 --version
 rlcb demo --out runs/demo --seeds 5
 rlcb serve --results runs
 
@@ -247,7 +255,7 @@ rlcb eval-locomotion --env walker2d --policy models/sac_walker2d.zip --world-mod
 rlcb train-locomotion-world-model --env ant --policy models/sac_ant.zip --state-std-floor 0.05 --out models/world_model_mujoco_ant_robust.pt --device cuda:0
 rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/world_model_mujoco_ant_robust.pt --policy-episodes 10 --out runs/eval_ant_robust --overwrite</code></pre>
 
-<div class="note"><b>解读提醒：</b>VLA 统一协议现已覆盖四个 LIBERO 套件完整 <b>10 个任务（0–9）</b>：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件），共 3600 回合。单元级 12 组配对 <b>9/12 通过 Holm</b>（Spatial/Goal/Object 全部 3 对，Long-10 0/3）；10 任务精确任务级符号翻转（2¹⁰=1024，最小 p=0.001953 &lt; 首门槛 0.00417）得到 <b>4/12 任务级 Holm 显著</b>：Spatial base−pi0、Goal base−pi0、Object base−pi0、Object Plus−pi0；其余 8 组及全部 Long-10 组合未通过，仍需结合任务层级 CI。10 任务混合模型 Goal pi0 vs base OR 5.54 [4.48, 6.85]；6 任务结果保留为历史对照（0/12 任务级显著）。官方 LeRobot clean Goal 对齐（3 任务）35/36 回合一致（官方仅含 clean）。攻击与防御仍为 Goal n=12 小样本：黑盒补丁（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，pi0 未反传），防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）；v1.9.0 新增策略权重级 LoRA 适配，v2/v3 用 clean 约束保持两模型 clean 12/12；v1.10.0 进一步在 Goal 全 10 任务 n=40/条件上复核，12 组模型×条件配对的单元级与任务级 Holm 均为 0/12 显著，3 seed 复核中 +1 改善不可稳定复现，v4 双扰动最坏情况训练也仅得到不显著小效应。Walker2d（3 种子）、Ant（5 种子）、Hopper（3 种子）与 Humanoid（单种子）每条件 10 回合；世界模型 h=1–100 审计显示标称 h=100 NMSE 0.65–400.97、留出 90% 集成区间覆盖率仅 0%–87.5%。运行遥测（Goal 216 回合）显示策略 P95 延迟 156/208/211 ms、峰值显存 923/937/8617 MB，强复合扰动使动作变化 L2 升至 0.54–0.61。倒立摆 CEM/MPC 标称 4/5 但能耗高、2 步延迟仍 0/5；无跨仿真器或真机验证、无外部真实用户、尚未上传 PyPI；已提供 CI 构建验证的 CPU Docker 镜像（GHCR），但完整 VLA GPU 镜像仍不提供。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a>、<a href="technical_report.md">technical_report.md</a> 与 <a href="reproducibility.md">reproducibility.md</a>。</div>
+<div class="note"><b>解读提醒：</b>VLA 统一协议现已覆盖四个 LIBERO 套件完整 <b>10 个任务（0–9）</b>：Spatial/Goal 为 80 聚类（n=80/条件），Object/Long-10 为 40 聚类（n=40/条件），共 3600 回合。单元级 12 组配对 <b>9/12 通过 Holm</b>（Spatial/Goal/Object 全部 3 对，Long-10 0/3）；10 任务精确任务级符号翻转（2¹⁰=1024，最小 p=0.001953 &lt; 首门槛 0.00417）得到 <b>4/12 任务级 Holm 显著</b>：Spatial base−pi0、Goal base−pi0、Object base−pi0、Object Plus−pi0；其余 8 组及全部 Long-10 组合未通过，仍需结合任务层级 CI。10 任务混合模型 Goal pi0 vs base OR 5.54 [4.48, 6.85]；6 任务结果保留为历史对照（0/12 任务级显著）。官方 LeRobot clean Goal 对齐（3 任务）35/36 回合一致（官方仅含 clean）。攻击与防御仍为 Goal n=12 小样本：黑盒补丁（12/36/72 查询，24/32px）、白盒梯度与防御感知梯度（仅 SmolVLA base/Plus，pi0 未反传），防御 v3 只训练输入净化器、策略权重冻结，21 组防御配对 Holm 后均不显著（p≥0.518，其中 20 组为 1.0）；v1.9.0 新增策略权重级 LoRA 适配，v2/v3 用 clean 约束保持两模型 clean 12/12；v1.10.0 进一步在 Goal 全 10 任务 n=40/条件上复核，12 组模型×条件配对的单元级与任务级 Holm 均为 0/12 显著，3 seed 复核中 +1 改善不可稳定复现，v4 双扰动最坏情况训练也仅得到不显著小效应；v1.11.0 的 v5 端到端 PGD 对抗训练同样为阴性（base 退回恒等，Plus 梯度补丁 7/12 vs baseline 10，PGD-linf 下 Plus baseline/v3/v5 均 9/12）。Walker2d（3 种子）、Ant（5 种子）、Hopper（3 种子）与 Humanoid（单种子）每条件 10 回合；世界模型 h=1–100 审计显示标称 h=100 NMSE 0.65–400.97、留出 90% 集成区间覆盖率仅 0%–87.5%。运行遥测（Goal 216 回合）显示策略 P95 延迟 156/208/211 ms、峰值显存 923/937/8617 MB，强复合扰动使动作变化 L2 升至 0.54–0.61。倒立摆 CEM/MPC 标称 4/5 但能耗高、2 步延迟仍 0/5；无跨仿真器或真机验证、无外部真实用户、尚未上传 PyPI；已提供 CI 构建验证的 CPU Docker 镜像（GHCR），但完整 VLA GPU 镜像仍不提供。详见 <a href="benchmark_baseline.md">benchmark_baseline.md</a>、<a href="technical_report.md">technical_report.md</a> 与 <a href="reproducibility.md">reproducibility.md</a>。</div>
 
 <h2>文档与展示</h2>
 <div class="table-wrap"><table>
@@ -262,6 +270,7 @@ rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/
   <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
   <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
   <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
+  <tr><td>v1.11.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.11.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.11.0.md">release_notes_v1.11.0.md</a></td></tr>
   <tr><td>v1.10.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.10.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.10.0.md">release_notes_v1.10.0.md</a></td></tr>
   <tr><td>v1.9.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.9.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.9.0.md">release_notes_v1.9.0.md</a></td></tr>
   <tr><td>v1.8.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.8.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.8.0.md">release_notes_v1.8.0.md</a></td></tr>

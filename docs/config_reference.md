@@ -160,7 +160,7 @@ output:
 
 `rlcb vla-eval` 可在不修改 YAML 的情况下覆盖常用字段：`--task-suite`、`--task-ids`、`--episodes`、`--episode-start`、`--max-steps`、`--action-steps`、`--model-path`、`--seed`、`--name`、`--lora-path`。其中 `--seed` 会覆盖配置中的 `seed`，`--lora-path` 会加载 `train-vla-lora` 产出的策略权重 LoRA 适配器；实际解析结果写入运行目录的 `config.resolved.json`。
 
-`rlcb train-vla-lora` 的训练选项包括：`--task-ids`、`--frames-per-task`、`--steps-per-episode`、`--steps`、`--batch-size`、`--rank`、`--alpha`、`--lr`、`--corrupt-fraction`、`--random-patch-prob`、`--clean-weight`、`--corrupt-weight`、`--clean-penalty-weight`、`--grad-clip-norm`、`--corrupt-views`、`--corruption-aggregation {mean,max}`、`--val-every`、`--max-clean-ratio`、`--clean-tol`、`--seed`、`--device`、`--out`。训练默认保留 12 帧留出验证集，并在满足 clean 动作 MSE 约束的检查点中保存验证扰动动作 MSE 最低者；`--corrupt-views 2 --corruption-aggregation max` 实现双扰动视图最坏情况训练（v4 消融），`--lora-path` 同时支持在 YAML 中直接写 `lora_path`。
+`rlcb train-vla-lora` 的训练选项包括：`--task-ids`、`--frames-per-task`、`--steps-per-episode`、`--steps`、`--batch-size`、`--rank`、`--alpha`、`--lr`、`--corrupt-fraction`、`--random-patch-prob`、`--clean-weight`、`--corrupt-weight`、`--clean-penalty-weight`、`--grad-clip-norm`、`--corrupt-views`、`--corruption-aggregation {mean,max}`、`--val-every`、`--max-clean-ratio`、`--clean-tol`、`--seed`、`--device`、`--out`。训练默认保留 12 帧留出验证集，并在满足 clean 动作 MSE 约束的检查点中保存验证扰动动作 MSE 最低者；`--corrupt-views 2 --corruption-aggregation max` 实现双扰动视图最坏情况训练（v4 消融），`--adversarial-steps 2 --adversarial-epsilon 0.03137255 --adversarial-lr 0.00784314` 开启端到端全图 l_inf PGD 对抗训练（v5），`--lora-path` 同时支持在 YAML 中直接写 `lora_path`。
 
 ## 内置配置
 
@@ -189,6 +189,7 @@ output:
 | `configs/vla_operational_audit.yaml` | 运行遥测审计：clean / blur / delay / language / strong compound / sensor+language（Goal，n=12/条件；记录动作平滑度、饱和率、分位延迟与峰值显存） |
 | `configs/vla_lora_eval.yaml` | 策略权重 LoRA 适配器闭环评估：clean / blur_r8 / action_delay_5 / strong compound / sensor+language（Goal，n=12/条件；配合 `--lora-path` 使用） |
 | `configs/vla_lora_baseline_extra.yaml` | 全 10 任务 Goal LoRA 对照的无 LoRA baseline：仅 strong visual+action compound 与 sensor+language（Goal 0–9 × 4 初始状态，n=40/条件） |
+| `configs/vla_lora_pgd_linf.yaml` | 全图 l_inf sign-PGD 评估：ε=8/255、步长 2/255、2 步，最大化动作块误差（Goal 0/4/7 × 4 初始状态；与 v5 对抗 LoRA 训练匹配） |
 | `configs/vla_adaptive_iterative.yaml` | 迭代式自适应补丁 12 vs 36 查询（Goal，n=6/条件） |
 | `configs/vla_defense.yaml` | 防御 v1（CNN purifier / median3+EMA / 12/36 查询防御感知补丁，Goal，n=12/条件） |
 | `configs/vla_defense_adaptive.yaml` | 防御自适应补丁分片（与 `vla_defense.yaml` 合并使用；静态分片本身已含全部条件） |

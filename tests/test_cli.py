@@ -92,7 +92,9 @@ def test_train_vla_lora_cli_passes_clean_constraints(tmp_path, monkeypatch):
         "train-vla-lora", "--model-path", "/tmp/model", "--task-ids", "1,2,5",
         "--clean-penalty-weight", "500", "--grad-clip-norm", "1.0",
         "--val-every", "10", "--clean-weight", "0.1", "--corrupt-views", "2",
-        "--corruption-aggregation", "max", "--out", str(out),
+        "--corruption-aggregation", "max", "--adversarial-steps", "2",
+        "--adversarial-epsilon", "0.03", "--adversarial-lr", "0.008",
+        "--adversarial-weight", "0.5", "--out", str(out),
     ]) == 0
     assert captured["task_ids"] == (1, 2, 5)
     assert captured["clean_penalty_weight"] == 500.0
@@ -101,6 +103,10 @@ def test_train_vla_lora_cli_passes_clean_constraints(tmp_path, monkeypatch):
     assert captured["clean_weight"] == 0.1
     assert captured["corrupt_views"] == 2
     assert captured["corruption_aggregation"] == "max"
+    assert captured["adversarial_steps"] == 2
+    assert captured["adversarial_epsilon"] == 0.03
+    assert captured["adversarial_lr"] == 0.008
+    assert captured["adversarial_weight"] == 0.5
     assert captured["out"] == str(out)
 
 

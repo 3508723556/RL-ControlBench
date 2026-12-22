@@ -49,7 +49,8 @@ def check() -> list[str]:
     release18 = normalize((ROOT / "docs" / "release_notes_v1.8.0.md").read_text(encoding="utf-8"))
     release19 = normalize((ROOT / "docs" / "release_notes_v1.9.0.md").read_text(encoding="utf-8"))
     release110 = normalize((ROOT / "docs" / "release_notes_v1.10.0.md").read_text(encoding="utf-8"))
-    combined = "\n".join([readme, report, baseline, power, release17, release18, release19, release110])
+    release111 = normalize((ROOT / "docs" / "release_notes_v1.11.0.md").read_text(encoding="utf-8"))
+    combined = "\n".join([readme, report, baseline, power, release17, release18, release19, release110, release111])
     version = re.search(r'^version = "([^"]+)"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"), re.M)
     require(version is not None, "pyproject.toml version not found")
     if version:
@@ -224,7 +225,7 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-102%20passed" in readme, "README tests badge is not 102")
+    require("tests-103%20passed" in readme, "README tests badge is not 103")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
     require(template_count == 19, f"expected 19 bundled templates, found {template_count}")
 
@@ -251,8 +252,8 @@ def check() -> list[str]:
                 "v3 Plus validation corrupt MSE changed unexpectedly")
         require(abs(float(lora_train.loc[("v1", "SmolVLA (base)"), "val_clean_mse_after"]) - 0.004135) < 1e-5,
                 "v1 base clean MSE change missing")
-        require(set(lora_pairs["variant"]) == {"v1", "v2", "v3", "v4"}, "LoRA variants changed unexpectedly")
-        for variant_id, expected_n in (("v1", 12), ("v2", 6), ("v3", 12), ("v4", 12)):
+        require(set(lora_pairs["variant"]) == {"v1", "v2", "v3", "v4", "v5"}, "LoRA variants changed unexpectedly")
+        for variant_id, expected_n in (("v1", 12), ("v2", 6), ("v3", 12), ("v4", 12), ("v5", 6)):
             sub = lora_pairs[lora_pairs["variant"] == variant_id]
             require(len(sub) == expected_n, f"LoRA {variant_id} pair count changed unexpectedly")
             require(float(sub["p_holm"].min()) > 0.05, f"LoRA {variant_id} unexpectedly has a Holm-significant pair")
@@ -324,6 +325,33 @@ def check() -> list[str]:
                     "v4 best_step values changed unexpectedly")
             require(int(v4_base["corrupt_views"]) == 2 and v4_base["corruption_aggregation"] == "max",
                     "v4 multi-view metadata changed unexpectedly")
+            v5_base = lora_train.loc[("v5", "SmolVLA (base)")]
+            v5_plus = lora_train.loc[("v5", "SmolVLA (Plus)")]
+            require(int(v5_base["best_step"]) == 0, "v5 base should be the identity step-0 adapter")
+            require(int(v5_plus["best_step"]) == 20, "v5 Plus best_step changed unexpectedly")
+            require(int(v5_plus["adversarial_steps"]) == 2, "v5 adversarial metadata missing")
+            v5_pairs = lora_pairs[lora_pairs["variant"] == "v5"]
+            require(len(v5_pairs) == 6, "v5 paired results should cover Plus only")
+
+    pgd_summary_path = SHOW / "vla_lora_policy_defense" / "pgd_linf_summary.csv"
+    require(pgd_summary_path.exists(), "PGD-linf summary missing")
+    if pgd_summary_path.exists():
+        pgd_summary = pd.read_csv(pgd_summary_path).set_index(["model", "method"])
+        require(int(pgd_summary.loc[("SmolVLA (base)", "baseline"), "n_success"]) == 10,
+                "PGD-linf base baseline success changed unexpectedly")
+        for method in ("baseline", "v3 LoRA", "v5 PGD-LoRA"):
+            require(int(pgd_summary.loc[("SmolVLA (Plus)", method), "n_success"]) == 9,
+                    f"PGD-linf Plus {method} success changed unexpectedly")
+        require(int(pgd_summary["delta_max_pixels"].max()) == 8, "PGD-linf delta bound should be 8 pixels")
+        require("vla_lora_policy_defense/pgd_linf_report.html" in combined,
+                "docs missing PGD-linf report link")
+        require((SHOW / "vla_lora_policy_defense" / "pgd_linf_report.html").exists(),
+                "PGD-linf report file missing")
+        require((SHOW / "vla_lora_policy_defense" / "pgd_linf_paired.csv").exists(),
+                "PGD-linf paired CSV missing")
+        pgd_pairs = pd.read_csv(SHOW / "vla_lora_policy_defense" / "pgd_linf_paired.csv")
+        require(len(pgd_pairs) == 2 and (pgd_pairs["perm_p_two_sided"] > 0.05).all(),
+                "PGD-linf paired tests changed unexpectedly")
 
     op_model_path = SHOW / "vla_operational_audit" / "summary_by_model.csv"
     op_cond_path = SHOW / "vla_operational_audit" / "summary_by_condition.csv"
