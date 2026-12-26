@@ -2,7 +2,9 @@
 
 ## v1.12.0 发行文件
 
-GitHub Release 包含 Python wheel、源码包、中文试用包和 SHA256SUMS.txt。项目根目录的 PYPI.md 为 Python 包索引提供独立说明，避免索引站点无法解析仓库内的相对链接。GitHub Release 与 PyPI 的发布状态相互独立。
+[PyPI v1.12.0](https://pypi.org/project/rl-controlbench/1.12.0/) 提供 wheel 和源码包。[GitHub Release](https://github.com/3508723556/RL-ControlBench/releases/tag/v1.12.0) 另附中文试用包和 `SHA256SUMS.txt`。两个平台上的 wheel 和源码包已分别核对 SHA-256，结果一致。可查看[本次发布记录](https://github.com/3508723556/RL-ControlBench/actions/runs/51905391867)。
+
+在新的 Python 3.14 环境中从 PyPI 安装后，`pip check` 通过，`quickstart` 生成 40 回合和 8 行汇总，试用包的自定义策略示例生成 60 回合和 12 行汇总。复现步骤见[首次使用指南](quickstart.md)。
 
 ## 生成试用包
 
@@ -86,4 +88,4 @@ python -m rl_controlbench quickstart --out runs/index-check
 - [ ] `python -m build` 与 `python -m twine check dist/*` 通过。
 - [ ] 在干净虚拟环境安装 wheel 并运行 `rlcb --version` / 快速演示。
 - [ ] 创建 GitHub tag 与 Release，附上 wheel 与 sdist。
-- [ ] 如条件允许，上传 TestPyPI 验证后再上传 PyPI，并在 README 添加 PyPI 徽章与安装命令。
+- [ ] 手动运行 PyPI 发布工作流，核对两个发行文件的校验值。在新环境从正式索引安装并运行示例，检查 README 中的安装命令。

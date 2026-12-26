@@ -132,5 +132,5 @@ lerobot-eval --config_path=docs/showcase/vla_official_alignment/config_goal_base
 
 - 提供核心 CPU 镜像 `Dockerfile`（安装核心包与 `[web,interactive]` 依赖，不含 PyTorch/MuJoCo/VLA GPU 栈）；`.github/workflows/docker.yml` 在每次 push/PR 构建镜像并运行 `rlcb --version`、`init-config` 与 `validate` 冒烟测试；版本 tag 触发 GHCR 发布（`ghcr.io/3508723556/rl-controlbench:<tag>`）。完整 VLA/GPU 环境仍由 `requirements-vla.lock.txt` 与 RTX 4090 服务器记录承担，不包含在 CPU Docker 镜像中。
 - 完整 VLA 评测仍需要 Linux GPU、本地模型权重和 LIBERO 资源，未纳入普通 GitHub hosted CI；CI 覆盖核心、可选 RL/Web、Docker CPU 镜像构建与轻量单元测试。
-- 原始模型权重不进入 wheel/sdist；PyPI 发布仍需维护者凭证或 Trusted Publisher。
+- [PyPI v1.12.0](https://pypi.org/project/rl-controlbench/1.12.0/) 的 wheel 和源码包不含原始模型权重。复现配对初态实验可用[中文试用包](publishing.md)中的 CEM 权重、配置与示例脚本。
 - VLA 运行遥测（动作平滑度、饱和率、分位延迟、峰值显存）只存在于 v1.7.0 之后新运行的 `vla_operational_audit` 实验；旧的 6 任务 CSV 没有这些列。共享 4090 上的延迟不是纯推理基准。

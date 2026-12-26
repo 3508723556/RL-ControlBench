@@ -4,10 +4,10 @@
 
 下载本次发布的 **RL-ControlBench-1.12.0-trial.zip**，完整解压后打开 `START_HERE.html`。中文页面支持离线比较四档延迟。首次安装依赖需要联网，控制实验可在 CPU 上运行。
 
-已下载 wheel 的用户可在下载目录运行以下命令。
+使用 Python 3.10+ 从 [PyPI](https://pypi.org/project/rl-controlbench/1.12.0/) 安装即可运行基础实验。已下载 wheel 的用户可在下载目录将第一条命令换成 `python -m pip install ./rl_controlbench-1.12.0-py3-none-any.whl`。
 
 ```bash
-python -m pip install ./rl_controlbench-1.12.0-py3-none-any.whl
+python -m pip install rl-controlbench==1.12.0
 python -m rl_controlbench quickstart --out runs/first
 ```
 
@@ -26,4 +26,4 @@ python -m rl_controlbench quickstart --out runs/first
 
 旧 CSV 可继续重绘，更新指标需要重新运行实验。附带的参考结果生成于 1.12.0.dev0，正式版沿用相同的评测代码和控制指标口径。
 
-[完整使用指南](https://github.com/3508723556/RL-ControlBench/blob/v1.12.0/docs/quickstart.md) · [反馈使用体验](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
+[完整使用指南](https://github.com/3508723556/RL-ControlBench/blob/main/docs/quickstart.md) · [反馈使用体验](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)

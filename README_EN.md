@@ -6,6 +6,7 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
+[![PyPI](https://img.shields.io/pypi/v/rl-controlbench)](https://pypi.org/project/rl-controlbench/)
 ![Version](https://img.shields.io/badge/version-1.12.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
@@ -13,19 +14,20 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 - Live project page: https://3508723556.github.io/RL-ControlBench/
 - Leaderboard: https://3508723556.github.io/RL-ControlBench/leaderboard.html
 - Showcase: https://3508723556.github.io/RL-ControlBench/showcase/index.html
-- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.11.0 release notes](docs/release_notes_v1.11.0.md)
+- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.12.0 release notes](docs/release_notes_v1.12.0.md)
 
 ## First CPU experiment
 
-From the current source checkout, use Python 3.10 or newer. The quickstart command is available in v1.12.0. [Download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip) to inspect the results offline.
+With Python 3.10 or newer, install from [PyPI](https://pypi.org/project/rl-controlbench/) and run these commands in any writable directory. The experiment runs on CPU without training or downloading a model.
 
 ```bash
-python -m pip install -e .
+python -m pip install rl-controlbench
 python -m rl_controlbench quickstart --out runs/first
-python examples/custom_policy.py --out runs/mine
 ```
 
-Open `runs/first/report.html` to compare PID and LQR across four delays with five matched starts. Edit [my_action](examples/custom_policy.py) to try your own controller. The custom policy example adds your controller to the comparison in `runs/mine/report.html`.
+Open `runs/first/report.html` to compare PID and LQR across four delays with five matched starts per delay.
+
+To try your own controller, [download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip) and extract it. Edit [my_action](examples/custom_policy.py), then run `python examples/custom_policy.py --out runs/mine` from the extracted directory. Open `runs/mine/report.html` to see all three controllers side by side.
 
 [See the 100-start experiment](docs/showcase/cem_randomized/report.html) · [Report feedback](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
 
@@ -48,7 +50,7 @@ pip install -e .                         # from source
 # or from GitHub Release:
 # pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/rl_controlbench-1.12.0-py3-none-any.whl
 # or pull the build-verified CPU Docker image:
-# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.11.0 --version
+# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.12.0 --version
 
 rlcb demo --out runs/demo --seeds 5      # CPU-only control benchmark (840 episodes)
 rlcb init-config --out configs           # copy bundled example YAML configs
@@ -102,7 +104,7 @@ rlcb eval-hopper --policy models/sac_hopper.zip --world-model models/world_model
 - **Continuous telemetry remains incomplete:** v1.7.0 adds action smoothness (adjacent-action delta L2), saturation, policy-forward p50/p95 latency, peak GPU memory, and heuristic high-action-variation descriptors on a 72-episode/model LIBERO Goal audit. Trajectory deviation, task progress, constraint violations, time-resolved memory/compute cost, and systematic semantic failure-mode labels are still missing; shared RTX 4090 latency is contended and not a pure inference benchmark. No cross-simulator or real-robot validation; Octo, OpenVLA, GR00T, π0.5, DreamerV3 and TD-MPC2 are not covered.
 - **Attack and defense depth:** black-box patches (12/36/72 queries, 24/32px), white-box sign-PGD and defense-aware gradient patches (SmolVLA base/Plus only; pi0 3B not backpropagated) are Goal n=12 pilots; 3-seed repeats are reported. There is no transfer/integrated attack, multi-patch joint optimization, language/poisoning/backdoor attack or certified robustness. Defense v3 remains an input purifier with frozen policy weights; it does not beat no-defense reliably, and all 21 defense pairs are non-significant after Holm correction. v1.9.0 adds policy-weight LoRA adaptation (`train-vla-lora`): v1 is a negative clean-collapse pilot, while v2/v3 preserve clean 12/12 under clean constraints and show only +1-episode, non-significant point estimates at n=12. v1.10.0's full 10-task Goal n=40 confirmation finds **0/12 significant** unit- and task-level pairs, and seed 1/2 repeats show the 3-task +1 gains do not replicate; a two-view worst-case v4 ablation also remains non-significant. v1.11.0 adds an end-to-end two-step PGD adversarial LoRA v5 and a matching full-image l_inf evaluator: v5 base falls back to identity, v5 Plus loses 3 gradient-patch episodes, and PGD-linf scores tie at 9/12 for Plus baseline/v3/v5 (n=12). Only 3 of the 10 evaluation tasks are strictly held out from LoRA training, the full 10-task run uses one adapter seed, pi0 is not covered, PGD-linf evaluation uses a fixed per-episode delta rather than per-step adaptive re-optimization, and larger-budget adversarial fine-tuning and real-robot validation remain future work.
 - **Locomotion and world models:** Walker2d (3 seeds), Ant (5 seeds) and Hopper (3 seeds) use single-architecture SAC × 10 episodes/condition; Walker2d delay-2 and Hopper seed variance remain very large. Humanoid is still a single-seed exploratory baseline (220.2-step nominal survival), with no locomotion in-model policy or locomotion MPC. The v1.7.0 long-horizon audit (h=1–100) shows nominal h=100 NMSE up to 400.97 (Humanoid) and held-out 90% ensemble-predictive coverage of only 0%–87.5%, so ensemble disagreement is not yet a reliable planning safety bound. Ant's normalization blow-up is fixed (`state_std_floor=0.05`), but its policy still degrades under obs noise 0.02 and state-noise augmentation remains negative. Cart-pole CEM/MPC reaches 4/5 nominal but remains energy-hungry and fails under 2-step delay.
-- **Engineering and community:** full VLA reproduction still requires Linux GPU, local weights and a specific environment and is not in ordinary hosted CI; environment locks and CSV-backed number checks exist. A build-verified **CPU Docker image** (core + web/interactive, without PyTorch/MuJoCo/VLA) is built in CI and published to GHCR on version tags; a GPU VLA image is not provided. Not yet on PyPI (release wheel/sdist are attached to GitHub Releases; PyPI credentials/Trusted Publisher are required). No external users, external issues/PRs, independent red-team audit or external code review yet.
+- **Engineering and community** — Full VLA reproduction requires a Linux GPU, local weights and a specific environment outside hosted CI. CI checks reported results against CSV files and builds a **CPU Docker image** with web and interactive extras. Version tags publish this image to GHCR. The project provides no GPU VLA image. Independent adoption, external contributions and independent security review remain open goals.
 - These results are reproducible baselines, not safety certification or leaderboard ground truth.
 
 ## License

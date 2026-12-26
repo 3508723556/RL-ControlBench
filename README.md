@@ -9,6 +9,7 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
+[![PyPI](https://img.shields.io/pypi/v/rl-controlbench)](https://pypi.org/project/rl-controlbench/)
 ![Version](https://img.shields.io/badge/version-1.12.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
@@ -19,18 +20,16 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 ## 三分钟上手 · CPU
 
-**[下载中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip)** · [v1.12.0 发布说明](docs/release_notes_v1.12.0.md)
-
-解压后先打开 `START_HERE.html`，无需安装就能切换延迟、查看每组初态的结果。
-
-**控制器遇到 100 ms 延迟，还能稳定跟踪目标吗？** 用 Python 3.10+ 在当前源码根目录运行以下命令。v1.12.0 提供 `quickstart`，无需 GPU、模型下载或额外训练。首次安装依赖所需时间取决于网络。
+**控制器遇到 100 ms 延迟，还能稳定跟踪目标吗？** 用 Python 3.10+ 从 [PyPI](https://pypi.org/project/rl-controlbench/) 安装，在任意可写目录运行。无需下载源码、训练模型或使用 GPU。
 
 ```bash
-python -m pip install -e .
+python -m pip install rl-controlbench
 python -m rl_controlbench quickstart --out runs/first
 ```
 
-打开 `runs/first/report.html`，对比 PID 和 LQR 在 0、50、100、150 ms 延迟下的 40 个回合。接入自己的策略只需改 [my_action](examples/custom_policy.py)，运行 `python examples/custom_policy.py --out runs/mine` 即可加入同一批初态的对照。
+打开 `runs/first/report.html`，对比 PID 和 LQR 在 0、50、100、150 ms 延迟下的 40 个回合。每档延迟使用相同的 5 组初态。
+
+**想试自己的控制器？** [下载中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip)，解压后修改 [my_action](examples/custom_policy.py)，在解压目录运行 `python examples/custom_policy.py --out runs/mine`。也可以直接打开 `START_HERE.html`，免安装查看已有结果。
 
 **先看实际结果**　双积分器在 50 ms 延迟下，固定初态的 PID 能通过。换成 100 组随机初态后，PID 通过 66 组，LQR 和 CEM 各通过 100 组。结论仅适用于本次整定、模型权重和初态分布。
 
@@ -157,7 +156,7 @@ pip install -e .
 # 或从 GitHub Release 直接安装 wheel（需联网）
 # pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/rl_controlbench-1.12.0-py3-none-any.whl
 # 或拉取 CI 构建验证的 CPU Docker 镜像（不含 PyTorch/MuJoCo/VLA GPU 栈）
-# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.11.0 --version
+# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.12.0 --version
 # 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
 # pip install --no-build-isolation -e .
 
@@ -413,6 +412,7 @@ rlcb report --run runs/demo
 - [自包含成果展示页（控制 / VLA / 世界模型实测报告）](docs/showcase/index.html)
 - [可复现基线汇总](docs/benchmark_baseline.md)
 - [可复现环境、lock 文件与结果重建指南](docs/reproducibility.md)
+- [v1.12.0 Release Notes](docs/release_notes_v1.12.0.md)
 - [v1.11.0 Release Notes](docs/release_notes_v1.11.0.md)
 - [v1.10.0 Release Notes](docs/release_notes_v1.10.0.md)
 - [v1.9.0 Release Notes](docs/release_notes_v1.9.0.md)
