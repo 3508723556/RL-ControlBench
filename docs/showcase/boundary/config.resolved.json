@@ -1,0 +1,977 @@
+{
+  "name": "delay-boundary",
+  "description": "Measure delay limits over matched starts. Compare default controllers and a fixed CEM checkpoint. Use the boundary command for optional calibration.\n",
+  "seeds": [
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408,
+    409,
+    410,
+    411,
+    412,
+    413,
+    414,
+    415,
+    416,
+    417,
+    418,
+    419,
+    420,
+    421,
+    422,
+    423,
+    424,
+    425,
+    426,
+    427,
+    428,
+    429,
+    430,
+    431,
+    432,
+    433,
+    434,
+    435,
+    436,
+    437,
+    438,
+    439,
+    440,
+    441,
+    442,
+    443,
+    444,
+    445,
+    446,
+    447,
+    448,
+    449,
+    450,
+    451,
+    452,
+    453,
+    454,
+    455,
+    456,
+    457,
+    458,
+    459,
+    460,
+    461,
+    462,
+    463,
+    464,
+    465,
+    466,
+    467,
+    468,
+    469,
+    470,
+    471,
+    472,
+    473,
+    474,
+    475,
+    476,
+    477,
+    478,
+    479,
+    480,
+    481,
+    482,
+    483,
+    484,
+    485,
+    486,
+    487,
+    488,
+    489,
+    490,
+    491,
+    492,
+    493,
+    494,
+    495,
+    496,
+    497,
+    498,
+    499
+  ],
+  "environments": [
+    {
+      "name": "double_integrator",
+      "dt": 0.05,
+      "horizon_s": 4.0,
+      "tolerance": 0.02,
+      "settle_dwell_s": 0.5,
+      "initial_state_std": [
+        0.2,
+        0.1
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "name": "pid",
+      "label": "pid_default"
+    },
+    {
+      "name": "lqr",
+      "label": "lqr_default"
+    },
+    {
+      "name": "cem",
+      "weights_path": "builtin:double_integrator"
+    },
+    {
+      "name": "pid",
+      "label": "pid_tuned",
+      "params": {
+        "kp": 0.8,
+        "ki": 0.0,
+        "kd": 0.55
+      }
+    },
+    {
+      "name": "lqr",
+      "label": "lqr_tuned",
+      "params": {
+        "q": [
+          0.64,
+          0.04
+        ],
+        "r": 1.0
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "name": "perturbation.mass=0.8__delay_steps=0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=1",
+      "delay_steps": 1,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=2",
+      "delay_steps": 2,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=3",
+      "delay_steps": 3,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=4",
+      "delay_steps": 4,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=5",
+      "delay_steps": 5,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=0.8__delay_steps=6",
+      "delay_steps": 6,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          0.8,
+          0.8
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=1",
+      "delay_steps": 1,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=2",
+      "delay_steps": 2,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=3",
+      "delay_steps": 3,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=4",
+      "delay_steps": 4,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=5",
+      "delay_steps": 5,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.0__delay_steps=6",
+      "delay_steps": 6,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=1",
+      "delay_steps": 1,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=2",
+      "delay_steps": 2,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=3",
+      "delay_steps": 3,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=4",
+      "delay_steps": 4,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=5",
+      "delay_steps": 5,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    },
+    {
+      "name": "perturbation.mass=1.2__delay_steps=6",
+      "delay_steps": 6,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {
+        "mass": [
+          1.2,
+          1.2
+        ]
+      }
+    }
+  ],
+  "sweep_factors": [
+    {
+      "key": "perturbation.mass",
+      "values": [
+        0.8,
+        1.0,
+        1.2
+      ],
+      "mode": "grid"
+    },
+    {
+      "key": "delay_steps",
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "mode": "grid"
+    }
+  ],
+  "sweep_meta": {
+    "perturbation.mass=0.8__delay_steps=0": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=1": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=2": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=3": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=4": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=5": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=0.8__delay_steps=6": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=0": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=1": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=2": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=3": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=4": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=5": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.0__delay_steps=6": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=0": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=1": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=2": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=3": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=4": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=5": [
+      "grid",
+      null
+    ],
+    "perturbation.mass=1.2__delay_steps=6": [
+      "grid",
+      null
+    ]
+  },
+  "output": {
+    "save_trajectories": false,
+    "plots": false,
+    "formats": [
+      "html"
+    ],
+    "title": null,
+    "heatmap": true,
+    "tolerances": [
+      0.02
+    ],
+    "boundary": {
+      "target": 0.9,
+      "criterion": "wilson",
+      "budget": 8,
+      "calibration_seeds": [
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309
+      ],
+      "trials": [
+        {
+          "family": "pid",
+          "candidate": "pid_0",
+          "params": {
+            "kp": 12.0,
+            "ki": 0.2,
+            "kd": 5.0
+          },
+          "passed": 44,
+          "n": 210,
+          "rmse": 0.5540803457955331,
+          "effort": 111.12371961522913,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_1",
+          "params": {
+            "kp": 2.0,
+            "ki": 0.0,
+            "kd": 1.0
+          },
+          "passed": 100,
+          "n": 210,
+          "rmse": 0.48174412259274957,
+          "effort": 62.302703657893275,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_2",
+          "params": {
+            "kp": 1.0,
+            "ki": 0.01,
+            "kd": 0.65
+          },
+          "passed": 130,
+          "n": 210,
+          "rmse": 0.4302015403088574,
+          "effort": 33.41443283490104,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_3",
+          "params": {
+            "kp": 3.0,
+            "ki": 0.05,
+            "kd": 1.25
+          },
+          "passed": 89,
+          "n": 210,
+          "rmse": 0.5440008055544941,
+          "effort": 75.95470481123527,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_4",
+          "params": {
+            "kp": 0.8,
+            "ki": 0.0,
+            "kd": 0.55
+          },
+          "passed": 141,
+          "n": 210,
+          "rmse": 0.4303041187083767,
+          "effort": 23.008955255263242,
+          "selected": true
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_5",
+          "params": {
+            "kp": 1.5,
+            "ki": 0.02,
+            "kd": 0.85
+          },
+          "passed": 110,
+          "n": 210,
+          "rmse": 0.4512583565812785,
+          "effort": 50.724404009644836,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_6",
+          "params": {
+            "kp": 4.0,
+            "ki": 0.1,
+            "kd": 1.4
+          },
+          "passed": 80,
+          "n": 210,
+          "rmse": 0.6333995700244199,
+          "effort": 86.46703424937382,
+          "selected": false
+        },
+        {
+          "family": "pid",
+          "candidate": "pid_7",
+          "params": {
+            "kp": 2.5,
+            "ki": 0.01,
+            "kd": 0.9
+          },
+          "passed": 90,
+          "n": 210,
+          "rmse": 0.6093623516003636,
+          "effort": 74.4837268573509,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_0",
+          "params": {
+            "q": [
+              10.0,
+              1.0
+            ],
+            "r": 0.2
+          },
+          "passed": 50,
+          "n": 210,
+          "rmse": 0.5898345038669602,
+          "effort": 99.69376593691749,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_1",
+          "params": {
+            "q": [
+              4.0,
+              0.3
+            ],
+            "r": 1.0
+          },
+          "passed": 100,
+          "n": 210,
+          "rmse": 0.48535335458439516,
+          "effort": 62.44295609386463,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_2",
+          "params": {
+            "q": [
+              1.0,
+              0.1
+            ],
+            "r": 1.0
+          },
+          "passed": 140,
+          "n": 210,
+          "rmse": 0.4299043784082994,
+          "effort": 33.4608264791198,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_3",
+          "params": {
+            "q": [
+              9.0,
+              0.5
+            ],
+            "r": 1.0
+          },
+          "passed": 90,
+          "n": 210,
+          "rmse": 0.5522860290134374,
+          "effort": 76.34163297974088,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_4",
+          "params": {
+            "q": [
+              0.64,
+              0.04
+            ],
+            "r": 1.0
+          },
+          "passed": 141,
+          "n": 210,
+          "rmse": 0.43025034604837453,
+          "effort": 23.040376268433707,
+          "selected": true
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_5",
+          "params": {
+            "q": [
+              2.25,
+              0.2
+            ],
+            "r": 1.0
+          },
+          "passed": 110,
+          "n": 210,
+          "rmse": 0.45369170505804113,
+          "effort": 50.9069895329807,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_6",
+          "params": {
+            "q": [
+              16.0,
+              0.7
+            ],
+            "r": 1.0
+          },
+          "passed": 80,
+          "n": 210,
+          "rmse": 0.622634593043117,
+          "effort": 86.27738322537965,
+          "selected": false
+        },
+        {
+          "family": "lqr",
+          "candidate": "lqr_7",
+          "params": {
+            "q": [
+              6.25,
+              0.05
+            ],
+            "r": 1.0
+          },
+          "passed": 90,
+          "n": 210,
+          "rmse": 0.5866580186666924,
+          "effort": 73.39404127829246,
+          "selected": false
+        }
+      ]
+    }
+  }
+}

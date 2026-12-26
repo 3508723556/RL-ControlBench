@@ -1,6 +1,6 @@
 """RL-ControlBench: reproducible robustness evaluation for control policies."""
 
-__version__ = "1.13.0"
+__version__ = "1.14.0"
 
 from .envs import ENV_REGISTRY, make_env
 

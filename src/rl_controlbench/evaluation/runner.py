@@ -18,6 +18,7 @@ from ..envs import ControlEnv, make_env
 from ..robustness import RobustControlEnv
 from ..utils import dumps_json, utc_now
 from .aggregation import summarize_episodes
+from .boundary import diagnose_rollout
 from .config import ExperimentConfig
 from .evaluator import run_episode
 from .sensitivity import terminal_window, validate_grid
@@ -145,6 +146,11 @@ def run_experiment(
                     record = run_episode(wrapper, policy, ep_seed, metadata=base_metadata)
                     if sensitivity:
                         record.metadata.update(terminal_window(env, record.trajectory["error"]))
+                    if "boundary" in config.output:
+                        record.metadata.update(diagnose_rollout(
+                            record.trajectory["error"], record.metrics, env.dt,
+                            env.tolerance, env.settle_dwell_s,
+                        ))
                 finally:
                     wrapper.close()
                 traj_key = (

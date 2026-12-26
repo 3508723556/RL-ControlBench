@@ -67,6 +67,19 @@ def _build_parser() -> argparse.ArgumentParser:
     p_sens.add_argument("--overwrite", action="store_true")
     p_sens.set_defaults(func=_cmd_sensitivity)
 
+    p_bound = sub.add_parser("boundary", help="Scan all delay steps and locate empirical failure boundaries")
+    p_bound.add_argument("--out", type=Path, default=Path("runs/boundary"))
+    p_bound.add_argument("--config", type=Path, help="Single-plant delay × parameter grid YAML")
+    p_bound.add_argument("--seeds", type=int, help="Held-out starts, consecutive from first configured seed")
+    p_bound.add_argument("--min-success", type=float, default=0.90, help="Target fraction in (0, 1]")
+    p_bound.add_argument("--criterion", choices=["observed", "wilson"], default="observed")
+    p_bound.add_argument("--max-delay-steps", type=int, help="Built-in grid only, inclusive (default 6)")
+    p_bound.add_argument("--mass-factors", type=float, nargs="+", help="Built-in mass multipliers")
+    p_bound.add_argument("--tolerance", type=float, help="Tracking tolerance in plant units")
+    p_bound.add_argument("--tune-budget", type=int, help="Candidates per PID/LQR family (0–8, built-in 4, custom 0)")
+    p_bound.add_argument("--tune-seeds", type=int, default=5, help="Disjoint calibration starts per cell")
+    p_bound.set_defaults(func=_cmd_boundary)
+
     p_demo = sub.add_parser("demo", help="Run the built-in robustness demonstration")
     p_demo.add_argument("--out", type=Path, default=Path("runs/demo"))
     p_demo.add_argument("--seeds", type=int, default=5)
@@ -441,6 +454,19 @@ def _cmd_sensitivity(args) -> int:
     result = run_experiment(config, args.out, overwrite=args.overwrite)
     _print_run_summary(result)
     print(f"Open heatmap: {(result.run_dir / 'sensitivity.html').resolve()}")
+    return 0
+
+
+def _cmd_boundary(args) -> int:
+    from .evaluation.boundary import run_boundary
+
+    result = run_boundary(
+        args.out, config_path=args.config, seeds=args.seeds, target=args.min_success,
+        criterion=args.criterion, max_delay_steps=args.max_delay_steps, mass_factors=args.mass_factors,
+        tolerance=args.tolerance, budget=args.tune_budget, tune_seeds=args.tune_seeds,
+    )
+    _print_run_summary(result)
+    print(f"Open boundary report: {(result.run_dir / 'boundary.html').resolve()}")
     return 0
 
 

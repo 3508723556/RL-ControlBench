@@ -225,7 +225,7 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-134%20passed" in readme, "README tests badge is not 134")
+    require("tests-148%20passed" in readme, "README tests badge is not 148")
     control = pd.read_csv(SHOW / "control_demo" / "summary.csv")
     fixed = control["sampling"].eq("fixed")
     require(len(control) == 168 and int(fixed.sum()) == 120, "unexpected control sampling design")
@@ -269,7 +269,7 @@ def check() -> list[str]:
             require((low.ge(0) & high.le(1) & frame[f"{rate}_mean"].between(low, high)).all(),
                     f"invalid {rate} interval in control showcase")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
-    require(template_count == 20, f"expected 20 bundled templates, found {template_count}")
+    require(template_count == 21, f"expected 21 bundled templates, found {template_count}")
     grid = pd.read_csv(SHOW / "sensitivity" / "episodes.csv", float_precision="round_trip")
     scores = pd.read_csv(SHOW / "sensitivity" / "sensitivity.csv")
     require(len(grid) == 6000 and set(grid.seed) == set(range(200, 300)),
@@ -297,6 +297,43 @@ def check() -> list[str]:
         counts = " | ".join(map(str, rows.n_success))
         require(f"| {label} | {counts} | {rows.rmse_mean.iloc[0]:.4f} | "
                 f"{rows.control_energy_mean.iloc[0]:.2f} |" in notes, f"incorrect figures for {policy}")
+
+    scan = SHOW / "boundary"
+    calibration = pd.read_csv(scan / "calibration" / "episodes.csv")
+    evaluation = pd.read_csv(scan / "episodes.csv")
+    cells = pd.read_csv(scan / "boundary_points.csv")
+    limits = pd.read_csv(scan / "boundaries.csv")
+    trials = pd.read_csv(scan / "tuning.csv")
+    require(len(calibration) == 3360 and set(calibration.seed) == set(range(300, 310))
+            and len(evaluation) == 10500 and set(evaluation.seed) == set(range(400, 500)),
+            "unexpected calibration or evaluation sample")
+    for frame in (calibration, evaluation):
+        require(frame.groupby("seed").initial_state.nunique().eq(1).all()
+                and not frame.duplicated(keys + ["seed"]).any(), "boundary samples must be paired")
+    require(not set(evaluation.initial_state).intersection(calibration.initial_state)
+            and evaluation.initial_state.nunique() == 100, "boundary holdout must be independent")
+    require(len(trials) == 16 and trials.n.eq(210).all()
+            and trials.set_index("candidate").passed.sort_index().equals(calibration.groupby("policy").success.sum())
+            and set(trials.loc[trials.selected, "candidate"]) == {"pid_4", "lqr_4"}
+            and trials.loc[trials.selected, "passed"].eq(141).all(), "incorrect calibration scores")
+    require(len(cells) == 105 and cells.n.eq(100).all()
+            and cells.set_index(keys).n_success.sort_index().equals(evaluation.groupby(keys).success.sum())
+            and cells.filter(like="mode_").sum(axis=1).eq(cells.n).all()
+            and cells.mode_success.eq(cells.n_success).all(), "invalid boundary counts")
+    require(cells.status.eq("pass").eq(cells.success_ci95_low.ge(.9)).all()
+            and cells.status.eq("fail").eq(cells.success_ci95_high.lt(.9)).all(), "incorrect Wilson status")
+    require(len(limits) == 15 and limits.criterion.eq("wilson").all() and limits.target.eq(.9).all()
+            and limits.first_fail_ms.eq(limits.prefix_limit_ms + 50).all()
+            and not limits.reentry.any(), "incorrect delay limits")
+    notes = (ROOT / "docs" / "boundary.md").read_text(encoding="utf-8")
+    for policy, label in [("pid_default", "默认 PID"), ("lqr_default", "默认 LQR"), ("cem", "固定 CEM"),
+                          ("pid_tuned", "整定 PID（PD）"), ("lqr_tuned", "整定 LQR")]:
+        rows = limits.loc[limits.policy.eq(policy)].sort_values("value")
+        passed = cells.loc[cells.policy.eq(policy) & cells.status.eq("pass")].groupby("value").delay_ms.max()
+        require(rows.prefix_limit_ms.tolist() == passed.tolist() and len(rows) == 3,
+                f"unexpected passing grid for {policy}")
+        values = " | ".join(map(str, rows.prefix_limit_ms.astype(int)))
+        require(f"| {label} | {values} |" in notes, f"incorrect delay limits for {policy}")
 
     lora_dir = SHOW / "vla_lora_policy_defense"
     lora_train_path = lora_dir / "training_summary.csv"

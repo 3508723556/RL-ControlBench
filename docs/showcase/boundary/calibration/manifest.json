@@ -1,0 +1,32 @@
+{
+  "experiment": "calibration",
+  "description": "Equal candidate and rollout budgets. Calibration only.",
+  "rl_controlbench_version": "1.14.0",
+  "control_metrics_version": 2,
+  "custom_policies": [],
+  "cem_weights_sha256": {},
+  "sampling_groups": {
+    "randomized": 336
+  },
+  "created_utc": "2026-12-26T09:00:05+00:00",
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "seed_list": [
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    308,
+    309
+  ],
+  "n_episodes": 3360,
+  "n_environments": 1,
+  "n_policies": 16,
+  "n_conditions": 21,
+  "config_sha256": "eba4f02dfe791b9794f1a2001e5deadc0300856e7da01b9e2623315e0d1d58e3",
+  "outputs": []
+}

@@ -1,0 +1,30 @@
+name: delay-boundary
+description: >
+  Measure delay limits over matched starts. Compare default controllers and
+  a fixed CEM checkpoint. Use the boundary command for optional calibration.
+seed: 400
+n_seeds: 5
+environments:
+  - name: double_integrator
+    dt: 0.05
+    horizon_s: 4.0
+    tolerance: 0.02
+    settle_dwell_s: 0.5
+    initial_state_std: [0.2, 0.1]
+policies:
+  - name: pid
+    label: pid_default
+  - name: lqr
+    label: lqr_default
+  - name: cem
+    weights_path: "builtin:double_integrator"
+sweep:
+  mode: grid
+  factors:
+    perturbation.mass: [0.8, 1.0, 1.2]
+    delay_steps: [0, 1, 2, 3, 4, 5, 6]
+output:
+  formats: [html]
+  save_trajectories: false
+  plots: false
+  heatmap: true

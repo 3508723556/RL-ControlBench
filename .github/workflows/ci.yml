@@ -37,6 +37,9 @@ jobs:
           .venv/bin/python -m rl_controlbench quickstart --out runs/first
           .venv/bin/python -m rl_controlbench sensitivity --seeds 1 --out runs/grid
           test -s runs/grid/sensitivity.html && test -s runs/grid/plots/sensitivity.pdf
+          .venv/bin/python -m rl_controlbench boundary --seeds 1 --tune-seeds 1 --tune-budget 2 --max-delay-steps 2 --out runs/boundary
+          test -s runs/boundary/boundary.html && test -s runs/boundary/plots/boundary.pdf
+          test -s boundary/boundaries.csv && test -s configs/boundary.yaml
           .venv/bin/python examples/custom_policy.py --out runs/mine
           test -s runs/first/report.html && test -s runs/mine/report.html
 

@@ -83,10 +83,11 @@ def main() -> None:
     with ZipFile(args.out, "x", compression=ZIP_DEFLATED) as archive:
         archive.writestr("START_HERE.html", page)
         archive.write(args.wheel, args.wheel.name)
-        archive.write(ROOT / "src/rl_controlbench/templates/sensitivity.yaml", "configs/sensitivity.yaml")
-        for path in sorted((REFERENCE.parent / "sensitivity").rglob("*")):
-            if path.is_file():
-                archive.write(path, path.relative_to(REFERENCE.parent).as_posix())
+        for topic in ("sensitivity", "boundary"):
+            archive.write(ROOT / f"src/rl_controlbench/templates/{topic}.yaml", f"configs/{topic}.yaml")
+            for path in sorted((REFERENCE.parent / topic).rglob("*")):
+                if path.is_file():
+                    archive.write(path, path.relative_to(REFERENCE.parent).as_posix())
         for path in FILES:
             archive.write(ROOT / path, path)
         for source, dest in [(REFERENCE, "reference"), (REFERENCE.parent / "pd_holdout", "holdout")]:

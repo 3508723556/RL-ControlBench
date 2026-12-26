@@ -7,6 +7,7 @@ include models/cem_double_integrator.npz
 recursive-include src/rl_controlbench/assets *.npz
 recursive-include src/rl_controlbench/templates *.yaml *.html
 recursive-include docs/showcase/sensitivity *.csv *.html *.json *.png *.pdf
+recursive-include docs/showcase/boundary *.csv *.html *.json *.png *.pdf
 include scripts/build_trial.py scripts/trial.html
 recursive-include docs/showcase/cem_randomized *.csv *.html *.json
 recursive-include docs/showcase/pd_holdout *.csv *.html *.json

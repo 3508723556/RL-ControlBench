@@ -4,10 +4,10 @@
 
 ## 1. 先跑通一个小实验
 
-建议在新的 Python 3.10+ 虚拟环境中使用 [PyPI 正式版](https://pypi.org/project/rl-controlbench/1.13.0/)。在任意可写目录打开终端，无需下载源码。
+建议在新的 Python 3.10+ 虚拟环境中使用 [PyPI 正式版](https://pypi.org/project/rl-controlbench/1.14.0/)。在任意可写目录打开终端，无需下载源码。
 
 ```bash
-python -m pip install rl-controlbench==1.13.0
+python -m pip install rl-controlbench==1.14.0
 python -m rl_controlbench --version
 python -m rl_controlbench quickstart --out runs/first
 ```
@@ -15,6 +15,14 @@ python -m rl_controlbench quickstart --out runs/first
 终端应输出 `Episodes: 40 | Summary rows: 8`。用浏览器打开 `runs/first/report.html`。每个延迟步长为 50 ms，在 **Success by condition** 中找到 `delay_steps=2`，与 `delay_steps=0` 比较。看完成功率，再比较均方根误差 RMSE。
 
 如果本机没有 `python` 命令，Windows 可试 `py`，macOS 或 Linux 可试 `python3`。安装依赖和运行实验请使用同一解释器。已有结果默认受保护，重跑时换一个输出目录即可。
+
+### 找到控制器第一次未达标的位置
+
+```bash
+python -m rl_controlbench boundary --out runs/limits
+```
+
+打开 `runs/limits/boundary.html`，选质量倍率 1×，点击 CEM。查看从零开始连续达标的最后一档，再点下一格看误差表现。默认用 5 组评测初态快速试跑。要复现 100 组初态和 Wilson 判据的公开结果，请看[失效边界实验](boundary.md)。
 
 ### 只用安装包试一次热力图
 
@@ -26,7 +34,7 @@ python -m rl_controlbench sensitivity --out runs/grid
 
 ## 2. 让你的控制器参加同一场对照
 
-第 2–4 步需要额外的示例脚本、配置和 CEM 权重。[下载 v1.13.0 中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/RL-ControlBench-1.13.0-trial.zip)并解压，进入包含 `START_HERE.html` 的目录，沿用上一步的 Python 环境。已有对应版本源码的用户也可以在仓库根目录运行。
+第 2–4 步需要额外的示例脚本、配置和 CEM 权重。[下载 v1.14.0 中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.14.0/RL-ControlBench-1.14.0-trial.zip)并解压，进入包含 `START_HERE.html` 的目录，沿用上一步的 Python 环境。已有对应版本源码的用户也可以在仓库根目录运行。
 
 ```bash
 python examples/custom_policy.py --out runs/mine

@@ -48,6 +48,11 @@ summary{cursor:pointer;color:#005b74}code{font-family:Consolas,monospace}
 <pre><code>python -m pip install ./{{wheel}}
 python -m rl_controlbench quickstart --out runs/first</code></pre>
 <p>打开 <code>runs/first/report.html</code>。这次用 5 组配对初态跑 PID 和 LQR，共 40 回合，适合确认环境可用。</p>
+<h2>执行延迟到哪一档会失败？</h2>
+<p><a href="boundary/boundary.html">打开 10,500 回合的失效边界报告</a>。选 1× 质量，点击整定 LQR，对照 200 ms 和 250 ms 两格。将质量改为 0.8× 再试一次。</p>
+<pre><code>python -m rl_controlbench boundary --out runs/limits</code></pre>
+<p>打开 <code>runs/limits/boundary.html</code>。上面的试跑按 5 组初态的实测通过率判断。复现完整报告时，请改用下方命令。结论只覆盖采样点。</p>
+<pre><code>python -m rl_controlbench boundary --seeds 100 --tune-budget 8 --tune-seeds 10 --min-success 0.9 --criterion wilson --out runs/full</code></pre>
 <h2>误差容差会改变通过率吗？</h2>
 <p><a href="sensitivity/sensitivity.html">打开 6,000 回合的交互热力图</a>。选 CEM、质量倍率 1×、延迟 100 ms，在 0.02 m 和 0.01 m 之间切换。观察同一批轨迹的通过率。</p>
 <pre><code>python -m rl_controlbench sensitivity --out runs/grid</code></pre>

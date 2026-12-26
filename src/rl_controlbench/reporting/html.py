@@ -78,6 +78,8 @@ def write_html_report(run_dir: Path, config, summary: pd.DataFrame, manifest: di
         f"<p>{html.escape(config.description or 'Reproducible robustness evaluation of control policies.')}</p>",
         f"<div class='note'>{note}</div>",
     ]
+    if "boundary_html" in manifest.get("outputs", {}):
+        parts.append("<p><a href='boundary.html'>Explore failure boundaries · 查看失效边界与整定结果</a></p>")
     if "sensitivity_html" in manifest.get("outputs", {}):
         parts.append("<p><a href='sensitivity.html'>Explore the sensitivity heatmap · 查看鲁棒性热力图</a></p>")
     heading = "First grid condition" if any(f.mode == "grid" for f in config.sweep_factors) else "Baseline comparison"

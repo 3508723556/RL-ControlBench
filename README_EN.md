@@ -7,16 +7,20 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
 [![PyPI](https://img.shields.io/pypi/v/rl-controlbench)](https://pypi.org/project/rl-controlbench/)
-![Version](https://img.shields.io/badge/version-1.13.0-blue)
+![Version](https://img.shields.io/badge/version-1.14.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 
 - Live project page: https://3508723556.github.io/RL-ControlBench/
 - Leaderboard: https://3508723556.github.io/RL-ControlBench/leaderboard.html
 - Showcase: https://3508723556.github.io/RL-ControlBench/showcase/index.html
-- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.13.0 release notes](docs/release_notes_v1.13.0.md)
+- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.14.0 release notes](docs/release_notes_v1.14.0.md)
 
 ## First CPU experiment
+
+[Explore the delay limits](https://3508723556.github.io/RL-ControlBench/showcase/boundary/boundary.html) · [Boundary table](docs/showcase/boundary/boundaries.csv) · [Protocol](docs/boundary.md)
+
+Run `python -m rl_controlbench boundary --out runs/limits` and open `runs/limits/boundary.html`. The quick run uses observed rates on five starts. The published example uses 100 held-out starts and requires a per-cell 95% Wilson lower bound of at least 90%. At nominal mass the last consecutive passing delays were 0, 50 and 100 ms for default PID, default LQR and fixed CEM. After calibration, PD (PID with zero integral gain) and LQR both passed through 200 ms and failed at 250 ms. The scan covers a discrete grid only.
 
 [Explore the sensitivity heatmap](https://3508723556.github.io/RL-ControlBench/showcase/sensitivity/sensitivity.html) · [Experiment design](docs/sensitivity.md)
 
@@ -31,7 +35,7 @@ python -m rl_controlbench quickstart --out runs/first
 
 Open `runs/first/report.html` to compare PID and LQR across four delays with five matched starts per delay.
 
-To try your own controller, [download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/RL-ControlBench-1.13.0-trial.zip) and extract it. Edit [my_action](examples/custom_policy.py), then run `python examples/custom_policy.py --out runs/mine` from the extracted directory. Open `runs/mine/report.html` to see all three controllers side by side.
+To try your own controller, [download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.14.0/RL-ControlBench-1.14.0-trial.zip) and extract it. Edit [my_action](examples/custom_policy.py), then run `python examples/custom_policy.py --out runs/mine` from the extracted directory. Open `runs/mine/report.html` to see all three controllers side by side.
 
 [See the 100-start experiment](docs/showcase/cem_randomized/report.html) · [Report feedback](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
 
@@ -52,9 +56,9 @@ At 50 ms, PID succeeded on 66 of 100 sampled initial states, while LQR and the i
 ```bash
 pip install -e .                         # from source
 # or from GitHub Release:
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/rl_controlbench-1.13.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.14.0/rl_controlbench-1.14.0-py3-none-any.whl
 # or pull the build-verified CPU Docker image:
-# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.13.0 --version
+# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.14.0 --version
 
 rlcb demo --out runs/demo --seeds 5      # CPU-only control benchmark (840 episodes)
 rlcb init-config --out configs           # copy bundled example YAML configs

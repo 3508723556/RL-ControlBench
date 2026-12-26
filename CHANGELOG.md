@@ -2,6 +2,12 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.14.0] - 2026-12-26
+
+- Added `rlcb boundary` to scan delay steps against a second factor. It distinguishes the first interruption, first confirmed failure, later recoveries and the end of a scan.
+- Added optional calibration of PID and LQR on separate seeds, observed or Wilson decisions, and episode-level failure descriptions.
+- Published an offline report, CSV and JSON data, and PNG and PDF figures for 3,360 calibration and 10,500 evaluation episodes. Existing metric definitions are unchanged.
+
 ## [1.13.0] - 2026-12-26
 
 - Added `rlcb sensitivity` for paired two-factor grids, multi-tolerance rescoring and offline heatmaps with CSV, PNG and PDF export.

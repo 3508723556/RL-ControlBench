@@ -1,0 +1,36 @@
+env,policy,factor,delay_ms,target,criterion,sampled_values,states,passing_bands
+double_integrator,pid_default,perturbation.mass,0.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,pid_default,perturbation.mass,50.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_default,perturbation.mass,100.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_default,perturbation.mass,150.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_default,perturbation.mass,200.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_default,perturbation.mass,250.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_default,perturbation.mass,300.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_default,perturbation.mass,0.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,lqr_default,perturbation.mass,50.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""pass"", ""pass""]","[[1.0, 1.2]]"
+double_integrator,lqr_default,perturbation.mass,100.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_default,perturbation.mass,150.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_default,perturbation.mass,200.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_default,perturbation.mass,250.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_default,perturbation.mass,300.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,cem,perturbation.mass,0.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,cem,perturbation.mass,50.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,cem,perturbation.mass,100.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,cem,perturbation.mass,150.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""pass""]","[[1.2, 1.2]]"
+double_integrator,cem,perturbation.mass,200.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,cem,perturbation.mass,250.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,cem,perturbation.mass,300.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_tuned,perturbation.mass,0.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,pid_tuned,perturbation.mass,50.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,pid_tuned,perturbation.mass,100.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,pid_tuned,perturbation.mass,150.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,pid_tuned,perturbation.mass,200.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""pass"", ""pass""]","[[1.0, 1.2]]"
+double_integrator,pid_tuned,perturbation.mass,250.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,pid_tuned,perturbation.mass,300.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_tuned,perturbation.mass,0.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,lqr_tuned,perturbation.mass,50.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,lqr_tuned,perturbation.mass,100.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,lqr_tuned,perturbation.mass,150.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""pass"", ""pass"", ""pass""]","[[0.8, 1.2]]"
+double_integrator,lqr_tuned,perturbation.mass,200.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""pass"", ""pass""]","[[1.0, 1.2]]"
+double_integrator,lqr_tuned,perturbation.mass,250.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]
+double_integrator,lqr_tuned,perturbation.mass,300.0,0.9,wilson,"[0.8, 1.0, 1.2]","[""fail"", ""fail"", ""fail""]",[]

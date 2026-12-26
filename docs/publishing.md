@@ -1,8 +1,8 @@
 ﻿# 打包与发布说明（PyPI / GitHub Release）
 
-## v1.13.0 发行文件
+## v1.14.0 发行文件
 
-[GitHub Release](https://github.com/3508723556/RL-ControlBench/releases/tag/v1.13.0) 提供 wheel、源码包、中文试用包和校验清单。用 `python -m rl_controlbench sensitivity --seeds 100 --out runs/grid` 验证安装后的独立运行，再对照[参考数据](showcase/sensitivity/sensitivity.csv)。
+[GitHub Release](https://github.com/3508723556/RL-ControlBench/releases/tag/v1.14.0) 提供 wheel、源码包、中文试用包和校验清单。用 `python -m rl_controlbench boundary --seeds 100 --tune-budget 8 --tune-seeds 10 --min-success 0.9 --criterion wilson --out runs/limits` 验证安装后的独立运行，再对照[参考数据](showcase/boundary/boundaries.csv)。
 
 ## v1.12.0 历史发行文件
 
@@ -16,7 +16,7 @@
 
 ```bash
 python -m pip wheel --no-deps . --wheel-dir runs/trial-build
-python scripts/build_trial.py --wheel runs/trial-build/rl_controlbench-1.13.0-py3-none-any.whl --out runs/trial-build/rlcb-trial.zip
+python scripts/build_trial.py --wheel runs/trial-build/rl_controlbench-1.14.0-py3-none-any.whl --out runs/trial-build/rlcb-trial.zip
 ```
 
 解压后打开 `START_HERE.html`。试用包生成器默认保护同名 ZIP，重建时请换一个文件名。分享前可使用干净环境按页面指引复现，确认输出包含 40、60、1,200 和 1,600 回合。公开版本与开发版命令有差异，发布前请核对版本号和变更记录。
@@ -31,15 +31,15 @@ python -m twine check dist/*
 
 产物应为：
 
-- `dist/rl_controlbench-1.13.0-py3-none-any.whl`
-- `dist/rl_controlbench-1.13.0.tar.gz`
+- `dist/rl_controlbench-1.14.0-py3-none-any.whl`
+- `dist/rl_controlbench-1.14.0.tar.gz`
 
 在干净虚拟环境中验证 wheel：
 
 ```bash
 python -m venv /tmp/rlcb-check
 source /tmp/rlcb-check/bin/activate     # Windows: .venv\Scripts\activate
-pip install dist/rl_controlbench-1.13.0-py3-none-any.whl
+pip install dist/rl_controlbench-1.14.0-py3-none-any.whl
 rlcb --version
 rlcb list
 ```
@@ -49,15 +49,15 @@ wheel 包含内置 YAML 模板、热力图模板及双积分器 CEM 权重。用
 ## 从 GitHub Release 安装
 
 ```bash
-pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/rl_controlbench-1.13.0-py3-none-any.whl
+pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.14.0/rl_controlbench-1.14.0-py3-none-any.whl
 ```
 
 ## 从 GHCR 拉取 CPU Docker 镜像
 
 ```bash
-docker pull ghcr.io/3508723556/rl-controlbench:v1.13.0
-docker run --rm ghcr.io/3508723556/rl-controlbench:v1.13.0 --version
-docker run --rm --entrypoint sh ghcr.io/3508723556/rl-controlbench:v1.13.0 \
+docker pull ghcr.io/3508723556/rl-controlbench:v1.14.0
+docker run --rm ghcr.io/3508723556/rl-controlbench:v1.14.0 --version
+docker run --rm --entrypoint sh ghcr.io/3508723556/rl-controlbench:v1.14.0 \
   -c "rlcb init-config --out /tmp/configs && rlcb validate --config /tmp/configs/demo.yaml"
 ```
 
@@ -75,12 +75,12 @@ docker run --rm --entrypoint sh ghcr.io/3508723556/rl-controlbench:v1.13.0 \
 | Workflow name | `publish-pypi.yml` |
 | Environment name | `pypi` |
 
-先验证 CI 结果和 GitHub Release 中的 SHA256SUMS.txt。选择 [Publish verified release to PyPI](https://github.com/3508723556/RL-ControlBench/actions/workflows/publish-pypi.yml)，手动运行并选择已发布的版本标签（例如 `v1.13.0`）。普通推送与标签创建均不会触发 PyPI 上传。工作流校验 wheel 和源码包后，将原文件交给受限的发布任务。无需在仓库中保存长期令牌。
+先验证 CI 结果和 GitHub Release 中的 SHA256SUMS.txt。选择 [Publish verified release to PyPI](https://github.com/3508723556/RL-ControlBench/actions/workflows/publish-pypi.yml)，手动运行并选择已发布的版本标签（例如 `v1.14.0`）。普通推送与标签创建均不会触发 PyPI 上传。工作流校验 wheel 和源码包后，将原文件交给受限的发布任务。无需在仓库中保存长期令牌。
 
 发布后在新的虚拟环境中验证。
 
 ```bash
-python -m pip install --index-url https://pypi.org/simple rl-controlbench==1.13.0
+python -m pip install --index-url https://pypi.org/simple rl-controlbench==1.14.0
 python -m rl_controlbench quickstart --out runs/index-check
 ```
 

@@ -40,6 +40,12 @@ def build_outputs(run_dir: str | Path, config: ExperimentConfig | None = None) -
 
         scores = summarize_sensitivity(config, episodes)
         outputs.update(write_sensitivity(run_path, config, scores))
+        if "boundary" in config.output:
+            from .boundary import summarize_boundaries
+            from ..reporting.boundary import write_boundaries
+
+            tables = summarize_boundaries(config, scores, episodes)
+            outputs.update(write_boundaries(run_path, config, *tables))
     if config.output.get("plots", True):
         outputs.update(generate_all_plots(run_path, config, summary, episodes))
     plot_paths = {name: rel for name, rel in outputs.items()
