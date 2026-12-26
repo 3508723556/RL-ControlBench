@@ -59,6 +59,14 @@ def _build_parser() -> argparse.ArgumentParser:
     p_quick.add_argument("--overwrite", action="store_true")
     p_quick.set_defaults(func=_cmd_quickstart)
 
+    p_sens = sub.add_parser("sensitivity", help="Compare controller success across a two-factor grid")
+    p_sens.add_argument("--config", type=Path, help="Two-factor grid YAML (default: mass vs delay)")
+    p_sens.add_argument("--seeds", type=int, help="Number of starts from the first configured seed")
+    p_sens.add_argument("--tolerances", type=float, nargs="+", help="Positive absolute tracking errors in plant units")
+    p_sens.add_argument("--out", type=Path, default=Path("runs/sensitivity"))
+    p_sens.add_argument("--overwrite", action="store_true")
+    p_sens.set_defaults(func=_cmd_sensitivity)
+
     p_demo = sub.add_parser("demo", help="Run the built-in robustness demonstration")
     p_demo.add_argument("--out", type=Path, default=Path("runs/demo"))
     p_demo.add_argument("--seeds", type=int, default=5)
@@ -413,6 +421,26 @@ def _cmd_quickstart(args) -> int:
     result = run_experiment(build_quickstart_config(), args.out, overwrite=args.overwrite)
     _print_run_summary(result)
     print(f"Open report: {(result.run_dir / 'report.html').resolve()}")
+    return 0
+
+
+def _cmd_sensitivity(args) -> int:
+    path = args.config or Path(__file__).parent / "templates" / "sensitivity.yaml"
+    config = load_config(path)
+    if args.seeds is not None:
+        if args.seeds < 1:
+            raise ValueError("--seeds must be positive")
+        start = config.seeds[0]
+        config.seeds = list(range(start, start + args.seeds))
+    if args.tolerances is not None:
+        config.output["tolerances"] = args.tolerances
+    config.output.setdefault("tolerances", [0.01, 0.02, 0.03, 0.05])
+    config.output.setdefault("heatmap", True)
+    if "html" not in config.output["formats"]:
+        config.output["formats"].append("html")
+    result = run_experiment(config, args.out, overwrite=args.overwrite)
+    _print_run_summary(result)
+    print(f"Open heatmap: {(result.run_dir / 'sensitivity.html').resolve()}")
     return 0
 
 

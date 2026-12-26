@@ -77,8 +77,11 @@ def write_html_report(run_dir: Path, config, summary: pd.DataFrame, manifest: di
         f"{manifest.get('n_episodes', 0)} episodes</p>",
         f"<p>{html.escape(config.description or 'Reproducible robustness evaluation of control policies.')}</p>",
         f"<div class='note'>{note}</div>",
-        "<h2>Baseline comparison</h2>", f"<div class='scroll'>{table_html}</div>", details,
     ]
+    if "sensitivity_html" in manifest.get("outputs", {}):
+        parts.append("<p><a href='sensitivity.html'>Explore the sensitivity heatmap · 查看鲁棒性热力图</a></p>")
+    heading = "First grid condition" if any(f.mode == "grid" for f in config.sweep_factors) else "Baseline comparison"
+    parts.extend([f"<h2>{heading}</h2>", f"<div class='scroll'>{table_html}</div>", details])
     if plot_paths:
         parts.append("<h2>Figures</h2>")
     for name in sorted(plot_paths):

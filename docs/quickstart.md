@@ -1,13 +1,13 @@
 # 第一次用 RL-ControlBench
 
-给控制器加 100 ms 的执行延迟，看看它还能不能跟踪目标。全程使用 CPU，运行时无需下载模型。下面的 `quickstart` 和自定义策略对照需要 1.12.0 或更新版本。v1.11.0 用户仍可通过 `python -m rl_controlbench demo` 运行旧基准。
+给控制器加 100 ms 的执行延迟，看看它还能不能跟踪目标。全程使用 CPU，运行时无需下载模型。下面的 `quickstart` 和自定义策略对照从 v1.12.0 开始提供。v1.11.0 用户仍可通过 `python -m rl_controlbench demo` 运行旧基准。
 
 ## 1. 先跑通一个小实验
 
-建议在新的 Python 3.10+ 虚拟环境中使用 [PyPI 正式版](https://pypi.org/project/rl-controlbench/1.12.0/)。在任意可写目录打开终端，无需下载源码。
+建议在新的 Python 3.10+ 虚拟环境中使用 [PyPI 正式版](https://pypi.org/project/rl-controlbench/1.13.0/)。在任意可写目录打开终端，无需下载源码。
 
 ```bash
-python -m pip install rl-controlbench==1.12.0
+python -m pip install rl-controlbench==1.13.0
 python -m rl_controlbench --version
 python -m rl_controlbench quickstart --out runs/first
 ```
@@ -16,9 +16,17 @@ python -m rl_controlbench quickstart --out runs/first
 
 如果本机没有 `python` 命令，Windows 可试 `py`，macOS 或 Linux 可试 `python3`。安装依赖和运行实验请使用同一解释器。已有结果默认受保护，重跑时换一个输出目录即可。
 
+### 只用安装包试一次热力图
+
+```bash
+python -m rl_controlbench sensitivity --out runs/grid
+```
+
+打开 `runs/grid/sensitivity.html`，选 CEM、质量倍率 1× 和执行延迟 100 ms。在 0.02 m 与 0.01 m 间切换，比较 CEM 和示例 PD。默认 5 组初态用于试跑。复现完整数据、修改第二个扰动或换容差请看[敏感性分析](sensitivity.md)。
+
 ## 2. 让你的控制器参加同一场对照
 
-第 2–4 步需要额外的示例脚本、配置和 CEM 权重。[下载 v1.12.0 中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip)并解压，进入包含 `START_HERE.html` 的目录，沿用上一步的 Python 环境。已有对应版本源码的用户也可以在仓库根目录运行。
+第 2–4 步需要额外的示例脚本、配置和 CEM 权重。[下载 v1.13.0 中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/RL-ControlBench-1.13.0-trial.zip)并解压，进入包含 `START_HERE.html` 的目录，沿用上一步的 Python 环境。已有对应版本源码的用户也可以在仓库根目录运行。
 
 ```bash
 python examples/custom_policy.py --out runs/mine

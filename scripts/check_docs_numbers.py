@@ -225,7 +225,7 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-122%20passed" in readme, "README tests badge is not 122")
+    require("tests-134%20passed" in readme, "README tests badge is not 134")
     control = pd.read_csv(SHOW / "control_demo" / "summary.csv")
     fixed = control["sampling"].eq("fixed")
     require(len(control) == 168 and int(fixed.sum()) == 120, "unexpected control sampling design")
@@ -269,7 +269,34 @@ def check() -> list[str]:
             require((low.ge(0) & high.le(1) & frame[f"{rate}_mean"].between(low, high)).all(),
                     f"invalid {rate} interval in control showcase")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
-    require(template_count == 19, f"expected 19 bundled templates, found {template_count}")
+    require(template_count == 20, f"expected 20 bundled templates, found {template_count}")
+    grid = pd.read_csv(SHOW / "sensitivity" / "episodes.csv", float_precision="round_trip")
+    scores = pd.read_csv(SHOW / "sensitivity" / "sensitivity.csv")
+    require(len(grid) == 6000 and set(grid.seed) == set(range(200, 300)),
+            "sensitivity grid must use 100 starts and 6000 episodes")
+    require(grid.groupby("seed").initial_state.nunique().eq(1).all()
+            and grid.initial_state.nunique() == 100
+            and not set(grid.initial_state).intersection(pd.concat([paired, holdout]).initial_state),
+            "sensitivity starts must be paired and distinct from both earlier sets")
+    require(len(scores) == 240 and scores.n.eq(100).all() and scores.n_effective.eq(100).all(),
+            "expected 60 cells and four tolerance levels")
+    keys = ["policy", "condition"]
+    for tol in (.01, .02, .03, .05):
+        flags = ~grid.fell & ~grid.diverged & grid.dwell_peak_abs_error.le(tol + 1e-12)
+        counted = grid.assign(passed=flags).groupby(keys).passed.sum()
+        recorded = scores.loc[scores.tolerance.eq(tol)].set_index(keys).n_success.sort_index()
+        require(counted.equals(recorded), f"incorrect sensitivity scores at {tol}")
+    require(grid.success.eq(~grid.fell & ~grid.diverged
+                            & grid.dwell_peak_abs_error.le(grid.base_tolerance + 1e-12)).all(),
+            "default success disagrees with dwell window")
+    focus = scores.loc[scores.y_value.eq(1) & scores.x_value.eq(2)]
+    notes = (ROOT / "docs" / "sensitivity.md").read_text(encoding="utf-8")
+    for policy, label in [("pid_default", "默认 PID"), ("pid_2_02_1", "低增益 PID"),
+                          ("pd_example", "示例 PD"), ("lqr", "LQR"), ("cem", "CEM")]:
+        rows = focus.loc[focus.policy.eq(policy)].sort_values("tolerance")
+        counts = " | ".join(map(str, rows.n_success))
+        require(f"| {label} | {counts} | {rows.rmse_mean.iloc[0]:.4f} | "
+                f"{rows.control_energy_mean.iloc[0]:.2f} |" in notes, f"incorrect figures for {policy}")
 
     lora_dir = SHOW / "vla_lora_policy_defense"
     lora_train_path = lora_dir / "training_summary.csv"

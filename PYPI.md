@@ -17,9 +17,19 @@ Open **runs/first/report.html**. PID and LQR share five initial states at four d
 - **summary.csv** distinguishes fixed replays from randomized trials. Rates use Wilson intervals. Continuous means use Student-t intervals when at least two valid samples are available.
 - **config.resolved.json** and **manifest.json** record the settings and metrics version.
 
+## Explore mass, delay and error tolerance
+
+Run a 300-episode CPU example with the bundled CEM checkpoint and four classical controller configurations.
+
+```bash
+python -m rl_controlbench sensitivity --out runs/grid
+```
+
+Open **runs/grid/sensitivity.html**. Pick a cell to compare controllers under the same conditions, then change the error tolerance. For the [6,000-episode example](https://3508723556.github.io/RL-ControlBench/showcase/sensitivity/sensitivity.html), use `--seeds 100` and a fresh directory. The report includes CSV and printable PNG/PDF heatmaps.
+
 ## Bring your own policy
 
-Download the [trial kit](https://github.com/3508723556/RL-ControlBench/releases/tag/v1.12.0) for the Python controller example, a trained CEM checkpoint, and two sets of matched reference trials. The [quickstart guide](https://github.com/3508723556/RL-ControlBench/blob/v1.12.0/docs/quickstart.md) explains the observation order, normalized actions and seeded resets.
+Download the [trial kit](https://github.com/3508723556/RL-ControlBench/releases/tag/v1.13.0) for the Python controller example, a trained CEM checkpoint, and two sets of matched reference trials. The [quickstart guide](https://github.com/3508723556/RL-ControlBench/blob/v1.13.0/docs/quickstart.md) explains the observation order, normalized actions and seeded resets.
 
 For the full CPU demo with three plants and 840 episodes, run `python -m rl_controlbench demo --out runs/demo`. Optional extras include `interactive`, `web`, `rl`, `mujoco` and `vla`. The heavier experiments require additional dependencies and model files.
 

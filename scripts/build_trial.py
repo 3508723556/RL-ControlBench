@@ -13,7 +13,7 @@ REFERENCE = ROOT / "docs" / "showcase" / "cem_randomized"
 FILES = (
     "LICENSE", "examples/custom_policy.py", "examples/quickstart.py",
     "configs/cem_randomized_starts.yaml", "models/cem_double_integrator.npz",
-    "docs/user_feedback_template.md",
+    "docs/user_feedback_template.md", "docs/trial_invitation.md",
 )
 
 
@@ -83,6 +83,10 @@ def main() -> None:
     with ZipFile(args.out, "x", compression=ZIP_DEFLATED) as archive:
         archive.writestr("START_HERE.html", page)
         archive.write(args.wheel, args.wheel.name)
+        archive.write(ROOT / "src/rl_controlbench/templates/sensitivity.yaml", "configs/sensitivity.yaml")
+        for path in sorted((REFERENCE.parent / "sensitivity").rglob("*")):
+            if path.is_file():
+                archive.write(path, path.relative_to(REFERENCE.parent).as_posix())
         for path in FILES:
             archive.write(ROOT / path, path)
         for source, dest in [(REFERENCE, "reference"), (REFERENCE.parent / "pd_holdout", "holdout")]:

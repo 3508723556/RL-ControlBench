@@ -4,6 +4,9 @@ recursive-include docs *.md
 recursive-include configs *.yaml
 recursive-include examples *.py
 include models/cem_double_integrator.npz
+recursive-include src/rl_controlbench/assets *.npz
+recursive-include src/rl_controlbench/templates *.yaml *.html
+recursive-include docs/showcase/sensitivity *.csv *.html *.json *.png *.pdf
 include scripts/build_trial.py scripts/trial.html
 recursive-include docs/showcase/cem_randomized *.csv *.html *.json
 recursive-include docs/showcase/pd_holdout *.csv *.html *.json

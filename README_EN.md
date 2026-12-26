@@ -7,27 +7,31 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
 [![PyPI](https://img.shields.io/pypi/v/rl-controlbench)](https://pypi.org/project/rl-controlbench/)
-![Version](https://img.shields.io/badge/version-1.12.0-blue)
+![Version](https://img.shields.io/badge/version-1.13.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 
 - Live project page: https://3508723556.github.io/RL-ControlBench/
 - Leaderboard: https://3508723556.github.io/RL-ControlBench/leaderboard.html
 - Showcase: https://3508723556.github.io/RL-ControlBench/showcase/index.html
-- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.12.0 release notes](docs/release_notes_v1.12.0.md)
+- Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.13.0 release notes](docs/release_notes_v1.13.0.md)
 
 ## First CPU experiment
+
+[Explore the sensitivity heatmap](https://3508723556.github.io/RL-ControlBench/showcase/sensitivity/sensitivity.html) · [Experiment design](docs/sensitivity.md)
+
+After installation, run `python -m rl_controlbench sensitivity --out runs/grid` and open `runs/grid/sensitivity.html`. The default run uses five matched starts across 12 conditions and five controllers. Add `--seeds 100` to reproduce the 6,000-rollout reference grid. Changing the tolerance reuses each trajectory. The small CEM checkpoint ships with the wheel.
 
 With Python 3.10 or newer, install from [PyPI](https://pypi.org/project/rl-controlbench/) and run these commands in any writable directory. The experiment runs on CPU without training or downloading a model.
 
 ```bash
-python -m pip install rl-controlbench
+python -m pip install --upgrade rl-controlbench
 python -m rl_controlbench quickstart --out runs/first
 ```
 
 Open `runs/first/report.html` to compare PID and LQR across four delays with five matched starts per delay.
 
-To try your own controller, [download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip) and extract it. Edit [my_action](examples/custom_policy.py), then run `python examples/custom_policy.py --out runs/mine` from the extracted directory. Open `runs/mine/report.html` to see all three controllers side by side.
+To try your own controller, [download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/RL-ControlBench-1.13.0-trial.zip) and extract it. Edit [my_action](examples/custom_policy.py), then run `python examples/custom_policy.py --out runs/mine` from the extracted directory. Open `runs/mine/report.html` to see all three controllers side by side.
 
 [See the 100-start experiment](docs/showcase/cem_randomized/report.html) · [Report feedback](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
 
@@ -48,9 +52,9 @@ At 50 ms, PID succeeded on 66 of 100 sampled initial states, while LQR and the i
 ```bash
 pip install -e .                         # from source
 # or from GitHub Release:
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/rl_controlbench-1.12.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/rl_controlbench-1.13.0-py3-none-any.whl
 # or pull the build-verified CPU Docker image:
-# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.12.0 --version
+# docker run --rm ghcr.io/3508723556/rl-controlbench:v1.13.0 --version
 
 rlcb demo --out runs/demo --seeds 5      # CPU-only control benchmark (840 episodes)
 rlcb init-config --out configs           # copy bundled example YAML configs

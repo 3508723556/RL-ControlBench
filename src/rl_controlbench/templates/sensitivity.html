@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鲁棒性热力图 · {{experiment}}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#173243;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f3a;color:white;border-bottom:4px solid #66c3a7}
+main,.head{max-width:1120px;margin:auto;padding:22px 26px}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{color:#98e6ce;font-size:13px;letter-spacing:1.4px;font-weight:700}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);margin-top:3px;letter-spacing:.02em}h2{font-size:18px}#meta{color:#d2e5e9;font-size:14px;overflow-wrap:anywhere}
+.filters,.legend,.line,nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.filters{gap:14px 24px;margin:0 0 18px}label,nav{font-size:14px;color:#455f6c;font-weight:600}
+button,select{appearance:auto;font:inherit;cursor:pointer;background:white;color:#163c46;border:1px solid #bcced4;border-radius:8px;min-height:38px;padding:6px 12px}
+select{max-width:250px;margin-left:6px}button[aria-pressed=true]{background:#163f4c;color:#fff;border-color:#163f4c}
+button:focus-visible,select:focus-visible{outline:3px solid #e0952a;outline-offset:2px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+section{min-width:0;background:white;border:1px solid #dce6e9;border-radius:14px;padding:21px;margin-bottom:16px;box-shadow:0 2px 4px #123e4a05}
+small,.hint,footer{font-size:13px;color:#506874}.hint{margin-top:5px}.line{justify-content:space-between}
+.legend{font-size:12px;color:#496570}.ramp{width:76px;height:8px;border-radius:4px;background:linear-gradient(90deg,#edf1f5,#68c4b6,#07564f)}
+.scroll{overflow-x:auto;margin:12px 0 0}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}
+td,th{padding:9px 8px;border-bottom:1px solid #e7edef}th{font-weight:600}th:first-child{text-align:left;padding-left:2px}td:last-child{padding-right:3px}
+thead th{font-size:12px;color:#526977}#map td,#map th{border:0;text-align:center;padding:4px}#map td button{border:none;width:100%;min-width:64px;min-height:56px;font-weight:650;position:relative}
+#map td button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #db7c05}
+#map td button:hover{filter:brightness(.94)}#map th:first-child{font-size:13px;color:#46636e}
+.current{background:#e8f5f1;color:#07564f}.activeCol{box-shadow:inset 0 -2px #df912f}.tag{display:inline-block;border-radius:6px;background:#e3f4ee;padding:3px 8px;color:#0e574e;font-size:13px;font-weight:600}
+#detail{background:#f0f6f7;padding:10px 12px;margin-top:14px;border-radius:8px;color:#285061;font-size:14px}
+#compare tbody tr{cursor:pointer}#compare tbody tr:hover{background:#e8f5f1}.pick{border:0;min-height:30px;padding:0 4px;background:none;color:inherit;text-align:left;font-weight:600}
+#matrix td{text-align:center}#matrix thead th:not(:first-child){text-align:center}.heading{color:#008476;font-size:14px;margin-right:9px}footer{margin:0 0 14px}summary{cursor:pointer;font-weight:650;color:#264753}footer p{margin:6px 0}
+@media(max-width:900px){.grid{display:block}main,.head{padding:16px}section{padding:16px}}@media(max-width:520px){main,.head{padding:12px}.filters{gap:8px}nav{gap:5px}section{padding:13px}button,select{padding:5px 8px}td,th{padding:8px 5px}#map td button{min-width:52px;padding:4px;font-size:13px}#map td,#map th{padding:4px 3px}table{font-size:13px}#map th:first-child{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">RL-CONTROLBENCH　 /　 SENSITIVITY</div><h1>控制策略鲁棒性热力图</h1></div>
+<div id="meta"><b>{{experiment}}</b><p id="counts"></p></div></div></header>
+<main>
+<noscript>请启用浏览器 JavaScript，或直接读取 sensitivity.csv。</noscript>
+<div class="filters"><label>对象<select id="env"></select></label><label>控制器<select id="policy"></select></label>
+<nav id="tolerances" aria-label="误差容差"></nav></div>
+<div class="grid">
+<section><div class="line"><h2><span class="heading">01</span>工况通过率</h2><div class="legend">0%<div class="ramp"></div>100%</div></div>
+<p class="hint" id="axes"></p>
+<div class="scroll"><table id="map" aria-label="选择一个工况查看控制器对照"></table></div>
+<p id="detail" aria-live="polite"></p><p class="hint">点击任意色块，查看该工况的全部控制器。颜色仅表示观测通过率。</p></section>
+<section><div class="line"><h2><span class="heading">02</span>同工况对照</h2><span id="condition" class="tag"></span></div>
+<div class="scroll"><table id="compare"></table></div>
+<p class="hint" id="units"></p><p class="hint">选择控制器名称可切换热力图。RMSE 和控制输入平方积分按有效回合取均值，改变容差不改变这两列。</p></section>
+</div>
+<section><div class="line"><h2><span class="heading">03</span>同一批轨迹，换一个容差</h2><span class="tag" id="window"></span></div>
+<p class="hint">各列显示选中工况下通过的回合数 / 总数。橙线标记当前容差，星号标记原始判据。</p>
+<div class="scroll"><table id="matrix"></table></div></section>
+<footer><details open><summary>如何解读这组实验</summary>
+<p id="method"></p><p>每个容差都复用同一批轨迹。失败、跌倒、数值发散和末段不足的回合保留在分母内。随机组显示 Wilson 95% 区间，固定重放只记一个有效场景。各组区间不能代替配对差异检验。</p>
+<p>热力图仅展示采样点。通过率取决于被控对象、控制参数、仿真时长、权重和初态分布，不能据此证明连续区间或真机稳定性。完整数值见 sensitivity.csv。</p>
+</details></footer>
+</main>
+<script id="values" type="application/json">{{rows}}</script>
+<script>
+"use strict";
+const all=JSON.parse(document.getElementById("values").textContent);
+const el=id=>document.getElementById(id);
+const uniq=(a,k)=>[...new Set(a.map(r=>r[k]))];
+const sorted=(a,k)=>uniq(a,k).sort((x,y)=>x-y);
+const fmt=(x,n=4)=>Number.isFinite(x)?Number(x.toPrecision(n)).toString():"—";
+const pct=x=>fmt(x*100,4)+"%";
+const rate=r=>r.n_success+"/"+r.n;
+const label=k=>({"perturbation.mass":"质量倍率","delay_steps":"执行延迟","obs_noise_std":"观测噪声标准差","action_noise_std":"动作噪声标准差","delay_jitter":"延迟抖动","disturbance.amplitude":"扰动幅值"})[k]||k;
+const axis=(key,v,dt)=>key==="delay_steps"?fmt(v*dt*1000,8)+" ms":fmt(v,8)+(key.startsWith("perturbation.")?"×":"");
+const names={pid_default:"默认 PID",pid_2_02_1:"低增益 PID",pd_example:"示例 PD",cem:"CEM",lqr:"LQR"};
+const pretty=p=>Object.hasOwn(names,p)?names[p]:p;
+function make(parent,tag,text=""){
+  const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
+}
+function options(id,values,title){
+  const select=el(id);select.replaceChildren();
+  values.forEach(v=>{make(select,"option",title(v)).value=v});
+}
+function table(id,labels){
+  const t=el(id);t.replaceChildren();const tr=make(make(t,"thead"),"tr");
+  labels.forEach(v=>{make(tr,"th",v).scope="col"});return make(t,"tbody");
+}
+function shade(node,value){
+  const a=value<.5?[237,241,245]:[104,196,182],b=value<.5?[104,196,182]:[7,86,79];
+  const rgb=a.map((x,i)=>Math.round(x+(b[i]-x)*(value<.5?2*value:2*value-1)));
+  node.style.backgroundColor="rgb("+rgb.join(",")+")";node.style.color=value>.76?"white":"#123343";
+}
+let rows,policies,xs,ys,ts,x,y,tol,dt,unit,base;
+function chooseEnv(){
+  rows=all.filter(r=>r.env===el("env").value);
+  policies=uniq(rows,"policy");options("policy",policies,pretty);
+  if(policies.includes("cem"))el("policy").value="cem";
+  xs=sorted(rows,"x_value");ys=sorted(rows,"y_value");ts=sorted(rows,"tolerance");
+  base=rows.find(r=>r.is_base);dt=base.dt_s;
+  unit=base.env==="inverted_pendulum"?"rad":"m";
+  x=xs[Math.floor(xs.length/2)];y=ys[Math.floor(ys.length/2)];tol=base.tolerance;
+  const n=rows.filter(r=>r.is_base).reduce((s,r)=>s+r.n,0);
+  el("counts").textContent=policies.length+" 种控制器 · "+xs.length*ys.length+" 个工况 · "+n.toLocaleString()+" 回合";
+  el("axes").textContent="行 · "+label(base.y_factor)+"　列 · "+label(base.x_factor);
+  el("units").textContent="RMSE 单位为 "+unit+"，∫u²dt 表示控制投入，不能直接当作耗电量。";
+  el("window").textContent="末段 "+fmt(dt*base.dwell_steps)+" s · "+(base.dwell_steps+1)+" 个采样点";
+  el("method").textContent="采样间隔 "+fmt(dt*1000,8)+" ms。每条轨迹末段所有采样点的绝对跟踪误差均需小于或等于指定容差。";
+  el("tolerances").replaceChildren("容差");
+  ts.forEach(v=>{const b=make(el("tolerances"),"button",v+" "+unit+(v===base.tolerance?" *":""));
+    b.onclick=()=>{tol=v;draw()}});
+  draw();
+}
+function draw(){
+  const po=el("policy").value;
+  Array.from(el("tolerances").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(ts[i]===tol)));
+  const lx=v=>axis(base.x_factor,v,dt),ly=v=>axis(base.y_factor,v,dt);
+  const at=rows.filter(r=>r.x_value===x&&r.y_value===y);
+  const grid=rows.filter(r=>r.policy===po&&r.tolerance===tol);
+  const heat=table("map",["",...xs.map(lx)]);
+  for(const v of ys){
+    const tr=make(heat,"tr");make(tr,"th",ly(v)).scope="row";
+    for(const u of xs){
+      const r=grid.find(c=>c.y_value===v&&c.x_value===u);
+      const b=make(make(tr,"td"),"button",pct(r.success_mean));shade(b,r.success_mean);
+      b.setAttribute("aria-pressed",String(u===x&&v===y));
+      b.title=ly(v)+" · "+lx(u)+" · "+rate(r);b.setAttribute("aria-label",b.title);
+      b.onclick=()=>{x=u;y=v;draw();el("map").querySelector('[aria-pressed="true"]').focus({preventScroll:true})};
+    }
+  }
+  const point=at.find(r=>r.tolerance===tol&&r.policy===po);
+  el("detail").textContent=pretty(po)+" · "+rate(point)+" 通过　"+(point.sampling==="fixed"?"固定重放，独立场景 1":"95% 区间 "+pct(point.success_ci95_low)+" – "+pct(point.success_ci95_high));
+  el("condition").textContent=ly(y)+" · "+lx(x);
+  const compare=table("compare",["控制器","通过","RMSE","∫u²dt"]);
+  const matrix=table("matrix",["控制器",...ts.map(v=>v+" "+unit+(v===base.tolerance?" *":""))]);
+  for(const policy of policies){
+    const series=at.filter(r=>r.policy===policy), r=series.find(c=>c.tolerance===tol);
+    const tr=make(compare,"tr"), line=make(matrix,"tr");
+    if(policy===po){tr.className="current";line.className="current"}
+    const pick=make(make(tr,"th"),"button",pretty(policy));pick.className="pick";
+    tr.onclick=()=>{el("policy").value=policy;draw();el("compare").querySelector(".current button").focus({preventScroll:true})};
+    for(const v of [rate(r),fmt(r.rmse_mean),fmt(r.control_energy_mean)])make(tr,"td",v);
+    make(line,"th",pretty(policy)).scope="row";
+    ts.forEach(t=>{const v=series.find(c=>c.tolerance===t);
+      const cell=make(line,"td",rate(v));shade(cell,v.success_mean);
+      if(t===tol)cell.className="activeCol"});
+  }
+}
+options("env",uniq(all,"env"),x=>x);
+el("env").onchange=chooseEnv;el("policy").onchange=draw;chooseEnv();
+</script></body></html>

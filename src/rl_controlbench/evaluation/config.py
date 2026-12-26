@@ -225,7 +225,7 @@ def load_config(path: str | Path) -> ExperimentConfig:
     if not isinstance(formats, list) or not set(formats) <= allowed_formats:
         raise ValueError(f"output.formats must be a subset of {sorted(allowed_formats)}")
 
-    return ExperimentConfig(
+    config = ExperimentConfig(
         name=name,
         seeds=seeds,
         environments=environments,
@@ -237,6 +237,11 @@ def load_config(path: str | Path) -> ExperimentConfig:
         description=description,
         source_path=str(source.resolve()),
     )
+    if "tolerances" in output:
+        from .sensitivity import validate_grid
+
+        validate_grid(config)
+    return config
 
 
 def config_from_dict(data: dict[str, Any]) -> ExperimentConfig:

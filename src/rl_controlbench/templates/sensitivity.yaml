@@ -1,0 +1,35 @@
+name: pid-delay-mass
+description: >
+  Matched double-integrator sensitivity check. Default PID vs a second PID
+  using the example PD gains with the default integral term retained.
+  All five policies use the same initial states in all 12 conditions.
+seed: 200
+n_seeds: 5
+environments:
+  - name: double_integrator
+    dt: 0.05
+    initial_state: [0.0, 0.0]
+    initial_state_std: [0.2, 0.1]
+policies:
+  - name: pid
+    label: pid_default
+  - name: pid
+    label: pid_2_02_1
+    params: {kp: 2.0, ki: 0.2, kd: 1.0}
+  - name: pid
+    label: pd_example
+    params: {kp: 2.0, ki: 0.0, kd: 1.0}
+  - name: lqr
+  - name: cem
+    weights_path: "builtin:double_integrator"
+sweep:
+  mode: grid
+  factors:
+    perturbation.mass: [0.8, 1.0, 1.2]
+    delay_steps: [0, 1, 2, 3]
+output:
+  heatmap: true
+  tolerances: [0.01, 0.02, 0.03, 0.05]
+  formats: [html]
+  save_trajectories: false
+  plots: false

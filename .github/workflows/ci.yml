@@ -35,6 +35,8 @@ jobs:
           .venv/bin/python -m pip install ./rl_controlbench-*.whl
           .venv/bin/python -m pip check
           .venv/bin/python -m rl_controlbench quickstart --out runs/first
+          .venv/bin/python -m rl_controlbench sensitivity --seeds 1 --out runs/grid
+          test -s runs/grid/sensitivity.html && test -s runs/grid/plots/sensitivity.pdf
           .venv/bin/python examples/custom_policy.py --out runs/mine
           test -s runs/first/report.html && test -s runs/mine/report.html
 

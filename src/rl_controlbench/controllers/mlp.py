@@ -8,6 +8,13 @@ import numpy as np
 from .base import Policy
 
 
+def cem_path(path: str | Path) -> Path:
+    """Keep built-in weights relocatable in saved experiment configurations."""
+    if str(path) == "builtin:double_integrator":
+        return Path(__file__).resolve().parents[1] / "assets" / "cem_double_integrator.npz"
+    return Path(path)
+
+
 class MLPPolicy(Policy):
     """A 2-hidden-1 tanh network: 4 * hidden parameters, flattened row-major."""
 
@@ -32,11 +39,11 @@ class MLPPolicy(Policy):
 
     @classmethod
     def from_file(cls, path: str | Path, *, name: str = "cem") -> "MLPPolicy":
-        data = np.load(Path(path), allow_pickle=False)
-        if "weights" not in data:
-            raise ValueError(f"{path} does not contain a 'weights' array")
-        hidden = int(data["hidden"]) if "hidden" in data else 4
-        return cls(data["weights"], hidden=hidden, name=name)
+        with np.load(cem_path(path), allow_pickle=False) as data:
+            if "weights" not in data:
+                raise ValueError(f"{path} does not contain a 'weights' array")
+            hidden = int(data["hidden"]) if "hidden" in data else 4
+            return cls(data["weights"], hidden=hidden, name=name)
 
     def to_dict(self) -> dict[str, object]:
         return {"hidden": self.hidden, "weights": np.concatenate(

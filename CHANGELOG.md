@@ -2,6 +2,12 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.13.0] - 2026-12-26
+
+- Added `rlcb sensitivity` for paired two-factor grids, multi-tolerance rescoring and offline heatmaps with CSV, PNG and PDF export.
+- Included the double-integrator CEM checkpoint and its SHA-256 in the run manifest. The reference experiment uses 100 initial states and 6,000 rollouts.
+- Added tests for output regeneration, fixed replays, invalid grids and dwell-window boundaries. Previous experiment configurations retain their metric definitions.
+
 ## [1.12.0] - 2026-12-26
 
 - Added a 40-episode CPU quickstart, Python policy factories and a matched 100-start PID/LQR/CEM experiment.

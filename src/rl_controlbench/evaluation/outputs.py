@@ -23,16 +23,29 @@ def build_outputs(run_dir: str | Path, config: ExperimentConfig | None = None) -
         config = config_from_dict(
             json.loads((run_path / "config.resolved.json").read_text(encoding="utf-8"))
         )
-    summary = pd.read_csv(run_path / "summary.csv")
-    episodes = pd.read_csv(run_path / "episodes.csv")
+    # Do not round a saved window peak across its pass threshold on regeneration.
+    csv_options = {}
+    if "tolerances" in config.output:
+        csv_options = dict(float_precision="round_trip", keep_default_na=False,
+                           na_values=[""], dtype={"policy": str})
+    summary = pd.read_csv(run_path / "summary.csv", **csv_options)
+    episodes = pd.read_csv(run_path / "episodes.csv", **csv_options)
     manifest_path = run_path / "manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
 
     outputs: dict[str, str] = {}
+    if "tolerances" in config.output:
+        from .sensitivity import summarize_sensitivity
+        from ..reporting.sensitivity import write_sensitivity
+
+        scores = summarize_sensitivity(config, episodes)
+        outputs.update(write_sensitivity(run_path, config, scores))
     if config.output.get("plots", True):
         outputs.update(generate_all_plots(run_path, config, summary, episodes))
-    plot_paths = {name: rel for name, rel in outputs.items() if str(rel).startswith("plots/")}
+    plot_paths = {name: rel for name, rel in outputs.items()
+                  if str(rel).startswith("plots/") and not rel.endswith(".pdf")}
     formats = set(config.output.get("formats") or [])
+    manifest["outputs"] = outputs
     if "xlsx" in formats:
         outputs["report_xlsx"] = write_excel_report(run_path, config, episodes, summary, manifest)
     if "pdf" in formats:
@@ -42,7 +55,6 @@ def build_outputs(run_dir: str | Path, config: ExperimentConfig | None = None) -
     if "html" in formats:
         outputs["report_html"] = write_html_report(run_path, config, summary, manifest, plot_paths)
 
-    manifest["outputs"] = outputs
     manifest["updated_utc"] = utc_now()
     manifest_path.write_text(dumps_json(manifest), encoding="utf-8")
     return manifest

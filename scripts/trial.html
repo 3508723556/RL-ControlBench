@@ -48,6 +48,11 @@ summary{cursor:pointer;color:#005b74}code{font-family:Consolas,monospace}
 <pre><code>python -m pip install ./{{wheel}}
 python -m rl_controlbench quickstart --out runs/first</code></pre>
 <p>打开 <code>runs/first/report.html</code>。这次用 5 组配对初态跑 PID 和 LQR，共 40 回合，适合确认环境可用。</p>
+<h2>误差容差会改变通过率吗？</h2>
+<p><a href="sensitivity/sensitivity.html">打开 6,000 回合的交互热力图</a>。选 CEM、质量倍率 1×、延迟 100 ms，在 0.02 m 和 0.01 m 之间切换。观察同一批轨迹的通过率。</p>
+<pre><code>python -m rl_controlbench sensitivity --out runs/grid</code></pre>
+<p>打开 <code>runs/grid/sensitivity.html</code>。默认运行 300 回合。用 <code>--seeds 100</code> 可复现完整报告。</p>
+<p><a href="https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml">自愿提交试用反馈</a>。公开前请移除本机路径、私人数据和凭据。</p>
 <h2>接入你的控制器</h2>
 <p>打开 <a href="examples/custom_policy.py">examples/custom_policy.py</a>，修改 <code>my_action</code> 中的控制律。输入为位置误差和速度，输出是 −1 到 1 之间的一个动作。也可以先用以下命令跑通随附的 PD 控制器。</p>
 <pre><code>python examples/custom_policy.py --out runs/mine</code></pre>

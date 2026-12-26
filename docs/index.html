@@ -41,7 +41,8 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <h1>RL-ControlBench</h1>
   <p class="sub">强化学习、经典控制、世界模型与具身 VLA 策略的鲁棒性评测与可视化平台。用统一的配置、扰动注入、指标与报告，回答一个具体问题：<b>策略在标称条件下表现良好，并不代表它在延迟、噪声、参数摄动和外界扰动下仍然可靠。</b></p>
   <div class="actions">
-    <a class="btn primary" href="https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip">下载中文试用包</a>
+    <a class="btn primary" href="https://github.com/3508723556/RL-ControlBench/releases/download/v1.13.0/RL-ControlBench-1.13.0-trial.zip">下载中文试用包</a>
+    <a class="btn" href="showcase/sensitivity/sensitivity.html">交互热力图 · 6,000 回合</a>
     <a class="btn" href="showcase/cem_randomized/report.html">看 100 组初态对照</a>
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/quickstart.md">用自己的策略试一遍</a>
     <a class="btn" href="showcase/index.html">打开完整成果展示</a>
@@ -54,8 +55,8 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
     <a class="btn" href="https://github.com/3508723556/RL-ControlBench">GitHub 仓库</a>
   </div>
   <div class="badges">
-    <span class="badge">version v1.12.0</span>
-    <span class="badge">122 pytest tests</span>
+    <span class="badge">version v1.13.0</span>
+    <span class="badge">134 pytest tests</span>
     <span class="badge">GHCR CPU Docker image</span>
     <span class="badge">MIT License</span>
     <span class="badge">Python 3.10+</span>
@@ -68,9 +69,15 @@ footer{margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1.1rem;col
   <div class="stat"><b>4</b><span>LIBERO 套件完整 10 任务协议（n=80 / n=40；共 3600 回合）</span></div>
   <div class="stat"><b>4</b><span>MuJoCo 运动环境（Walker2d 3 / Ant 5 / Hopper 3 / Humanoid 1 种子）</span></div>
   <div class="stat"><b>4</b><span>VLA 检查点（SmolVLA base / HF / Plus / pi0）</span></div>
-  <div class="stat"><b>122</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
+  <div class="stat"><b>134</b><span>pytest 测试（核心 + 可选 RL/世界模型/VLA）</span></div>
 </section>
 
+<h2>把误差容限从 2 cm 收紧到 1 cm，会发生什么？</h2>
+<div class="note">在双积分器标称质量、100 ms 执行延迟下，对同一批轨迹换用更严格的判据，CEM 从 100/100 降至 0/100，示例 PD 仍为 100/100。切换质量和延迟，查看控制投入与跟踪误差如何变化。
+<div class="links"><a href="showcase/sensitivity/sensitivity.html">打开交互热力图</a> · <a href="showcase/sensitivity/plots/sensitivity.pdf">下载 PDF</a> · <a href="showcase/sensitivity/sensitivity.csv">容差汇总 CSV</a> · <a href="showcase/sensitivity/episodes.csv">逐回合数据</a></div></div>
+<pre><code>python -m pip install "rl-controlbench&gt;=1.13.0"
+python -m rl_controlbench sensitivity --seeds 100 --out runs/grid</code></pre>
+<p>打开 <code>runs/grid/sensitivity.html</code>。100 组初态在 5 种控制器配置和 12 个工况间配对。去掉 <code>--seeds 100</code> 可先试跑 300 回合。</p>
 <h2>从一次执行延迟实验开始</h2>
 <div class="note"><b>50 ms 的延迟下，换个初始状态会怎样？</b> 双积分器在固定初态下，PID、LQR 和 CEM 都能通过。换成相同的 100 组随机初态后，PID 通过 66 组，LQR 与 CEM 各通过 100 组。结果只适用于本次初态分布、控制器参数和 CEM 权重。
 <div class="links"><a href="showcase/cem_randomized/report.html">查看报告</a> · <a href="showcase/cem_randomized/episodes.csv">逐回合 CSV</a> · <a href="https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml">反馈使用体验</a></div></div>
@@ -242,7 +249,7 @@ python -m pip install "rl-controlbench[web]"
 rlcb serve --results runs
 
 # 也可以单独验证 CPU Docker 镜像版本
-docker run --rm ghcr.io/3508723556/rl-controlbench:v1.12.0 --version
+docker run --rm ghcr.io/3508723556/rl-controlbench:v1.13.0 --version
 
 # 可选的 VLA 评测需要 Linux GPU、[vla] 额外依赖和模型资源。在源码根目录执行。
 rlcb vla-eval --config configs/vla_libero_full.yaml --out runs/vla-full --overwrite
@@ -282,7 +289,7 @@ rlcb eval-locomotion --env ant --policy models/sac_ant.zip --world-model models/
   <tr><td>统计功效与样本量说明</td><td><a href="statistical_power.md">docs/statistical_power.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/statistical_power.md">GitHub 渲染版</a></td></tr>
   <tr><td>安全卡（Safety Card）</td><td><a href="safety_card.md">docs/safety_card.md</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/safety_card.md">GitHub 渲染版</a></td></tr>
   <tr><td>English README</td><td><a href="https://github.com/3508723556/RL-ControlBench/blob/main/README_EN.md">README_EN.md</a></td></tr>
-  <tr><td>v1.12.0 发布说明</td><td><a href="https://pypi.org/project/rl-controlbench/1.12.0/">PyPI</a> · <a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.12.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.12.0.md">release_notes_v1.12.0.md</a></td></tr>
+  <tr><td>v1.13.0 发布说明</td><td><a href="https://pypi.org/project/rl-controlbench/1.13.0/">PyPI</a> · <a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.13.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.13.0.md">release_notes_v1.13.0.md</a></td></tr>
   <tr><td>v1.10.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.10.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.10.0.md">release_notes_v1.10.0.md</a></td></tr>
   <tr><td>v1.9.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.9.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.9.0.md">release_notes_v1.9.0.md</a></td></tr>
   <tr><td>v1.8.0 发布说明</td><td><a href="https://github.com/3508723556/RL-ControlBench/releases/tag/v1.8.0">GitHub Release</a> · <a href="https://github.com/3508723556/RL-ControlBench/blob/main/docs/release_notes_v1.8.0.md">release_notes_v1.8.0.md</a></td></tr>

@@ -27,6 +27,8 @@
 
 ## 聚合与置信区间
 
+开启[多容差敏感性分析](sensitivity.md)后，逐回合表另存 `dwell_peak_abs_error`、`dwell_steps`、`dt_s` 与 `base_tolerance`。末段峰值用于同一持续时间下的容差复评，原始成功率与控制指标第 2 版的定义保持一致。
+
 按 `env × policy × condition` 分组。自控制指标第 2 版起，`manifest.json` 标有 `control_metrics_version: 2`。每个指标的均值只用有限值，样本标准差用 `ddof=1`，不足两个值时留空。
 
 - `n` 是运行次数，`*_n` 是该指标的有效记录数。分组的 `n_effective` 反映实验设计中的独立场景数，不能跨策略或工况直接相加。

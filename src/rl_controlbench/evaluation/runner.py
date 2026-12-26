@@ -13,12 +13,14 @@ import pandas as pd
 
 from .. import __version__
 from ..controllers import ALL_ALGORITHMS, Policy, make_policy
+from ..controllers.mlp import cem_path
 from ..envs import ControlEnv, make_env
 from ..robustness import RobustControlEnv
 from ..utils import dumps_json, utc_now
 from .aggregation import summarize_episodes
 from .config import ExperimentConfig
 from .evaluator import run_episode
+from .sensitivity import terminal_window, validate_grid
 
 
 @dataclass
@@ -57,6 +59,9 @@ def run_experiment(
         raise ValueError("custom factories cannot replace built-in policies")
     if not config.seeds or len(set(config.seeds)) != len(config.seeds):
         raise ValueError("seeds must be non-empty and unique")
+    sensitivity = "tolerances" in config.output
+    if sensitivity:
+        validate_grid(config)
     run_dir = Path(out_dir)
     if run_dir.exists() and any(run_dir.iterdir()) and not overwrite:
         raise FileExistsError(
@@ -78,6 +83,14 @@ def run_experiment(
             pairs.append((env_idx, env_spec, p_idx, policy_spec))
     if not pairs:
         raise ValueError("No environment/policy pairs apply to this configuration")
+    weights = {}
+    for _, spec, _, policy_spec in pairs:
+        if policy_spec["name"] == "cem":
+            params = {**(policy_spec.get("params") or {}), **policy_spec}
+            path = params.get("weights_path") or params.get("model_path")
+            if path:
+                key = f"{spec.name}/{_policy_label(policy_spec)}"
+                weights[key] = hashlib.sha256(cem_path(path).read_bytes()).hexdigest()
     total_episodes = len(pairs) * len(config.conditions) * len(config.seeds)
     if max_episodes is not None and total_episodes > max_episodes:
         raise ValueError(f"Planned {total_episodes} episodes exceeds limit {max_episodes}")
@@ -130,6 +143,8 @@ def run_experiment(
                     randomized = env.randomized_reset or cond.randomized or policy.stochastic
                     base_metadata["sampling"] = "randomized" if randomized else "fixed"
                     record = run_episode(wrapper, policy, ep_seed, metadata=base_metadata)
+                    if sensitivity:
+                        record.metadata.update(terminal_window(env, record.trajectory["error"]))
                 finally:
                     wrapper.close()
                 traj_key = (
@@ -181,6 +196,7 @@ def run_experiment(
         "rl_controlbench_version": __version__,
         "control_metrics_version": 2,
         "custom_policies": sorted(factories),
+        "cem_weights_sha256": weights,
         "sampling_groups": summary["sampling"].value_counts().to_dict(),
         "created_utc": utc_now(),
         "python": platform.python_version(),
