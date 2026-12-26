@@ -19,7 +19,7 @@ LEAK_PATTERN = re.compile(
 
 def check() -> list[str]:
     errors: list[str] = []
-    markdown_files = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
+    markdown_files = [ROOT / "README.md", ROOT / "README_EN.md", *sorted((ROOT / "docs").glob("*.md"))]
     for md in markdown_files:
         if not md.exists():
             continue

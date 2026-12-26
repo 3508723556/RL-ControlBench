@@ -15,7 +15,7 @@ import pandas as pd
 import yaml
 
 from .. import __version__
-from ..evaluation.aggregation import mean_ci95
+from ..evaluation.aggregation import mean_ci95, wilson_interval as _wilson_interval
 from ..utils import dumps_json, ensure_dir, utc_now
 from .perturbations import (
     LANGUAGE_MODES,
@@ -230,16 +230,6 @@ def _as_bool_series(series: pd.Series) -> np.ndarray:
             return 1.0 if float(value) != 0.0 else 0.0
         return 1.0 if str(value).strip().lower() in {"true", "1", "yes"} else 0.0
     return series.map(convert).to_numpy(dtype=float)
-
-
-def _wilson_interval(successes: float, n: int, z: float = 1.959963984540054) -> tuple[float, float, float]:
-    if n < 1:
-        return float("nan"), float("nan"), float("nan")
-    p = successes / n
-    denom = 1.0 + z * z / n
-    center = (p + z * z / (2.0 * n)) / denom
-    half = z * np.sqrt((p * (1.0 - p) + z * z / (4.0 * n)) / n) / denom
-    return float(p), float(max(0.0, center - half)), float(min(1.0, center + half))
 
 
 def summarize_vla_rows(rows: list[dict[str, Any]]) -> pd.DataFrame:

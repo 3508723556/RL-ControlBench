@@ -37,6 +37,25 @@ def _sweep(
     return conditions, SweepFactor(key=key, values=tuple(values), mode="ofat"), meta
 
 
+def build_quickstart_config() -> ExperimentConfig:
+    """Small paired CPU experiment requiring no model files or optional extras."""
+    conditions, sweep, meta = _sweep("delay_steps", [0, 1, 2, 3])
+    return ExperimentConfig(
+        name="quickstart-delay",
+        description=(
+            "Double integrator with PID and LQR baselines. Each delay step adds 50 ms. "
+            "The same five starting states are used for every policy and delay."
+        ),
+        seeds=list(range(5)),
+        environments=[EnvironmentSpec("double_integrator", {"initial_state_std": [0.2, 0.1]})],
+        policies=[{"name": "pid"}, {"name": "lqr"}],
+        conditions=conditions,
+        sweep_factors=[sweep],
+        sweep_meta=meta,
+        output={"formats": ["html"], "plots": True, "save_trajectories": True},
+    )
+
+
 def build_demo_config(seeds: int = 5, include_sb3: bool = False) -> ExperimentConfig:
     """Return the default multi-environment robustness demonstration."""
     seed_list = list(range(int(seeds)))

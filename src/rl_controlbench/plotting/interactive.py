@@ -38,17 +38,18 @@ def plot_interactive_robustness(summary: pd.DataFrame, config, run_dir: Path) ->
             color = palette[idx % len(palette)]
             for col, base in ((1, "rmse"), (2, "success")):
                 yerr = None
+                mean = pd.to_numeric(part[f"{base}_mean"], errors="coerce")
                 if f"{base}_ci95_low" in part and f"{base}_ci95_high" in part:
-                    mean = pd.to_numeric(part[f"{base}_mean"], errors="coerce")
                     low = pd.to_numeric(part[f"{base}_ci95_low"], errors="coerce")
                     high = pd.to_numeric(part[f"{base}_ci95_high"], errors="coerce")
-                    yerr = {
-                        "array": (high - low).fillna(0.0).to_numpy(),
-                        "type": "data",
-                        "visible": True,
-                    }
-                else:
-                    mean = pd.to_numeric(part[f"{base}_mean"], errors="coerce")
+                    if (low.notna() & high.notna()).any():
+                        yerr = {
+                            "array": (high - mean).to_numpy(),
+                            "arrayminus": (mean - low).to_numpy(),
+                            "symmetric": False,
+                            "type": "data",
+                            "visible": True,
+                        }
                 fig.add_trace(
                     go.Scatter(
                         x=part["_x"], y=mean, mode="lines+markers", name=policy,

@@ -1,12 +1,12 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "rl-controlbench"
-version = "1.11.0"
+version = "1.12.0"
 description = "Reproducible robustness evaluation and visualization for reinforcement learning and classical control policies."
-readme = "README.md"
+readme = "PYPI.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "RL-ControlBench Contributors" }]

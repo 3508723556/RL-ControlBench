@@ -9,6 +9,8 @@ import numpy as np
 
 class Policy(ABC):
     name: str = "policy"
+    # Stochastic policies should use reset(seed=...) to initialize their RNG.
+    stochastic: bool = False
 
     def reset(self, *, seed: int | None = None) -> None:
         """Reset any internal state before an episode (stateless policies are no-ops)."""

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL-ControlBench · 100 组初态的延迟实验</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f6f0;color:#162e38;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1040px;margin:auto;padding:32px 24px 56px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #c3d2ce;padding-bottom:15px}
+header b{letter-spacing:.04em}header span,small,dt,.muted{color:#50676c;font-size:14px;font-weight:400}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.3;letter-spacing:-.03em;margin:30px 0 10px}
+h2{font-size:22px;margin-top:32px}h3{margin:0;font-size:18px}p{margin:10px 0}
+a{color:#005b74;text-underline-offset:3px}
+fieldset{border:0;padding:0;margin:24px 0 10px;min-width:0}
+legend{font-weight:600;margin:0 0 9px}
+input{position:absolute;opacity:0;width:1px;height:1px}
+label{display:inline-block;cursor:pointer;padding:7px 18px;background:white;border:1px solid #c3d2ce;border-radius:7px;margin:0 7px 6px 0}
+input:checked+label{background:#154451;border-color:#154451;color:white}
+input:focus-visible+label{outline:3px solid #d49238;outline-offset:3px}
+.panels{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+#d0:checked~.p0,#d1:checked~.p1,#d2:checked~.p2,#d3:checked~.p3{display:grid}
+article{background:white;border-radius:14px;padding:19px 22px;border:1px solid #dbe3df}
+strong{display:block;font-size:34px;line-height:1.4}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:4px;margin:14px 0 20px}
+i{display:inline-block;width:10px;height:10px}.dots i{width:100%;height:auto;aspect-ratio:1}
+.pass{background:#087e79;border-radius:100%}.fail{background:#db743e;border-radius:1px}
+dl{display:grid;grid-template-columns:auto auto;gap:4px;margin:0;font-size:14px}dd{margin:0;text-align:right}
+section{border-top:1px solid #c3d2ce;margin-top:27px}pre{background:#163841;color:#ebfff9;border-radius:10px;padding:14px 18px;overflow:auto;font-size:14px}
+summary{cursor:pointer;color:#005b74}code{font-family:Consolas,monospace}
+@media(max-width:760px){main{padding:18px 14px}.panels{grid-template-columns:1fr}article{padding:15px}.dots{max-width:330px}label{padding:6px 9px;font-size:14px;margin-right:4px}header span{font-size:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+</style>
+</head>
+<body><main>
+<header><b>RL-ControlBench</b><span>CPU 实验 · v1.12.0 试用</span></header>
+<h1>执行慢了 50 毫秒，控制器还能稳住吗？</h1>
+<p>同一台双积分器，三种控制策略。切换执行延迟，比较它们从同一批初始位置和速度出发，能否在 4 秒内稳定到目标附近。</p>
+<fieldset><legend>执行延迟</legend>{{choices}}{{panels}}</fieldset>
+<p class="muted"><i class="pass"></i> 通过　<i class="fail"></i> 失败　每个标记代表一组初态。相同位置对应相同种子，鼠标悬停可查看初值。</p>
+<p>固定初态下，三种控制器在 50 ms 时都通过。换成这 100 组初态后，PID 有 34 次未通过。再切到 100 ms，看看哪一个策略还能满足稳定要求。</p>
+<details><summary>实验设置与结论边界</summary>
+<p>初始位置、速度独立服从均值为 0 的正态分布，标准差分别为 0.2 m 和 0.1 m/s。种子 0–99，目标 1 m，采样周期 50 ms。最后至少 0.5 秒保持在目标 ±0.02 m 内才算通过。区间为单组成功率的 Wilson 95% 区间。RMSE 和能耗越低越好。</p>
+<p>共 1,200 回合，只有 100 组不同初态。结论限于该仿真、控制器参数、初态分布和一份 CEM 权重。未估计不同训练种子间的变化。</p></details>
+<p><a href="reference/report.html">完整图表</a>　<a href="reference/episodes.csv">逐回合数据</a>　<a href="reference/summary.csv">汇总数据</a>　<a href="configs/cem_randomized_starts.yaml">实验配置</a></p>
+<section><h2>在自己的电脑上试一次</h2>
+<p>先完整解压。请在有 Python 3.10 或更新版本的环境中，进入本文件所在目录打开终端。建议使用独立虚拟环境。首次安装需要联网获取依赖，实验可离线运行。</p>
+<pre><code>python -m pip install ./{{wheel}}
+python -m rl_controlbench quickstart --out runs/first</code></pre>
+<p>打开 <code>runs/first/report.html</code>。这次用 5 组配对初态跑 PID 和 LQR，共 40 回合，适合确认环境可用。</p>
+<h2>接入你的控制器</h2>
+<p>打开 <a href="examples/custom_policy.py">examples/custom_policy.py</a>，修改 <code>my_action</code> 中的控制律。输入为位置误差和速度，输出是 −1 到 1 之间的一个动作。也可以先用以下命令跑通随附的 PD 控制器。</p>
+<pre><code>python examples/custom_policy.py --out runs/mine</code></pre>
+<p>打开 <code>runs/mine/report.html</code>，比较三种策略。再次运行时请使用新的输出目录。</p>
+<h2>复现本页的 1,200 回合</h2>
+<pre><code>python -m rl_controlbench run --config configs/cem_randomized_starts.yaml --out runs/paired</code></pre>
+<p>用 <code>runs/paired/summary.csv</code> 对照本页结果。</p>
+<h2>换一组初态，简单的 PD 能否追上 CEM？</h2>
+<pre><code>python examples/custom_policy.py --holdout --out runs/holdout</code></pre>
+<p>用种子 100–199 做第二批对照。100 ms 下，示例 PD 与 CEM 都通过了 100 组初态。PD 的平均跟踪误差稍低，CEM 的平均控制能耗较低。默认 PID 的表现无法代表所有传统控制器。</p>
+<p><a href="holdout/report.html">查看第二批报告</a>　<a href="holdout/summary.csv">比较跟踪误差与能耗</a></p>
+<p>如果遇到困难，可以把卡住的步骤和脱敏后的错误信息发给邀请你的人。</p>
+<p class="muted">本页不联网，也不收集试用记录。<a href="docs/user_feedback_template.md">自愿反馈模板</a>　<a href="https://github.com/3508723556/RL-ControlBench">项目仓库</a></p></section>
+</main></body></html>

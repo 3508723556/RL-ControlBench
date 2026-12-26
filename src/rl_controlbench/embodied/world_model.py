@@ -213,6 +213,8 @@ def load_world_model(path: str | Path, device: str = "auto") -> tuple[DynamicsEn
 class WorldModelMPCPolicy(Policy):
     """CEM/MPC planner over a learned dynamics ensemble for 4-DoF cart-pole state."""
 
+    stochastic = True
+
     def __init__(
         self,
         model_path: str | Path,

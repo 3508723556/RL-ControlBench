@@ -1,0 +1,24 @@
+name: cem-randomized-starts
+description: >-
+  Compare PID, LQR and a fixed CEM checkpoint on 100 matched Gaussian starts.
+  Each delay step is 50 ms. Only initial position and velocity vary.
+n_seeds: 100
+seed: 0
+environments:
+  - name: double_integrator
+    dt: 0.05
+    initial_state: [0.0, 0.0]
+    initial_state_std: [0.2, 0.1]
+policies:
+  - name: pid
+  - name: lqr
+  - name: cem
+    weights_path: models/cem_double_integrator.npz
+sweep:
+  mode: ofat
+  factors:
+    delay_steps: [0, 1, 2, 3]
+output:
+  formats: [html]
+  save_trajectories: false
+  plots: true

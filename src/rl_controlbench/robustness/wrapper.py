@@ -21,9 +21,13 @@ class RobustControlEnv(gym.Env[np.ndarray, np.ndarray]):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, env: ControlEnv, condition: ConditionSpec | None = None) -> None:
+    def __init__(
+        self, env: ControlEnv, condition: ConditionSpec | None = None,
+        *, initial_state_seed: int | None = None,
+    ) -> None:
         super().__init__()
         self.env = env
+        self.initial_state_seed = initial_state_seed
         self.condition = condition or ConditionSpec()
         self.action_space = env.action_space
         self.observation_space = env.observation_space
@@ -65,6 +69,8 @@ class RobustControlEnv(gym.Env[np.ndarray, np.ndarray]):
         if seed is None:
             seed = int(np.random.SeedSequence().entropy % (2**63))
         env_seed, noise_seed, pert_seed = spawn_seeds(int(seed), 3)
+        if self.initial_state_seed is not None:
+            env_seed = self.initial_state_seed
         obs_seed, action_seed = spawn_seeds(noise_seed, 2)
         _, delay_seed = spawn_seeds(pert_seed, 2)
         self._obs_rng = np.random.default_rng(obs_seed)

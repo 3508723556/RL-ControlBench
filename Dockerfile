@@ -8,7 +8,7 @@ WORKDIR /app
 
 RUN useradd --create-home --uid 10001 rlcb
 
-COPY pyproject.toml README.md README_EN.md CHANGELOG.md LICENSE CITATION.cff ./
+COPY pyproject.toml PYPI.md README.md README_EN.md CHANGELOG.md LICENSE CITATION.cff ./
 COPY src ./src
 RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir ".[web,interactive]"

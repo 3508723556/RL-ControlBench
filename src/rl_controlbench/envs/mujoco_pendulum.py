@@ -23,6 +23,10 @@ class MuJoCoInvertedPendulumEnv(gym.Env[np.ndarray, np.ndarray]):
     control_unit = "N"
     metadata = {"render_modes": []}
 
+    @property
+    def randomized_reset(self) -> bool:
+        return self.reset_noise_scale > 0
+
     def __init__(
         self,
         *,

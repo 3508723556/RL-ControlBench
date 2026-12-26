@@ -6,7 +6,7 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-1.11.0-blue)
+![Version](https://img.shields.io/badge/version-1.12.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 
@@ -14,6 +14,22 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 - Leaderboard: https://3508723556.github.io/RL-ControlBench/leaderboard.html
 - Showcase: https://3508723556.github.io/RL-ControlBench/showcase/index.html
 - Full documentation (Chinese): [README.md](README.md), [VLA guide](docs/vla_guide.md), [World-model guide](docs/world_model_guide.md), [Locomotion guide](docs/locomotion_guide.md), [Hopper guide](docs/hopper_guide.md), [Baseline summary](docs/benchmark_baseline.md), [Technical report](docs/technical_report.md), [Statistical power](docs/statistical_power.md), [Reproducibility guide](docs/reproducibility.md), [Safety card](docs/safety_card.md), [v1.11.0 release notes](docs/release_notes_v1.11.0.md)
+
+## First CPU experiment
+
+From the current source checkout, use Python 3.10 or newer. The quickstart command is available in v1.12.0. [Download the trial kit](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip) to inspect the results offline.
+
+```bash
+python -m pip install -e .
+python -m rl_controlbench quickstart --out runs/first
+python examples/custom_policy.py --out runs/mine
+```
+
+Open `runs/first/report.html` to compare PID and LQR across four delays with five matched starts. Edit [my_action](examples/custom_policy.py) to try your own controller. The custom policy example adds your controller to the comparison in `runs/mine/report.html`.
+
+[See the 100-start experiment](docs/showcase/cem_randomized/report.html) · [Report feedback](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
+
+At 50 ms, PID succeeded on 66 of 100 sampled initial states, while LQR and the included CEM checkpoint each succeeded on 100. These results depend on the chosen tuning and initial-state distribution. Randomized trials use Wilson intervals for rates and Student-t intervals for continuous means with at least two observations. Fixed replays have no confidence intervals.
 
 ## What is included
 
@@ -25,18 +41,18 @@ RL-ControlBench answers a practical question: a policy that works under nominal 
 | Statistics | Paired cluster bootstrap 95% CI, two-sided sign-flip permutation test, Holm-Bonferroni adjusted p-values, task-hierarchical exact tests, task random-intercept Bernoulli-logit mixed models, continuous/runtime summaries, ensemble uncertainty calibration and statistical power notes |
 | Engineering | Installable Python package, `rlcb` CLI, bundled example configs (`rlcb init-config`), pytest suite, GitHub Actions CI, offline docs/site, wheel and sdist release assets, build-verified CPU Docker image and GHCR publishing workflow, environment lock files (`requirements-core.lock.txt`, `requirements-vla.lock.txt`), and CSV-backed headline-number validation |
 
-## Quick start
+## Other installation options and full demo
 
 ```bash
 pip install -e .                         # from source
 # or from GitHub Release:
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.11.0/rl_controlbench-1.11.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/rl_controlbench-1.12.0-py3-none-any.whl
 # or pull the build-verified CPU Docker image:
 # docker run --rm ghcr.io/3508723556/rl-controlbench:v1.11.0 --version
 
 rlcb demo --out runs/demo --seeds 5      # CPU-only control benchmark (840 episodes)
 rlcb init-config --out configs           # copy bundled example YAML configs
-rlcb serve --results runs                # FastAPI dashboard
+rlcb serve --results runs                # FastAPI dashboard, needs the [web] extra
 ```
 
 VLA and MuJoCo extras are optional:

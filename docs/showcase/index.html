@@ -293,6 +293,9 @@ footer{color:var(--muted);font-size:.85rem;margin-top:2rem;border-top:1px solid 
 <p class="lead" style="margin-top:.8rem">倒立摆世界模型：5 模型动力学集成（7680 条转移，val_loss 0.00139）；<code>WorldModelPolicy</code> 标称 5/5 成功（RMSE 0.045、能耗 96.2），1 步延迟与质量 0.9–1.1 倍均 100%。</p>
 <div class="links">
   <a class="btn" href="control_demo/report.html">控制报告</a>
+  <a class="btn" href="cem_randomized/report.html">100 组随机初态对照</a>
+  <a class="btn" href="cem_randomized/episodes.csv">1,200 回合 CSV</a>
+  <a class="btn" href="pd_holdout/report.html">增加 PD 后的 1,600 回合复核</a>
   <a class="btn" href="world_model_eval/report.html">rollout 误差</a>
   <a class="btn" href="mujoco_world_model/report.html">WorldModelPolicy 对比</a>
   <a class="btn" href="mujoco_world_model_mpc/report.html">MPC 对比（v1.3）</a>

@@ -81,6 +81,13 @@ class ConditionSpec:
             normalized[str(name)] = (low, high)
         object.__setattr__(self, "perturbation", normalized)
 
+    @property
+    def randomized(self) -> bool:
+        return (
+            self.delay_jitter > 0 or self.obs_noise_std > 0 or self.action_noise_std > 0
+            or any(high > low for low, high in self.perturbation.values())
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,

@@ -1,4 +1,9 @@
-include LICENSE README.md README_EN.md CHANGELOG.md CITATION.cff CONTRIBUTING.md SECURITY.md
+include LICENSE PYPI.md README.md README_EN.md CHANGELOG.md CITATION.cff CONTRIBUTING.md SECURITY.md
 include requirements-core.lock.txt requirements-vla.lock.txt
 recursive-include docs *.md
 recursive-include configs *.yaml
+recursive-include examples *.py
+include models/cem_double_integrator.npz
+include scripts/build_trial.py scripts/trial.html
+recursive-include docs/showcase/cem_randomized *.csv *.html *.json
+recursive-include docs/showcase/pd_holdout *.csv *.html *.json

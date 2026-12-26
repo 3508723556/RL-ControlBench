@@ -17,6 +17,10 @@
 
 ## 环境参数
 
+前三种 NumPy 环境支持 `initial_state_std`。两个分量分别是初始位置和速度（倒立摆为角度和角速度）的标准差，必须有限且非负。每个分量独立按以 `initial_state` 为均值的正态分布抽样。默认 `[0, 0]` 保持原初态，MuJoCo 仍使用 `reset_noise_scale`。
+
+使用实验运行器时，同一环境序号和种子对应的初态在策略和工况间复用。噪声和参数摄动沿用各工况的随机流。可从 `episodes.csv` 读取 `initial_state`，或用 `initial_state_seed` 调用相同 NumPy 环境的 `reset(seed=...)` 复现随机初态。完整示例见 [100 组初态对照](../configs/cem_randomized_starts.yaml)。
+
 ```yaml
 environments:
   - name: double_integrator
@@ -24,6 +28,7 @@ environments:
     u_max: 6.0
     target: 1.0
     initial_state: [0.0, 0.0]
+    initial_state_std: [0.2, 0.1]  # 设为 [0, 0] 可固定初态
     dt: 0.05
     horizon_s: 4.0
     tolerance: 0.02

@@ -54,8 +54,13 @@ def test_control_energy_variation_and_peak():
     control = np.array([1.0, -1.0, 0.5, 0.5])
     m = _metrics(error, control, dt=0.5)
     assert m["control_energy"] == pytest.approx((1 + 1 + 0.25 + 0.25) * 0.5)
-    assert m["control_variation"] == pytest.approx(2.0 + 1.5 + 0.0)
+    assert m["control_variation"] == pytest.approx(1.0 + 2.0 + 1.5 + 0.0)
     assert m["max_abs_control"] == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("control, expected", [([1, 1], 1), ([-2], 2), ([0, -2, 1], 5)])
+def test_variation_includes_initial_step(control, expected):
+    assert _metrics(np.zeros(len(control) + 1), control)["control_variation"] == expected
 
 
 def test_rejects_mismatched_lengths():

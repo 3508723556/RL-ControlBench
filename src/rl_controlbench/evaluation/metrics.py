@@ -22,7 +22,7 @@ METRIC_SPECS: tuple[MetricSpec, ...] = (
     MetricSpec("overshoot_pct", "Overshoot", "%", False, "Peak excursion beyond target relative to the initial deviation."),
     MetricSpec("settling_time_s", "Settling time", "s", False, "First time after which |error| <= tolerance for the dwell window; blank if not settled."),
     MetricSpec("control_energy", "Control energy", "actuator^2*s", False, "Integral of squared physical control input."),
-    MetricSpec("control_variation", "Control variation", "actuator", False, "Sum of absolute step-to-step changes in physical control."),
+    MetricSpec("control_variation", "Control variation", "actuator", False, "Total absolute change in physical control, starting from zero."),
     MetricSpec("max_abs_control", "Peak |control|", "actuator", False, "Maximum absolute physical control input."),
     MetricSpec("final_abs_error", "Final |error|", "task unit", False, "Absolute tracking error at the final sample."),
     MetricSpec("success", "Success rate", "ratio", True, "Settled without falling or diverging."),
@@ -98,10 +98,7 @@ def compute_episode_metrics(
     result["success"] = bool(settled and not fell)
 
     result["control_energy"] = float(np.sum(control**2) * dt)
-    if control.size > 1:
-        result["control_variation"] = float(np.sum(np.abs(np.diff(control))))
-    else:
-        result["control_variation"] = float(abs(control[0])) if control.size else 0.0
+    result["control_variation"] = float(np.abs(np.diff(control, prepend=0.0)).sum())
     result["max_abs_control"] = float(np.max(np.abs(control))) if control.size else 0.0
     result["final_abs_error"] = float(abs(error[-1]))
     return result

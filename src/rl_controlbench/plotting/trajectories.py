@@ -71,7 +71,8 @@ def plot_nominal_trajectories(
             mean, low, high = _mean_band(stack)
             color = policy_color(policy, idx)
             ax.plot(time[:min_len], mean, color=color, linewidth=1.8, label=policy)
-            ax.fill_between(time[:min_len], low, high, color=color, alpha=0.16, linewidth=0)
+            if len(series) > 1 and ("sampling" not in part or part["sampling"].eq("randomized").all()):
+                ax.fill_between(time[:min_len], low, high, color=color, alpha=0.16, linewidth=0)
         ax.axhline(0.0, color="black", linewidth=0.8, linestyle="--", alpha=0.6)
         ax.set_title(f"{env} - {baselines[env]}")
         ax.set_xlabel("Time (s)")

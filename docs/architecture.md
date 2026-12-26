@@ -44,7 +44,7 @@ YAML / Python ExperimentConfig
 | `robustness/config.py` | `DisturbanceSpec`、`ConditionSpec` 与字典解析 |
 | `robustness/wrapper.py` | `RobustControlEnv`：扰动采样、延迟队列、噪声与扰动注入、信息透传 |
 | `evaluation/metrics.py` | 指标公式与边界处理 |
-| `evaluation/aggregation.py` | 分组统计与 Student-t 95% 置信区间 |
+| `evaluation/aggregation.py` | 按采样方式分组，比例用 Wilson 区间，连续量用 Student-t 区间 |
 | `evaluation/runner.py` | 实验循环、公共随机数、落盘与 manifest |
 | `evaluation/outputs.py` | 从运行目录生成图与报告，可由 `rlcb report` 单独调用 |
 | `plotting/` | 论文风格设置、鲁棒性曲线、对比柱状图、Pareto 图、轨迹带、Plotly |

@@ -95,8 +95,11 @@ def plot_comparison_bars(summary: pd.DataFrame, config, run_dir: Path) -> dict[s
                 np.nan_to_num(highs - means, nan=0.0),
             ])
             colors = [policy_color(policy, i) for i, policy in enumerate(policies)]
-            bars = ax.bar(x, np.nan_to_num(means, nan=0.0), width=0.62,
-                          color=colors, yerr=errors, capsize=3)
+            bars = ax.bar(x, np.nan_to_num(means, nan=0.0), width=0.62, color=colors)
+            valid = np.isfinite(lows) & np.isfinite(highs) & np.isfinite(means)
+            if valid.any():
+                ax.errorbar(x[valid], means[valid], yerr=errors[:, valid],
+                            fmt="none", ecolor="black", capsize=3)
             ax.set_xticks(x)
             ax.set_xticklabels(policies, rotation=15 if len(policies) > 3 else 0)
             ax.set_ylabel(ylabel)
@@ -104,11 +107,11 @@ def plot_comparison_bars(summary: pd.DataFrame, config, run_dir: Path) -> dict[s
                 ax.set_title(env)
             if ylim is not None:
                 ax.set_ylim(*ylim)
-            for rect, value in zip(bars, means):
+            for rect, value, upper in zip(bars, means, errors[1]):
                 if not np.isfinite(value):
                     continue
                 text = f"{100.0 * value:.0f}%" if base == "success" else f"{value:.3g}"
-                ax.annotate(text, (rect.get_x() + rect.get_width() / 2.0, rect.get_height()),
+                ax.annotate(text, (rect.get_x() + rect.get_width() / 2.0, value + upper),
                             xytext=(0, 3), textcoords="offset points", ha="center", fontsize=8)
             if ylim is None:
                 tops = means + errors[1]

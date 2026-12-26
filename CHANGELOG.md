@@ -2,6 +2,13 @@
 
 All notable changes to RL-ControlBench are documented here. The format follows Keep a Changelog and the project uses semantic versioning.
 
+## [1.12.0] - 2026-12-26
+
+- Added a 40-episode CPU quickstart, Python policy factories and a matched 100-start PID/LQR/CEM experiment.
+- Control metrics v2 records sampling design, initial state, reset seed for sampled NumPy starts and effective scenario count. Fixed replays have no confidence intervals. Rates use Wilson intervals. Continuous means require two valid observations for a Student-t interval.
+- Fixed the initial step of total control variation and asymmetric error bars in interactive plots. Rerun old experiments to update these metrics. Rendering a saved summary keeps its original estimates.
+- Added a first-use guide and a voluntary feedback form.
+
 ## [1.11.0] - 2026-12-22
 
 ### Added

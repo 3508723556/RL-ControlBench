@@ -21,8 +21,8 @@ def _print_run_summary(result) -> None:
     print(f"Episodes: {len(result.episodes)} | Summary rows: {len(result.summary)}")
     for name, rel in outputs.items():
         print(f"  {name}: {rel}")
-    print("Top baseline rows:")
-    columns = ["env", "policy", "condition", "rmse_mean", "success_mean", "control_energy_mean"]
+    print("First evaluation groups:")
+    columns = ["env", "policy", "condition", "sampling", "n_effective", "rmse_mean", "success_mean"]
     available = [c for c in columns if c in result.summary.columns]
     print(result.summary[available].head(8).to_string(index=False))
 
@@ -53,6 +53,11 @@ def _build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--overwrite", action="store_true")
     p_run.add_argument("--no-report", action="store_true")
     p_run.set_defaults(func=_cmd_run)
+
+    p_quick = sub.add_parser("quickstart", help="Compare PID and LQR in 40 paired CPU episodes")
+    p_quick.add_argument("--out", type=Path, default=Path("runs/quickstart"))
+    p_quick.add_argument("--overwrite", action="store_true")
+    p_quick.set_defaults(func=_cmd_quickstart)
 
     p_demo = sub.add_parser("demo", help="Run the built-in robustness demonstration")
     p_demo.add_argument("--out", type=Path, default=Path("runs/demo"))
@@ -399,6 +404,15 @@ def _cmd_run(args) -> int:
         config, out_dir, make_artifacts=not args.no_report, overwrite=args.overwrite
     )
     _print_run_summary(result)
+    return 0
+
+
+def _cmd_quickstart(args) -> int:
+    from .presets import build_quickstart_config
+
+    result = run_experiment(build_quickstart_config(), args.out, overwrite=args.overwrite)
+    _print_run_summary(result)
+    print(f"Open report: {(result.run_dir / 'report.html').resolve()}")
     return 0
 
 

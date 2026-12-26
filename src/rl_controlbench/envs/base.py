@@ -27,6 +27,7 @@ class ControlEnv(gym.Env[np.ndarray, np.ndarray]):
         horizon_s: float = 4.0,
         target: float = 1.0,
         initial_state: tuple[float, float] = (0.0, 0.0),
+        initial_state_std: tuple[float, float] = (0.0, 0.0),
         tolerance: float = 0.02,
         settle_dwell_s: float = 0.5,
         render_mode: str | None = None,
@@ -43,6 +44,11 @@ class ControlEnv(gym.Env[np.ndarray, np.ndarray]):
         self.initial_state = np.asarray(initial_state, dtype=float)
         if self.initial_state.shape != (2,) or not np.all(np.isfinite(self.initial_state)):
             raise ValueError("initial_state must contain two finite numbers")
+        self.initial_state_std = np.asarray(initial_state_std, dtype=float)
+        if (self.initial_state_std.shape != (2,)
+                or not np.isfinite(self.initial_state_std).all()
+                or (self.initial_state_std < 0).any()):
+            raise ValueError("initial_state_std must contain two finite non-negative numbers")
         self.tolerance = float(tolerance)
         if self.tolerance <= 0 or settle_dwell_s < 0:
             raise ValueError("tolerance must be positive and settle_dwell_s non-negative")
@@ -61,6 +67,10 @@ class ControlEnv(gym.Env[np.ndarray, np.ndarray]):
         self.last_control = 0.0
         self.diverged = False
         self._rng = np.random.default_rng()
+
+    @property
+    def randomized_reset(self) -> bool:
+        return bool(self.initial_state_std.any())
 
     @property
     def state_dim(self) -> int:
@@ -94,6 +104,8 @@ class ControlEnv(gym.Env[np.ndarray, np.ndarray]):
         if seed is not None:
             self._rng = np.random.default_rng(seed)
         self._state = self.initial_state.copy()
+        if self.randomized_reset:
+            self._state += self._rng.normal(0.0, self.initial_state_std)
         self._step_count = 0
         self.last_control = 0.0
         self.diverged = False

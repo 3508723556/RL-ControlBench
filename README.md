@@ -9,13 +9,32 @@ RL-ControlBench 面向控制科学与工程、强化学习与智能控制方向�
 
 [![CI](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml/badge.svg)](https://github.com/3508723556/RL-ControlBench/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/3508723556/RL-ControlBench?color=orange)](https://github.com/3508723556/RL-ControlBench/releases)
-![Version](https://img.shields.io/badge/version-1.11.0-blue)
+![Version](https://img.shields.io/badge/version-1.12.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Tests](https://img.shields.io/badge/tests-103%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-122%20passed-brightgreen)
 ![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED)
 
 🌐 **在线主页**：https://3508723556.github.io/RL-ControlBench/ · 🏆 **排行榜**：https://3508723556.github.io/RL-ControlBench/leaderboard.html · 🇬🇧 [English README](README_EN.md)
+
+## 三分钟上手 · CPU
+
+**[下载中文试用包](https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/RL-ControlBench-1.12.0-trial.zip)** · [v1.12.0 发布说明](docs/release_notes_v1.12.0.md)
+
+解压后先打开 `START_HERE.html`，无需安装就能切换延迟、查看每组初态的结果。
+
+**控制器遇到 100 ms 延迟，还能稳定跟踪目标吗？** 用 Python 3.10+ 在当前源码根目录运行以下命令。v1.12.0 提供 `quickstart`，无需 GPU、模型下载或额外训练。首次安装依赖所需时间取决于网络。
+
+```bash
+python -m pip install -e .
+python -m rl_controlbench quickstart --out runs/first
+```
+
+打开 `runs/first/report.html`，对比 PID 和 LQR 在 0、50、100、150 ms 延迟下的 40 个回合。接入自己的策略只需改 [my_action](examples/custom_policy.py)，运行 `python examples/custom_policy.py --out runs/mine` 即可加入同一批初态的对照。
+
+**先看实际结果**　双积分器在 50 ms 延迟下，固定初态的 PID 能通过。换成 100 组随机初态后，PID 通过 66 组，LQR 和 CEM 各通过 100 组。结论仅适用于本次整定、模型权重和初态分布。
+
+[查看报告](docs/showcase/cem_randomized/report.html) · [首次使用指南](docs/quickstart.md) · [复现 1,200 回合实验](configs/cem_randomized_starts.yaml) · [反馈试用体验](https://github.com/3508723556/RL-ControlBench/issues/new?template=trial.yml)
 
 ## 可视化总览
 
@@ -84,6 +103,10 @@ flowchart LR
 
 ## 实测结果速览
 
+<details>
+<summary>展开控制、世界模型和具身智能的完整结果表</summary>
+
+
 | 方向 | 实验规模 | 核心结果 | 报告 |
 |---|---|---|---|
 | 控制基准 | 3 对象 × PID/LQR × 28 工况 × 5 种子（840 回合） | 标称全部 100%；50–100 ms 延迟即可使默认整定失效 | [control_demo](docs/showcase/control_demo/report.html) |
@@ -118,7 +141,13 @@ flowchart LR
 
 > 更完整的数字、逐回合 CSV 与局限性说明见 [docs/leaderboard.html](docs/leaderboard.html)、[docs/showcase/index.html](docs/showcase/index.html)、[docs/benchmark_baseline.md](docs/benchmark_baseline.md)、[docs/demo_results.md](docs/demo_results.md) 与 [docs/release_notes_v1.11.0.md](docs/release_notes_v1.11.0.md)。
 
-## 快速开始
+</details>
+
+## 完整实验与安装选项
+
+<details>
+<summary>展开安装方式、完整基准和可选 GPU 实验命令，请按需选择</summary>
+
 
 要求 Python 3.10+。核心依赖：NumPy、SciPy、pandas、Matplotlib、PyYAML、Gymnasium、openpyxl。
 
@@ -126,7 +155,7 @@ flowchart LR
 # 在项目根目录安装（可编辑模式）
 pip install -e .
 # 或从 GitHub Release 直接安装 wheel（需联网）
-# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.11.0/rl_controlbench-1.11.0-py3-none-any.whl
+# pip install https://github.com/3508723556/RL-ControlBench/releases/download/v1.12.0/rl_controlbench-1.12.0-py3-none-any.whl
 # 或拉取 CI 构建验证的 CPU Docker 镜像（不含 PyTorch/MuJoCo/VLA GPU 栈）
 # docker run --rm ghcr.io/3508723556/rl-controlbench:v1.11.0 --version
 # 如果本机 pip 镜像无法拉取构建隔离依赖（setuptools/wheel），可改用：
@@ -221,12 +250,14 @@ rlcb serve --results runs
 # 浏览器打开 http://127.0.0.1:8000
 ```
 
-演示结束后，`runs/demo/` 中会生成：
+</details>
+
+使用 `rlcb demo --out runs/demo --seeds 5` 运行完整基准后，可在 `runs/demo/` 查看以下文件。
 
 - `episodes.csv`：逐回合指标与工况元数据
 - `summary.csv`：按环境/策略/工况聚合的均值、标准差与 95% 置信区间
 - `trajectories.npz`：所有回合的时域轨迹
-- `plots/`：论文级图（PNG + PDF）与 `robustness_interactive.html`
+- `plots/`：论文级图（PNG + PDF），安装 `[interactive]` 扩展后另有交互图
 - `report.pdf`、`report.xlsx`、`report.tex`、`report.html`
 - `config.resolved.json`、`manifest.json`：可审计的配置与复现哈希
 
@@ -417,6 +448,8 @@ rlcb report --run runs/demo
 
 ## 命令行一览
 
+入门可用 `rlcb quickstart --out runs/first`。示例基于 v1.12.0，旧版保留原有命令和统计口径。
+
 | 命令 | 作用 |
 |---|---|
 | `rlcb list` | 列出内置环境、算法与指标 |
@@ -474,7 +507,7 @@ output:
 - **观测**：基础对象统一为 `[tracking_error, rate]`；`mujoco_inverted_pendulum` 为 `[cart_error, cart_velocity, pole_angle, pole_velocity]`，前两维仍遵循 `[error, rate]` 约定，杆倒角超过 0.2 rad 记为跌倒但轨迹仍保持固定时域，保证 RMSE 可比。
 - **延迟**：固定延迟 `delay_steps=d` 表示前 `d` 步输出为零、第 `d` 步输出第 0 步动作；设置 `delay_jitter=j` 时每步从 `[max(0, d-j), d+j]` 均匀采样实际延迟，随机流由回合种子确定性派生。
 - **公共随机数**：同一 `env/condition/seed` 下所有策略共享同一个回合种子，因此参数摄动、观测噪声与动作噪声序列一致，差异来自策略本身。
-- **95% 置信区间**：按种子使用 Student-t 区间；`n=1` 时半宽为 0。
+- **95% 置信区间**：随机回合的比例采用 Wilson 区间，连续均值在有效样本数至少为 2 时用 Student-t 区间。固定复跑标为 `fixed`，区间留空。详见[指标定义](docs/metrics.md)。
 - **调节时间**：误差在容差带内连续保持指定 dwell 时长才判为稳定，否则记为空值并不计入条件均值；成功率单独报告。
 
 ## 项目结构
@@ -507,7 +540,7 @@ RL-ControlBench/
 pytest -q
 ```
 
-测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、**任务层级 bootstrap 与精确任务级符号翻转**、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、**防御感知梯度补丁（虚拟策略/恒等净化器端到端反传）**、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广、**`state_std_floor` 常量特征保护、深度集成不确定性 rollout 统计**、VLA **动作平滑度/饱和率/分位延迟遥测**、**10 任务精确任务级符号翻转分辨率**、**策略权重级 LoRA（留出验证、clean 约束检查点选择、梯度裁剪、多扰动视图 max 聚合、端到端 PGD 对抗训练、`gradient_linf` 评估与 CLI 参数传递）**、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **103 项** pytest 测试；CI 还会校验文档链接、JSON、关键数字对 CSV 的一致性，并构建/冒烟测试 CPU Docker 镜像。
+测试覆盖环境动力学与接口、PID/LQR 标称闭环、扰动管线与延迟队列、指标边界、配置展开、多策略公共随机数、报告文件可读性、CLI、Web API、可选 Stable-Baselines3 回环、VLA 图像/语言/动作扰动、多任务统计与分片合并、跨模型对比、相机键重映射、鲁棒性评分卡、匹配种子配对统计（聚类 bootstrap/置换检验/Holm 校正）、**任务层级 bootstrap 与精确任务级符号翻转**、动作分块覆盖、黑盒自适应补丁（固定查询与迭代变异）、白盒梯度补丁配置与像素补丁应用、**防御感知梯度补丁（虚拟策略/恒等净化器端到端反传）**、复合扰动配置、图像净化/动作 EMA 防御、CNN 净化器（残差卷积与 `resunet_v2`/`eval_matched`）训练与加载、内置配置导出、输入图像归一化回归测试、世界模型动力学集成与 rollout 评测、`WorldModelPolicy` 训练/加载、CEM/MPC 默认参数、世界模型输入噪声/状态噪声增广、**`state_std_floor` 常量特征保护、深度集成不确定性 rollout 统计**、VLA **动作平滑度/饱和率/分位延迟遥测**、**10 任务精确任务级符号翻转分辨率**、**策略权重级 LoRA（留出验证、clean 约束检查点选择、梯度裁剪、多扰动视图 max 聚合、端到端 PGD 对抗训练、`gradient_linf` 评估与 CLI 参数传递）**、Hopper/Walker2d/Ant/Humanoid 环境规格、世界模型与策略评测，共 **122 项** pytest 测试；CI 还会校验文档链接、JSON、关键数字对 CSV 的一致性，并构建/冒烟测试 CPU Docker 镜像。
 
 ## 许可证与引用
 

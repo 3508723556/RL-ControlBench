@@ -1,0 +1,37 @@
+name: 首次试用反馈
+description: 分享一次真实的安装、实验或策略接入经历，未跑通也欢迎反馈。
+title: "[试用] "
+body:
+  - type: markdown
+    attributes:
+      value: 本页公开可见。请删除姓名、账号、本机路径、私有训练数据和凭据。无需提交模型或完整日志。
+  - type: input
+    id: environment
+    attributes:
+      label: 环境与版本
+      placeholder: 操作系统、Python 版本、RL-ControlBench 版本或提交号
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 这次试到了哪一步？
+      options:
+        - 安装时遇到问题
+        - 已安装，运行或打开报告时遇到问题
+        - 已独立生成示例报告
+        - 已接入自己的控制策略或实验数据
+        - 已在课程或研究中复用
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: 你想解决什么问题？实际发生了什么？
+      description: 一条具体的障碍、比较结果或使用建议就很有帮助。可选附上脱敏后的运行命令。
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: 引用许可（可选）
+      options:
+        - label: 允许在项目进展或参赛材料中匿名引用本条反馈

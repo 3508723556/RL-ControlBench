@@ -1,0 +1,243 @@
+{
+  "name": "custom-policy-holdout",
+  "description": "Same double integrator and four delays, with new paired starts (seeds 100-199). Added PD gains kp=2, kd=1. Each delay step is 50 ms.",
+  "seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199
+  ],
+  "environments": [
+    {
+      "name": "double_integrator",
+      "dt": 0.05,
+      "initial_state": [
+        0.0,
+        0.0
+      ],
+      "initial_state_std": [
+        0.2,
+        0.1
+      ]
+    }
+  ],
+  "policies": [
+    {
+      "name": "pid"
+    },
+    {
+      "name": "lqr"
+    },
+    {
+      "name": "cem",
+      "weights_path": "models/cem_double_integrator.npz"
+    },
+    {
+      "name": "my_pd",
+      "params": {
+        "kp": 2.0,
+        "kd": 1.0
+      }
+    }
+  ],
+  "conditions": [
+    {
+      "name": "delay_steps=0",
+      "delay_steps": 0,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=1",
+      "delay_steps": 1,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=2",
+      "delay_steps": 2,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    },
+    {
+      "name": "delay_steps=3",
+      "delay_steps": 3,
+      "delay_jitter": 0,
+      "obs_noise_std": 0.0,
+      "action_noise_std": 0.0,
+      "disturbance": {
+        "kind": "none",
+        "amplitude": 0.0,
+        "frequency_hz": 0.5,
+        "start_s": 0.0,
+        "duration_s": null,
+        "phase_rad": 0.0
+      },
+      "perturbation": {}
+    }
+  ],
+  "sweep_factors": [
+    {
+      "key": "delay_steps",
+      "values": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "mode": "ofat"
+    }
+  ],
+  "sweep_meta": {
+    "delay_steps=0": [
+      "delay_steps",
+      0
+    ],
+    "delay_steps=1": [
+      "delay_steps",
+      1
+    ],
+    "delay_steps=2": [
+      "delay_steps",
+      2
+    ],
+    "delay_steps=3": [
+      "delay_steps",
+      3
+    ]
+  },
+  "output": {
+    "save_trajectories": false,
+    "plots": true,
+    "formats": [
+      "html"
+    ],
+    "title": null
+  }
+}

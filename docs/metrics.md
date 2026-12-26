@@ -7,16 +7,16 @@
 | 指标 | 字段名 | 定义 |
 |---|---|---|
 | RMSE | `rmse` | `sqrt(mean(e_1^2, ..., e_T^2))`，不包含初始样本 `e_0` |
-| IAE | `iae` | `sum(|e_1|, ..., |e_T|) * dt` |
-| 超调量 | `overshoot_pct` | `100 * max(0, max_k(-sign(e_0) * e_k)) / |e_0|`，`k=1..T`；分母是初始偏差，`e_0 = 0` 时记 0 |
-| 调节时间 | `settling_time_s` | 进入容差带 `|e| <= tolerance` 并保持 `settle_dwell_s` 的最早时刻；不满足时为空值 |
+| IAE | `iae` | `sum(\|e_1\|, ..., \|e_T\|) * dt` |
+| 超调量 | `overshoot_pct` | `100 * max(0, max_k(-sign(e_0) * e_k)) / \|e_0\|`，`k=1..T`；分母是初始偏差，`e_0 = 0` 时记 0 |
+| 调节时间 | `settling_time_s` | 进入容差带 `\|e\| <= tolerance` 并保持 `settle_dwell_s` 的最早时刻；不满足时为空值 |
 | 控制能耗 | `control_energy` | `sum(u_k^2) * dt`，单位为物理控制单位的平方秒 |
-| 控制变化量 | `control_variation` | `sum(|u_k - u_{k-1}|)`，`u_{-1}=0` |
-| 峰值控制 | `max_abs_control` | `max_k |u_k|` |
-| 最终误差 | `final_abs_error` | `|e_T|` |
-| 是否稳定 | `settled` | 存在 `s <= T - dwell_steps`，使所有 `k >= s` 满足 `|e_k| <= tolerance` |
+| 控制变化量 | `control_variation` | `sum(\|u_k - u_{k-1}\|)`，`u_{-1}=0` |
+| 峰值控制 | `max_abs_control` | `max_k \|u_k\|` |
+| 最终误差 | `final_abs_error` | `\|e_T\|` |
+| 是否稳定 | `settled` | 存在 `s <= T - dwell_steps`，使所有 `k >= s` 满足 `\|e_k\| <= tolerance` |
 | 是否成功 | `success` | `settled and not fell and not diverged` |
-| 跌倒 | `fell` | 倒立摆任一时刻 `|wrap(theta)| > pi/2`；其余对象恒为 False |
+| 跌倒 | `fell` | 倒立摆任一时刻 `abs(wrap(theta)) > pi/2`，MuJoCo 小车按杆角阈值判定 |
 | 发散 | `diverged` | 状态、误差或控制量出现非有限值 |
 
 ## 调节时间的边界条件
@@ -27,12 +27,14 @@
 
 ## 聚合与置信区间
 
-对每个 `env × policy × condition` 分组、按 `seeds` 聚合：
+按 `env × policy × condition` 分组。自控制指标第 2 版起，`manifest.json` 标有 `control_metrics_version: 2`。每个指标的均值只用有限值，样本标准差用 `ddof=1`，不足两个值时留空。
 
-- `*_mean`：非空样本均值
-- `*_std`：样本标准差（`ddof=1`）
-- `*_ci95_low` / `*_ci95_high`：`mean ± t_{0.975, n-1} * std / sqrt(n)`
-- `n`：该组回合数；`*_n`：该指标的非空样本数
+- `n` 是运行次数，`*_n` 是该指标的有效记录数。分组的 `n_effective` 反映实验设计中的独立场景数，不能跨策略或工况直接相加。
+- `sampling=fixed` 表示没有启用随机源。重复运行可用于检查复现性，每组按一个场景计，所有置信区间留空。固定延迟、常值或正弦扰动、固定质量倍率本身都不引入随机性。
+- `sampling=randomized` 表示初态、噪声、延迟抖动、参数区间或策略中有随机源。每组按不同种子计数。仅凭 RMSE 或成功标记相同，无法判定为重复采样。
+- 对独立随机回合，`success`、`settled`、`fell`、`diverged` 使用 Wilson 95% 区间。3/5 的区间约为 23.07%～88.24%，5/5 约为 56.55%～100%。连续量至少有两个有效值才计算 `mean ± t_{0.975, n−1} × std / sqrt(n)`，这里的 n 取该指标的有效记录数。
+- 区间列为 `*_ci95_low`、`*_ci95_high`。同一初态下的策略结果相互配对，单组区间不能替代配对差异检验。
+- `control_variation` 从零输入开始计数。例如 `[1, 1]` 的总变化量是 1。旧版多步轨迹漏算了首次变化。重绘旧报告会保留旧统计量，请重跑实验后再比较。
 
 `settling_time_s` 在未稳定的回合为空，因此它的均值是**条件均值**（仅在稳定回合上的平均）；请同时参考 `success_mean`，不要把它误读为所有回合都达到该调节时间。
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import platform
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -11,8 +12,8 @@ import numpy as np
 import pandas as pd
 
 from .. import __version__
-from ..controllers import make_policy
-from ..envs import make_env
+from ..controllers import ALL_ALGORITHMS, Policy, make_policy
+from ..envs import ControlEnv, make_env
 from ..robustness import RobustControlEnv
 from ..utils import dumps_json, utc_now
 from .aggregation import summarize_episodes
@@ -48,7 +49,14 @@ def run_experiment(
     make_artifacts: bool = True,
     overwrite: bool = False,
     max_episodes: int | None = None,
+    policy_factories: Mapping[str, Callable[..., Policy]] | None = None,
 ) -> RunResult:
+    """Run paired evaluations. Python-only factories receive (env, **params) per episode."""
+    factories = dict(policy_factories or {})
+    if any(name.lower() in ALL_ALGORITHMS for name in factories):
+        raise ValueError("custom factories cannot replace built-in policies")
+    if not config.seeds or len(set(config.seeds)) != len(config.seeds):
+        raise ValueError("seeds must be non-empty and unique")
     run_dir = Path(out_dir)
     if run_dir.exists() and any(run_dir.iterdir()) and not overwrite:
         raise FileExistsError(
@@ -58,10 +66,15 @@ def run_experiment(
 
     pairs: list[tuple[int, Any, int, dict[str, Any]]] = []
     for env_idx, env_spec in enumerate(config.environments):
+        labels: set[str] = set()
         for p_idx, policy_spec in enumerate(config.policies):
             allowed = policy_spec.get("envs")
             if allowed is not None and env_spec.name not in allowed:
                 continue
+            label = _policy_label(policy_spec)
+            if label in labels:
+                raise ValueError(f"duplicate policy label {label!r} for {env_spec.name}")
+            labels.add(label)
             pairs.append((env_idx, env_spec, p_idx, policy_spec))
     if not pairs:
         raise ValueError("No environment/policy pairs apply to this configuration")
@@ -75,18 +88,25 @@ def run_experiment(
     for env_idx, env_spec, p_idx, policy_spec in pairs:
         policy_label = _policy_label(policy_spec)
         probe = make_env(env_spec.name, **env_spec.kwargs)
+        horizon = probe.n_steps
+        probe.close()
         for cond in config.conditions:
-            if cond.delay_steps > probe.n_steps:
+            if cond.delay_steps > horizon:
                 raise ValueError(
                     f"Condition {cond.name!r} delay {cond.delay_steps} exceeds "
-                    f"{env_spec.name} horizon of {probe.n_steps} steps"
+                    f"{env_spec.name} horizon of {horizon} steps"
                 )
         for cond_idx, cond in enumerate(config.conditions):
             factor, factor_value = config.sweep_meta.get(cond.name, ("", None))
             for replicate in config.seeds:
                 env = make_env(env_spec.name, **env_spec.kwargs)
-                wrapper = RobustControlEnv(env, condition=cond)
-                policy = make_policy(policy_spec, env)
+                # Match sampled initial states across delays and policies. Keep
+                # the existing per-condition noise and perturbation streams.
+                initial_seed = None
+                if isinstance(env, ControlEnv) and env.randomized_reset:
+                    seq = np.random.SeedSequence([replicate, env_idx], spawn_key=(0,))
+                    initial_seed = int(seq.generate_state(1)[0])
+                wrapper = RobustControlEnv(env, condition=cond, initial_state_seed=initial_seed)
                 ep_seed = _episode_seed(replicate, env_idx, cond_idx)
                 base_metadata = {
                     "env": env_spec.name,
@@ -103,13 +123,23 @@ def run_experiment(
                     "disturbance_kind": cond.disturbance.kind,
                     "disturbance_amplitude": float(cond.disturbance.amplitude),
                 }
-                record = run_episode(wrapper, policy, ep_seed, metadata=base_metadata)
+                try:
+                    factory = factories.get(policy_spec["name"])
+                    policy = (make_policy(policy_spec, env) if factory is None
+                              else factory(env, **(policy_spec.get("params") or {})))
+                    randomized = env.randomized_reset or cond.randomized or policy.stochastic
+                    base_metadata["sampling"] = "randomized" if randomized else "fixed"
+                    record = run_episode(wrapper, policy, ep_seed, metadata=base_metadata)
+                finally:
+                    wrapper.close()
                 traj_key = (
                     f"{env_idx}_{_safe_name(env_spec.name)}__p{p_idx}_{_safe_name(policy_label)}"
                     f"__{_safe_name(cond.name)}__s{replicate}"
                 )
                 row = {
                     **record.metadata,
+                    "initial_state_seed": initial_seed,
+                    "initial_state": dumps_json(record.trajectory["state"][0], indent=None),
                     "perturbation_factors": dumps_json(wrapper.perturbation_factors, indent=None),
                     "applied_parameters": dumps_json(wrapper.applied_parameters, indent=None),
                     "trajectory_key": traj_key,
@@ -120,6 +150,7 @@ def run_experiment(
                     trajectories[traj_key] = record.trajectory
 
     episodes = pd.DataFrame(rows)
+    episodes["initial_state_seed"] = episodes["initial_state_seed"].astype("Int64")
     leading = [
         "env", "policy", "condition", "sweep_factor", "sweep_value", "seed", "episode_seed",
         "delay_steps", "delay_jitter", "obs_noise_std", "action_noise_std", "disturbance_kind",
@@ -148,6 +179,9 @@ def run_experiment(
         "experiment": config.name,
         "description": config.description,
         "rl_controlbench_version": __version__,
+        "control_metrics_version": 2,
+        "custom_policies": sorted(factories),
+        "sampling_groups": summary["sampling"].value_counts().to_dict(),
         "created_utc": utc_now(),
         "python": platform.python_version(),
         "platform": platform.platform(),

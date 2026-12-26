@@ -225,7 +225,49 @@ def check() -> list[str]:
     require((ROOT / ".github" / "workflows" / "docker.yml").exists(), "Docker workflow missing")
     require("ghcr.io/3508723556/rl-controlbench" in combined,
             "docs missing GHCR image reference")
-    require("tests-103%20passed" in readme, "README tests badge is not 103")
+    require("tests-122%20passed" in readme, "README tests badge is not 122")
+    control = pd.read_csv(SHOW / "control_demo" / "summary.csv")
+    fixed = control["sampling"].eq("fixed")
+    require(len(control) == 168 and int(fixed.sum()) == 120, "unexpected control sampling design")
+    require(control.loc[fixed, "n_effective"].eq(1).all(), "fixed runs counted more than once")
+    require(control.loc[fixed].filter(like="_ci95_").isna().all().all(), "fixed replays have CIs")
+    paired = pd.read_csv(SHOW / "cem_randomized" / "episodes.csv")
+    groups = pd.read_csv(SHOW / "cem_randomized" / "summary.csv")
+    require(len(paired) == 1200 and paired["initial_state"].nunique() == 100,
+            "randomized-start example must contain 100 distinct starts and 1,200 rows")
+    require(paired.groupby("seed")["initial_state"].nunique().eq(1).all(),
+            "initial state changes within a matched seed")
+    require(not paired.duplicated(["seed", "policy", "delay_steps"]).any(),
+            "duplicate seed, policy and delay in paired experiment")
+    counts = paired.groupby(["policy", "delay_steps"])["success"].agg(["size", "sum"])
+    require(len(counts) == 12 and counts["size"].eq(100).all(), "incomplete paired design")
+    expected = {"pid": [100, 66, 0, 0], "lqr": [100, 100, 0, 0], "cem": [100, 100, 100, 0]}
+    for policy, successes in expected.items():
+        require(counts.loc[policy, "sum"].tolist() == successes, f"unexpected {policy} success counts")
+    rates = groups.set_index(["policy", "delay_steps"])["success_mean"].sort_index()
+    require(rates.equals(counts["sum"] / counts["size"]), "summary disagrees with episode counts")
+    demo = (ROOT / "docs" / "demo_results.md").read_text("utf-8")
+    require("PID 通过 66 组" in readme and "66/100" in demo,
+            "paired PID result missing from docs")
+    holdout = pd.read_csv(SHOW / "pd_holdout" / "episodes.csv")
+    validation = pd.read_csv(SHOW / "pd_holdout" / "summary.csv")
+    require(len(holdout) == 1600 and set(holdout["seed"]) == set(range(100, 200)),
+            "unexpected validation seeds or episode count")
+    require(holdout.groupby("seed")["initial_state"].nunique().eq(1).all()
+            and not set(holdout["initial_state"]).intersection(paired["initial_state"]),
+            "validation starts must be matched and distinct from the first sample")
+    at_100ms = holdout.loc[holdout["delay_steps"].eq(2)].groupby("policy")
+    require(at_100ms["success"].sum().to_dict() == {"pid": 0, "lqr": 0, "cem": 100, "my_pd": 100},
+            "validation results at 100 ms have changed")
+    for policy in ("my_pd", "cem"):
+        for key, digits in (("rmse", 4), ("control_energy", 2)):
+            value = at_100ms[key].mean().loc[policy]
+            require(f"{value:.{digits}f}" in demo, f"{policy} {key} missing from validation notes")
+    for frame in (control.loc[~fixed], groups, validation):
+        for rate in ("success", "fell", "settled", "diverged"):
+            low, high = frame[f"{rate}_ci95_low"], frame[f"{rate}_ci95_high"]
+            require((low.ge(0) & high.le(1) & frame[f"{rate}_mean"].between(low, high)).all(),
+                    f"invalid {rate} interval in control showcase")
     template_count = len(list((ROOT / "src" / "rl_controlbench" / "templates").glob("*.yaml")))
     require(template_count == 19, f"expected 19 bundled templates, found {template_count}")
 
